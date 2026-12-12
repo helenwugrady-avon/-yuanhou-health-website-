@@ -639,8 +639,7 @@ var MESSAGES=[
 var HOME_ALERTS=[
  {pid:"P004",level:"red",zh:"餐后2小时血糖 15.2 mmol/L · 2026-11-21",en:"2-h post-meal glucose 15.2 mmol/L — very high, call today"},
  {pid:"P002",level:"red",zh:"空腹血糖 3.6 mmol/L · 2026-11-19",en:"Fasting glucose 3.6 mmol/L — low, call today"},
- {pid:"P007",level:"amber",zh:"血压 172/104 mmHg · 2026-11-22",en:"BP 172/104 — high (≥160/100 band), physician review"},
- {pid:"P007",level:"amber",zh:"血压 166/101 mmHg · 2026-11-20",en:"BP 166/101 — high, physician review"},
+ {pid:"P007",level:"amber",zh:"血压偏高两次：172/104（2026-11-22）、166/101（2026-11-20）",en:"BP high twice: 172/104 on 2026-11-22 and 166/101 on 2026-11-20 — physician review"},
  {pid:"P012",level:"amber",zh:"近7天空腹血糖≥7.0 共4次",en:"Fasting glucose ≥7.0 on 4 days in 7 days"},
  {pid:"P003",level:"amber",zh:"近5天没有居家记录",en:"No home log in 5 days"},
  {pid:"P006",level:"amber",zh:"近5天没有居家记录",en:"No home log in 5 days"}
@@ -761,9 +760,9 @@ var TAB_ACCESS={
  home:["lead","sales","clerk","manager","dietitian","exercise","counselor","nurse","lifestyle_navigator","care_aide","family","patient","physician"],
  intro:["lead","sales","clerk","manager","dietitian","exercise","counselor","nurse","lifestyle_navigator","care_aide","family","patient","physician"],
  today:["lead","manager","nurse","lifestyle_navigator","care_aide","family","patient"],
- dashboard:["lead","sales","manager","family"],
- patients:["lead","clerk","manager","nurse","family"],
- record:["physician","lead","clerk","manager","nurse","dietitian","exercise","counselor","family","patient"],
+ dashboard:["lead","sales","manager"],
+ patients:["lead","clerk","manager","nurse"],
+ record:["physician","lead","clerk","manager","nurse","dietitian","exercise","counselor","patient"],
  exercise:["lead","manager","dietitian","exercise","counselor","lifestyle_navigator","care_aide","family","patient"],
  meds:["physician","lead","clerk","manager","nurse","dietitian","exercise","counselor","care_aide","family","patient"],
  entry:["lead","manager"],
@@ -840,7 +839,7 @@ var LEAD_TASKS=[[1,"","判红处置 Red status","看首页红名单，当日通�
 var SALES_TASKS=[[1,"","接待签单 Sign-up","接待讲解服务包、签约（价格只用纸质价目，不口头自定价）Present the service packages and sign (prices from the paper list only — never quote your own)",""],[1,"","资料收集 Collect documents","签单当天发《资料收集清单》：体检报告、用药清单、生活方式问卷、知情同意 On signing day, send the document checklist: health-check report, medication list, lifestyle questionnaire, informed consent",""],[2,"","移交建档 Hand over","资料收齐后移交档案录入员；收不齐＝未移交，MDT 不启动 Hand the complete set to the records clerk; an incomplete set is not handed over and the MDT does not start",""],[3,"","预期管理 Expectations","不出任何健康结论与承诺，不碰方案与指标解读 No health conclusions or promises; never touch plans or measure interpretation",""]];
 var CLERK_TASKS=[[1,"","录入建档 File & enter","资料到齐当日完成建档录入（签单后 5 个工作日内）Enter and file on the day the documents arrive (within 5 working days of signing)",""],[1,"",["字段核对","Check fields"],["逐项核对 12 项关键指标（体重 / 血压 / 糖化等）；缺项标「待补」退回销售，绝不估填","Check the 12 key measures field by field (weight / BP / HbA1c…); mark gaps 待补 and return them to Sales — never estimate a value"],""],[2,"","报告转录 Transcribe reports","化验报告、医师书面会诊意见转录归档（文件在「补录中心」上传）Transcribe and file lab reports and the physician's written opinions (files are uploaded under Catch-up entries)",""],[3,"","档案维护 Upkeep","档案日常维护与字段勘误（勘误留痕备注）Routine file upkeep and field corrections (corrections leave a note)",""]];
 var MANAGER_TASKS=[[1,"","判红复评 Red review","看板出现红灯：48 小时内初判并组织 MDT 复评 A red status on the board: first review and an MDT re-assessment within 48 hours",""],[1,"","周追踪 Weekly tracking","每周五在「团队录入 → 团队表单」录周追踪，周小结自动生成 Every Friday, enter the weekly tracking under Staff entry → Team forms; the weekly summary is generated from it",""],[2,"","随访 Follow-up","跟进到期的化验和未完成的随访 Follow up due lab checks and open follow-ups",""],[2,"","周报 Weekly report","周六前用家属端周小结向家人同步（只讲数，不讲疗效）Before Saturday, update the family with the weekly summary (numbers only, no outcome promises)",""]];
-var AIDE_TASKS=[[1,"","照护清单 Care checklist","完成「今日」清单里护工负责的项目，当场勾，不攒到下班补勾 Complete the care-aide items on today's checklist, ticking each as it is done — not in a batch at the end of the day",""],[1,"","喂药打勾 Dose ticks","喂药后在「用药与化验」里打勾（护工只打勾，不上传文件）Tick off each dose under Medications & Labs after giving it (the care aide ticks only — no file uploads)",""],[2,"","训练前检查 Pre-training check","训练前量血压、脉搏、血氧，超标不练 Take BP, pulse and SpO2 before training; skip if over the limits",""],[2,"","异常上报 Report problems","发现异常情况（身体不适、跌倒、拒食等）马上报健康管理师 Report anything unusual (discomfort, a fall, refusing food) to the care manager at once",""]];
+var AIDE_TASKS=[[1,"","照护清单 Care checklist","完成「今日」清单里护工负责的项目，当场勾，不攒到下班补勾 Complete the care-aide items on today's checklist, ticking each as it is done — not in a batch at the end of the day",""],[1,"","用药提醒（不发药） Medication reminder","到点提醒老人服药，给药和打勾由护士完成。大型养老院里护工不发药、不打给药勾。Remind the resident when a dose is due. In the large home, the nurse gives the medicine and ticks it — the care aide does not.","",],[2,"","训练前检查 Pre-training check","训练前量血压、脉搏、血氧，超标不练 Take BP, pulse and SpO2 before training; skip if over the limits",""],[2,"","异常上报 Report problems","发现异常情况（身体不适、跌倒、拒食等）马上报健康管理师 Report anything unusual (discomfort, a fall, refusing food) to the care manager at once",""]];
 var NURSE_TASKS=[[1,"","体征复核 Vitals review","复核所负责客户的血压、血糖、血氧等监测数值 Review BP, glucose and SpO2 readings for assigned clients",""],[1,"","用药核对 Medication check","照处方核对药单，跟进漏服 Check the medication list against the prescription; follow up missed doses",""],[2,"","判红初筛 Red screening","判红先初筛，需要时转医师 First screening of red statuses; escalate to the physician when needed",""],[2,"","随访草稿审批 AI drafts","审批 AI 随访草稿（与健康管理师、医师同列）Approve AI follow-up drafts (with the care manager and physician)",""]];
 var NAVIGATOR_TASKS=[[1,"","四类记录跟进 Four records","引导客户完成运动 / 营养 / 睡眠 / 动脑四类记录，漏打卡先联系 Guide the four record types (exercise / nutrition / sleep / brain); contact clients who missed a check-in first",""],[2,"","每周督导 Weekly supervision","居家客户每周一次督导（电话或上门）One weekly supervision contact for home clients (call or visit)",""],[2,"","带练 Lead exercise","带练运动动作（运动康复师／运动指导师培训，每季度复训）Lead exercise movements (trained by the rehab therapist / exercise trainer, quarterly refreshers)",""],[3,"","异常上报 Report problems","发现异常马上报健康管理师 Report anything unusual to the care manager at once",""]];
 var FAMILY_TASKS=[[1,"","家人观察 Family observation","查看所照顾患者今天的清单完成情况 Check your patient\'s checklist for today",""],[2,"","上传 Upload","有新的处方或化验报告时上传（照片 / PDF / Excel）Upload any new prescription or lab report (photo / PDF / Excel)",""],[2,"","夜间照护 Night care","夜间巡查与晨间护理（见「今日」的家人视图）Night checks and morning care (see the Family view in Today)",""]];
@@ -873,7 +872,7 @@ var ROLE_DUTIES={
  counselor:[["睡眠与情绪方案、睡眠常规、动脑训练内容设计","Sleep and emotion plan, sleep routine, brain-training content design"],["PHQ-9 / GAD-7 高分跟进计划与量表复测解读","Follow-up plans for high PHQ-9 / GAD-7 scores; interpret re-test scales"],["PHQ-9 ≥20 的客户 24 小时内出具转介医师意见","For PHQ-9 ≥20, issue a physician-referral opinion within 24 hours"]],
  nurse:[["体征与居家监测数值复核（血压、血糖、血氧等）","Review vitals and home-monitoring values (BP, glucose, SpO2)"],["用药核对：照处方核对药单，漏服跟进","Check the medication list against the prescription; follow up missed doses"],["判红初筛，需要时转医师","First screening of red statuses; escalate to the physician when needed"],["指导、督导护工的照护操作","Guide and supervise the care aide's care work"],["AI 随访草稿审批（与健康管理师、医师同列）","Approve AI follow-up drafts (with the care manager and physician)"]],
  lifestyle_navigator:[["引导客户每天把四类记录做下去（运动 / 营养 / 睡眠 / 动脑），当日跟进","Guide clients to keep up the four daily record types (exercise / nutrition / sleep / brain) and follow up the same day"],["居家客户每周一次督导（电话或上门）","One weekly supervision contact for home clients (call or visit)"],["漏打卡、「安静下来」的客户先联系；异常即报健康管理师","Contact clients who missed check-ins or went quiet first; report anything unusual to the care manager at once"],["带练运动动作（由运动康复师／运动指导师培训，每季度复训）","Lead exercise movements (trained by the rehab therapist / exercise trainer, quarterly refreshers)"]],
- care_aide:[["每日打卡清单逐项执行、当场勾选（不攒到下班补勾）","Work the daily check-in list item by item, ticking as done (never in a batch at shift end)"],["喂药后打勾确认","Tick each dose after giving it"],["训练前测血压脉搏，≥150/95 停训并即报","Measure BP and pulse before training; stop and report at once at ≥150/95"],["异常情况即时上报","Report anything unusual at once"]],
+ care_aide:[["每日打卡清单逐项执行、当场勾选（不攒到下班补勾）","Work the daily check-in list item by item, ticking as done (never in a batch at shift end)"],["到点提醒服药（不发药，由护士给药）","Remind when a dose is due — the nurse gives it; the care aide does not"],["训练前测血压脉搏，≥150/95 停训并即报","Measure BP and pulse before training; stop and report at once at ≥150/95"],["异常情况即时上报","Report anything unusual at once"]],
  family:[["夜间巡查与晨间护理（见「今日」的家人视图）","Night checks and morning care (see the Family view in Today)"],["上传处方与化验报告；漏了去「补录中心」补","Upload prescriptions and lab reports; file anything missed under Catch-up entries"],["记录家人观察，写进每日小结","Record family observations in the daily note"]],
  patient:[["按方案完成每日打卡与「记录我的一天」","Follow the plan: daily check-ins and Log my day"],["每周看一次周小结，有问题随时留言","Read the weekly summary; message any time with questions"]]
 };
@@ -934,6 +933,7 @@ function myDay(){
 /* ================= Dashboard ================= */
 var CHANGE_BARS=[["体重","Weight kg",-3.1],["腰围","Waist cm",-2.8],["内脏脂肪","Visceral fat level",-7.9],["糖化血红蛋白","HbA1c %",-5.3],["收缩压","Systolic BP mmHg",-4.2],["舒张压","Diastolic BP mmHg",-4.3],["空腹血糖","Fasting glucose mmol/L",-6.4],["LDL","LDL cholesterol mmol/L",-5.6],["甘油三酯","Triglycerides mmol/L",-6.3],["体脂率","Body fat %",-5.7],["骨骼肌量","Skeletal muscle kg",1.6],["6分钟步行","6-min walk m",4.5],["握力","Grip strength kg",3.0],["PHQ-9","PHQ-9",-17.6],["GAD-7","GAD-7",-16.7],["PSQI","PSQI sleep",-14.3]];
 function renderDashboard(){
+ if(VIEW.role==="family") return '<h2 class="page">'+T("运营看板","Dashboard")+'</h2><p class="sub">'+T("家属不打开运营看板。请从「今日」查看自己照顾的人。","Family does not open the operations dashboard. Use Today to see the person you look after.")+'</p>';
  var f=VIEW.dashF,filtered=applyFilters(PATIENTS,f,""),c=counts(filtered),all=counts(PATIENTS);
  var hd=hba1cDown(PATIENTS),checkSum=PATIENTS.reduce(function(s,p){return s+p.checkinDays},0);
  var homeRate=Math.round(checkSum/(PATIENTS.length*7)*100);
@@ -1003,6 +1003,7 @@ function roadmapCard(){
 }
 /* ================= Patients ================= */
 function renderPatients(){
+ if(VIEW.role==="family") return '<h2 class="page">'+T("我照顾的人","The person I look after")+'</h2><p class="sub">'+T("家属只能查看自己关联的人（示例客户 · 方示范），不能打开全部患者名单或运营页面。","Family can see only the person linked to them (sample client Fang Shifan), not the full patient list or the operations pages.")+'</p><p><button type="button" class="btn" data-goto="today">'+T("打开今日照护","Open today's care")+'</button></p>';
  var f=VIEW.patF,filtered=applyFilters(PATIENTS,f,VIEW.patSearch),c=counts(filtered);
  function needsAtt(p){return patientLevel(p)!=="绿"||p.checkinDays<=2;}
  var shown=filtered;
@@ -1033,6 +1034,7 @@ function renderPatients(){
 function getP(id){for(var i=0;i<PATIENTS.length;i++)if(PATIENTS[i].id===id)return PATIENTS[i];return PATIENTS[0];}
 function glide(from,to,wob,n){var out=[],i;for(i=0;i<n;i++)out.push(Math.round((from+(to-from)*i/(n-1)+Math.sin(i*1.4)*wob)*10)/10);return out;}
 function renderRecord(){
+ if(VIEW.role==="family") return '<h2 class="page">'+T("我照顾的人","The person I look after")+'</h2><p class="sub">'+T("家属只看自己关联的人：示例客户 · 方示范。这里不列出其他患者。","Family sees only the linked person: sample client Fang Shifan. Other patients are not listed here.")+'</p><p><button type="button" class="btn" data-goto="today">'+T("打开今日照护","Open today's care")+'</button></p>';
  var p=getP(VIEW.recordId),base=baselineFor(p),m=p.measures;
  var h='<div style="display:flex;flex-wrap:wrap;gap:.8rem;align-items:center"><h2 class="page">患者档案 Patient record</h2><label style="font-size:.9rem">患者 Patient <select class="inp" id="record-sel">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select></label></div>";
  h+=card("",'<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;font-size:.95rem"><span style="font-size:1.15rem;font-weight:700;color:var(--teal)">'+p.id+"</span><span>"+T(p.sex+" · "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</span>"+pill(patientLevel(p))+"<span>"+T(p.goal,GOAL_EN[p.goal])+"</span><span>"+T(p.source,SOURCE_EN[p.source])+'</span><span class="tag">'+T("正常","OK")+'</span><span class="small">'+T("阶段 ","Stage ")+L(p.stage)+" · "+T("随访 ","Follow-up ")+p.followUp+" · "+T("打卡 ","Check-in ")+p.checkinDays+"/7</span></div>");
@@ -1593,6 +1595,15 @@ var ROADMAP_TASKS=[
  ["d1",4,0,"Send one sample report per device; old IT contract and code","container"],["d2",4,0,"Data dictionary and sample-data prototype","ours"],["d3",4,1,"Build in China: database, WeChat mini-program, security","ours"],["d4",4,1,"Load real reports; check extracted values","container"],["d5",4,2,"Enter data on schedule","container"],["d6",4,2,"Monthly dashboard review","joint"],["d7",4,3,"Platform v2 from pilot feedback","ours"],
  ["k1",5,0,"Provide licenses and marketing materials","container"],["k2",5,0,"Agree data rules: real data stays in China","joint"],["k3",5,1,"Review claims; draft PIPL consent and de-identification","ours"],["k4",5,2,"Patient consent; share de-identified summaries only","container"],["k5",5,3,"Ethics approval and consent if publishing","joint"]];
 var OWNER_ZH={ours:"我方 Ours",container:"后院 Yuanhou",joint:"双方 Joint"};
+function progDoneMap(){ try{ return JSON.parse(localStorage.getItem("yuanhou-roadmap-done")||"{}"); }catch(e){ return {}; } }
+function progBoardHTML(){
+ var done=progDoneMap(), n=0;
+ (typeof ROADMAP_TASKS!=="undefined"?ROADMAP_TASKS:[]).forEach(function(t){ if(done[t[0]]) n++; });
+ var total=(ROADMAP_TASKS||[]).length;
+ var h='<p style="font-size:.92rem;margin:.6rem 0">'+T("整体进度：已完成 ","Overall progress: ")+n+" / "+total+T(" 项。勾选后记在这台设备上。"," done. Ticks are kept on this device.")+'</p>';
+ h+=(ROADMAP_TASKS||[]).map(function(t){ return '<label class="task" style="display:flex;gap:.45rem;align-items:flex-start;margin:.28rem 0"><input type="checkbox" data-prog="'+t[0]+'"'+(done[t[0]]?" checked":"")+'> <span>'+esc(t[3])+'</span></label>'; }).join("");
+ return h;
+}
 function renderProgress(){
  var h='<h2 class="page">'+T("工作进展 · 团队共享进度","Work Progress — the team's shared view")+"</h2>";
  h+=dis("progintro",'<p class="sub dismiss-pad" style="margin:0 0 .8rem">'+T("后院合作路线图 · 26周 · 4个阶段 · 6条工作线。这里是整个项目的进展——行政与商务、经营与财务、生活方式医学服务、人员与培训、大数据平台、合规与数据安全——不只是网站工作。打开网站就能一眼看到：团队在做什么、完成了什么、接下来做什么。","Yuanhou Health Engagement Roadmap · 26 weeks · 4 phases · 6 workstreams. This is the progress of the whole project — governance & commercial, business operations, the clinical program, workforce & training, the big data platform, compliance & data security — not just the website. One glance shows what the team is doing, what is done, and what comes next.")+"</p>");
@@ -1605,7 +1616,7 @@ function renderProgress(){
    +'<p style="font-size:.92rem;font-weight:600;color:var(--amber);margin:.6rem 0 0">'+T("⚠️ 还没有日期——下方计划先显示周次（第1–26周）。填好上面的日期后会自动换算。","⚠️ No date yet — the plan below shows week numbers (Week 1–26). Add the date above when you are ready.")+"</p>");
   h+='<section class="card" style="background:var(--teal);color:#fff"><h3 style="color:#fff">'+T("本周","This week")+"</h3>"
    +dis("progweek",'<div class="dismiss-pad" style="font-size:.92rem"><p style="margin:.2rem 0">'+T("在上方填好第1周开始日期，这里就会显示本周要做和要检查的事项。","Add your Week 1 start date above, and this panel will show exactly what to do and check this week.")+'</p><p style="margin:.2rem 0;opacity:.9">'+T("提醒检查在每周日上午运行并读取本页进度——日期填好后，就能按本周任务提醒。","A reminder check runs on Sunday mornings and reads this page — once the date is set, it can remind you about this week's tasks.")+"</p></div>")
-   +'<p style="font-size:.92rem;margin:.6rem 0 0">'+T("整体进度：整个项目全部 36 项任务，已完成 0 / 36（测试版显示初始状态）。","Overall progress: 0 of all 36 tasks done (the test version shows the starting state).")+"</p></section>";
+   +progBoardHTML()+"</section>";
  }
  if(VIEW.progSub==="roadmap"){
   h+='<h3 style="color:var(--teal);font-size:1.05rem;margin:.2rem 0 .4rem">'+T("完整路线图","Full roadmap")+"</h3>"
@@ -1720,7 +1731,10 @@ var PEOPLE=[
  {name:"",role:"physician",spec:"cardio",roleZh:"合作会诊医师 · 心血管内科 Consulting physician · Cardiology",patient:"",note:"德阳德善居医院 Deyang Deshanju Hospital"},
  {name:"",role:"physician",spec:"geri",roleZh:"合作会诊医师 · 老年医学科 Consulting physician · Geriatrics",patient:"",note:"德阳德善居医院 Deyang Deshanju Hospital"},
  {name:"",role:"physician",spec:"psych",roleZh:"合作会诊医师 · 精神心理科 Consulting physician · Psychiatry",patient:"",note:"德阳德善居医院 Deyang Deshanju Hospital"},
- {name:"",role:"physician",spec:"nutri",roleZh:"合作会诊医师 · 临床营养科 Consulting physician · Clinical nutrition",patient:"",note:"德阳德善居医院 Deyang Deshanju Hospital"}
+ {name:"",role:"physician",spec:"nutri",roleZh:"合作会诊医师 · 临床营养科 Consulting physician · Clinical nutrition",patient:"",note:"德阳德善居医院 Deyang Deshanju Hospital"},
+ {name:"示例院长 Example director",role:"director",roleZh:"院长 Care-home director",patient:"",note:"示例 · 养老院院长"},
+ {name:"示例护理主管 Example supervisor",role:"supervisor",roleZh:"护理主管 Nursing supervisor",patient:"",note:"示例 · 养老院护理主管"},
+ {name:"示例审核员 Example auditor",role:"auditor",roleZh:"审核员 Auditor",patient:"",note:"示例 · 只复核，不修改"}
 ];
 function personLabel(p){return p.name? L(p.name)+" · "+L(p.roleZh) : L(p.roleZh)+T(" · 待填名字"," · Name to fill in");}
 function currentPerson(){return PEOPLE[VIEW.person]||PEOPLE[4];}
@@ -1986,7 +2000,7 @@ var ROLE_TEAM_TASKS={
  nurse:[["体征与居家监测数值复核","Review vitals and home-monitoring values"],["照处方核对药单、跟进漏服","Check the medication list against the prescription; follow up missed doses"],["判红初筛；AI 随访草稿审批（与健康管理师、医师同列）","First screening of red statuses; approve AI follow-up drafts (with the care manager and physician)"]],
  lifestyle_navigator:[["四类记录当日跟进：漏打卡、「安静下来」的客户先联系","Follow up the four record types the same day; contact clients who missed check-ins or went quiet first"],["居家客户每周一次督导（电话或上门）","One weekly supervision contact for home clients (call or visit)"],["带练运动动作（运动康复师／运动指导师培训）","Lead exercise movements (trained by the rehab therapist / exercise trainer)"]],
  manager:[["召集 MDT 首评，汇总总方案","Convene the first MDT review and assemble the overall plan"],["每周五周追踪录入；判红 48 小时内组织复评","Weekly tracking entry every Friday; a red status gets an MDT review within 48 hours"],["周小结发给家人；督导生活管家与护工执行质量","Send the weekly summary to the family; supervise the lifestyle navigator's and care aide's work"]],
- care_aide:[["每日照护清单（白天时段）逐项执行、当场勾选","Work the daily care checklist (daytime) item by item, ticking as done"],["喂药后打勾 — 只打勾，不上传文件","Tick off doses after giving them — ticks only, no file uploads"],["漏录次日晨补录并备注（在记录页补，不在补录中心上传）","Make up a missed record the next morning with a note (in the record pages, not by uploading)"]]
+ care_aide:[["每日照护清单（白天时段）逐项执行、当场勾选","Work the daily care checklist (daytime) item by item, ticking as done"],["到点提醒服药，不发药、不打勾 — 大型养老院由护士给药","Remind when a dose is due. Do not give medicine or tick doses — in the large home the nurse does that"],["漏录次日晨补录并备注（在记录页补，不在补录中心上传）","Make up a missed record the next morning with a note (in the record pages, not by uploading)"]]
 };
 /* Which MDT post delivers each priced service (packages excluded) — the
    same map as the live prototype's price table, so the link runs both
@@ -2627,6 +2641,7 @@ function wSignoffQueue(){
  return hCard(T("等我写的方案板块（签发第①级）","Plan sections waiting for me (sign-off level ①)"),mine.length?'<ul class="hlist">'+mine.map(function(p){return '<li>'+pill(patientLevel(p))+' <button type="button" class="linkbtn" data-gorecord="'+p.id+'">'+p.id+'</button> <span class="hl-main">'+T("方案签发卡在专业板块，写完才能进入医师确认","Plan sign-off is waiting for the specialist part before the physician can confirm")+"</span></li>";}).join("")+"</ul>":'<p class="small">'+T("暂无。","None.")+"</p>","record");
 }
 function wPatient(pid){
+ if(VIEW.role==="family") return '<section class="card hcard"><div class="hhead"><h3>'+T("我关心的人","The person I care for")+" — "+T("示例客户 · 方示范","Sample client · Fang Shifan")+'</h3></div><p class="small" style="margin:.2rem 0 .7rem">'+T("家属只看自己关联的这一位，不看其他患者，也不打开运营名单。","Family sees only this linked person, not the other patients and not the operations list.")+'</p><button type="button" class="btn" data-goto="today">'+T("打开今日照护","Open today's care")+'</button></section>';
  var p=getP(pid);if(!p)return "";var base=baselineFor(p),m=p.measures;
  return '<section class="card hcard"><div class="hhead"><h3>'+(VIEW.role==="patient"?T("我的情况","My progress"):T("我关心的人","The person I care for"))+" — "+p.id+" "+pill(patientLevel(p))+'</h3><button type="button" class="linkbtn" data-gorecord="'+p.id+'">'+T("打开档案 →","Open record →")+'</button></div><p class="small" style="margin:-.2rem 0 .7rem">'+T("近 7 天打卡 ","Check-ins in the last 7 days: ")+(p.checkinDays||0)+" / 7 · "+L(p.stage)+"</p>"+(canClinical()?glanceCard(p,base,m).replace('<section class="card">','<div>').replace(/<\/section>$/,"</div>"):"")+"</section>";
 }
@@ -3337,19 +3352,26 @@ function sbLoadPatients() {
       return false; /* empty or unreachable: keep the built-in 14 */
     }).catch(function () { return false; });
 }
+function sbPortalUser() {
+  try { var raw = localStorage.getItem("yuanhou-session-v1"); if (raw) { var s = JSON.parse(raw); if (s && (s.role_code || s.role_key || s.name)) return s; } } catch (e) { /* ignore */ }
+  return null;
+}
 function sbLoadEntries() {
-  if (!sb || !sbUser) return Promise.resolve();
+  var portal = sbPortalUser();
+  if (!sb || (!sbUser && !portal)) return Promise.resolve();
   return sb.from("entries").select("*").order("created_at", { ascending: false }).limit(500)
     .then(function (res) {
-      if (res && !res.error && res.data) { sbEntries = res.data; sbMode = true; }
+      if (res && !res.error && res.data) sbEntries = res.data;
+      if (sbUser || portal) sbMode = true;
       else { sbEntries = []; sbMode = false; }
-    }).catch(function () { sbEntries = []; sbMode = false; });
+    }).catch(function () { if (sbUser || portal) sbMode = true; else { sbEntries = []; sbMode = false; } });
 }
 function sbInsertEntry(kind, patientId, entryDate, payload) {
-  if (!sb || !sbUser) return Promise.resolve(false);
+  var portal = sbPortalUser();
+  if (!sb || (!sbUser && !portal)) return Promise.resolve(false);
   var row = {
     patient_id: patientId || null, kind: kind, entry_date: entryDate || sbTodayStr(),
-    payload: payload || {}, entered_by: sbUser.id, entered_by_name: sbDisplayName()
+    payload: payload || {}, entered_by: sbUser ? sbUser.id : null, entered_by_name: sbUser ? sbDisplayName() : ((portal && portal.name) || "测试账号")
   };
   return sb.from("entries").insert(row).then(function (res) {
     if (res && res.error) return false;
@@ -4507,7 +4529,8 @@ function p2WireForm(cfg) {
   if (!btn) return;
   var cardEl = p2CardOf(btn);
   if (!cardEl) return;
-  if (!sbMode) { p2NeedSignIn(btn); return; }
+  if (!sbMode && !(typeof sbPortalUser === "function" && sbPortalUser())) { p2NeedSignIn(btn); return; }
+  if (!sbMode && typeof sbPortalUser === "function" && sbPortalUser()) sbMode = true;
   p2Clean(btn);
   p2Enable(cardEl);
   btn.disabled = false;
@@ -4750,10 +4773,27 @@ function p2Run() {
       if (cfg.when && !cfg.when()) return;
       p2WireForm(cfg);
     });
-    if (!sbMode) P2_MUSE_BTNS.forEach(function (b) { if (b[0] === page) p2NeedSignIn(p2FindBtn(b[1])); });
+    var p2In = sbMode || (typeof sbPortalUser === "function" && sbPortalUser());
+    if (p2In && !sbMode) sbMode = true;
+    if (!p2In) P2_MUSE_BTNS.forEach(function (b) { if (b[0] === page) p2NeedSignIn(p2FindBtn(b[1])); });
     else P2_MUSE_BTNS.forEach(function (b) { if (b[0] === page) p2Clean(p2FindBtn(b[1])); });
+    if (p2In && (page === "helper" || page === "safety" || page === "progress" || page === "meds")) {
+      var nodes = document.querySelectorAll("#app input, #app select, #app textarea, #app button");
+      for (var ui = 0; ui < nodes.length; ui++) { nodes[ui].disabled = false; if (nodes[ui].tagName === "BUTTON") p2Clean(nodes[ui]); }
+    }
     if (sbMode && page === "entry") p2StaffRecent();
     if (page === "meds") p2DoseTicks();
+    if (page === "progress") {
+      var boxes = document.querySelectorAll("#app input[data-prog]");
+      for (var bi = 0; bi < boxes.length; bi++) if (!boxes[bi]._prog) {
+        boxes[bi]._prog = true;
+        boxes[bi].addEventListener("change", function () {
+          var map = {}; try { map = JSON.parse(localStorage.getItem("yuanhou-roadmap-done") || "{}"); } catch (e2) { map = {}; }
+          map[this.getAttribute("data-prog")] = !!this.checked;
+          try { localStorage.setItem("yuanhou-roadmap-done", JSON.stringify(map)); } catch (e3) { /* ignore */ }
+        });
+      }
+    }
   } catch (e) { /* a wiring hiccup must never break the page */ }
   p2Busy = false;
 }
@@ -5205,7 +5245,10 @@ setTimeout(p2Run, 0);
     { code: "records_clerk", key: "clerk", zh: "档案录入员", en: "Records clerk" },
     { code: "sales_consultant", key: "sales", zh: "销售顾问", en: "Sales consultant" },
     { code: "family", key: "family", zh: "家人", en: "Family" },
-    { code: "client", key: "patient", zh: "客户（患者）", en: "Client (patient)" }
+    { code: "client", key: "patient", zh: "客户（患者）", en: "Client (patient)" },
+    { code: "care_director", key: "director", zh: "院长", en: "Care-home director" },
+    { code: "nursing_supervisor", key: "supervisor", zh: "护理主管", en: "Nursing supervisor" },
+    { code: "auditor", key: "auditor", zh: "审核员", en: "Auditor" }
   ];
   var YH_LEGACY_KEYS = { lead: 1, sales: 1, clerk: 1, manager: 1, dietitian: 1, exercise: 1, counselor: 1, nurse: 1, lifestyle_navigator: 1, care_aide: 1, physician: 1, family: 1, patient: 1 };
   var yhRolesReg = null;
@@ -5221,7 +5264,11 @@ setTimeout(p2Run, 0);
       reg = YH_SEED_ROLES.map(function (r) { return { code: r.code, key: r.key, zh: r.zh, en: r.en, resp: yhSeedResp(r.key), tasks: [] }; });
       yhRolesReg = reg; yhSaveRoles();
     }
+    YH_SEED_ROLES.forEach(function (r) {
+      if (!reg.some(function (x) { return x.code === r.code; })) reg.push({ code: r.code, key: r.key, zh: r.zh, en: r.en, resp: yhSeedResp(r.key), tasks: [] });
+    });
     yhRolesReg = reg;
+    yhSaveRoles();
     return reg;
   }
   function yhRoleByCode(code) { if (!yhRolesReg) yhLoadRoles(); for (var i = 0; i < yhRolesReg.length; i++) if (yhRolesReg[i].code === code) return yhRolesReg[i]; return null; }
@@ -5271,9 +5318,11 @@ setTimeout(p2Run, 0);
     "示例心理咨询师 Example psychologist", "示例护士 Example nurse", "示例生活管家 Example lifestyle navigator",
     "示例护工 Example care aide", "示例医师·内分泌科 Example physician · Endocrinology",
     "示例医师·心血管内科 Example physician · Cardiology", "示例医师·老年医学科 Example physician · Geriatrics",
-    "示例医师·精神心理科 Example physician · Psychiatry", "示例医师·临床营养科 Example physician · Clinical nutrition"];
+    "示例医师·精神心理科 Example physician · Psychiatry", "示例医师·临床营养科 Example physician · Clinical nutrition",
+    "示例院长 Example director", "示例护理主管 Example supervisor", "示例审核员 Example auditor"];
   var YH_EXAMPLE_LOGINS = ["family1", "family2", "family3", "patient", "lead", "sales", "clerk", "manager", "dietitian",
-    "exercise", "counselor", "nurse", "lifestyle_navigator", "care_aide", "physician1", "physician2", "physician3", "physician4", "physician5"];
+    "exercise", "counselor", "nurse", "lifestyle_navigator", "care_aide", "physician1", "physician2", "physician3", "physician4", "physician5",
+    "director", "supervisor", "auditor"];
   var YH_TEST_PASSWORD = "Demo1234"; /* test site only — printed on the test login page */
   function yhSeedDirectory() {
     var out = [], people = (typeof PEOPLE !== "undefined" && PEOPLE) ? PEOPLE : [];
@@ -5330,7 +5379,16 @@ setTimeout(p2Run, 0);
         }).catch(function () { /* table not created yet — local directory keeps working */ });
     } catch (e) { /* local directory keeps working */ }
   }
-  function yhDirInit() { yhDir = yhLoadLocalDir() || yhSeedDirectory(); yhSaveDir(); yhSyncDirFromDb(); }
+  function yhDirInit() {
+    var seeded = yhSeedDirectory();
+    var local = yhLoadLocalDir();
+    if (!local) yhDir = seeded;
+    else {
+      yhDir = local;
+      seeded.forEach(function (s) { if (!yhDir.some(function (r) { return r.login === s.login; })) yhDir.push(s); });
+    }
+    yhSaveDir(); yhSyncDirFromDb();
+  }
 
   /* ---------- session ---------- */
   function yhSaveSes() {
@@ -5351,7 +5409,7 @@ setTimeout(p2Run, 0);
     if (el) { el.textContent = zh ? T(zh, en) : ""; el.className = kind === "err" ? "err" : (kind === "ok" ? "ok" : ""); }
   }
   function yhTestAccountRows() {
-    var wanted = ["lead", "manager", "nurse", "physician1", "dietitian", "exercise", "counselor", "lifestyle_navigator", "care_aide", "clerk", "sales", "family1", "patient"];
+    var wanted = ["lead", "manager", "nurse", "physician1", "director", "supervisor", "auditor", "dietitian", "exercise", "counselor", "lifestyle_navigator", "care_aide", "clerk", "sales", "family1", "patient"];
     var rows = "";
     wanted.forEach(function (login) {
       var rec = null; yhDir.forEach(function (r) { if (r.login === login) rec = r; });
@@ -5528,7 +5586,15 @@ setTimeout(p2Run, 0);
 
   /* ---------- applying a session to the site ---------- */
   function yhApplySession() {
+    if ((location.hash || "") === "#pick") {
+      yhSes = null; yhSaveSes();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+    }
     var gate = document.getElementById("yh-gate");
+    if (yhSes && /(?:\?|&)next=laorenyuan(?:&|$)/.test(location.search || "")) {
+      location.href = "laorenyuan/index.html";
+      return;
+    }
     if (!yhSes) {
       document.body.classList.add("yh-locked"); document.body.classList.remove("yh-admin");
       yhRenderGate(); yhRenderSessionCard(); yhRenderPreviewBar();
@@ -5547,6 +5613,7 @@ setTimeout(p2Run, 0);
     if (typeof syncRoleText === "function") syncRoleText();
     yhRenderSessionCard(); yhRenderPreviewBar();
     if (typeof render === "function") render();
+    if (yhSes && typeof sbLoadEntries === "function") sbLoadEntries().then(function () { if (typeof render === "function") render(); if (typeof p2Run === "function") p2Run(); });
   }
   function yhRenderSessionCard() {
     var host = document.querySelector(".side-in"); if (!host) return;
@@ -5609,7 +5676,7 @@ setTimeout(p2Run, 0);
       var tasks = (def.tasks && def.tasks.length)
         ? "<ul style=\"margin:.1rem 0 .4rem;padding-left:1.1rem\">" + def.tasks.map(function (t) { return "<li>" + yhEsc(t) + "</li>"; }).join("") + "</ul>"
         : '<span class="small">' + T("（原有任务在该岗位的页面里）", "(day-to-day tasks live on the role's own pages)") + "</span>";
-      var opts = yhDir.map(function (x) { return '<option value="' + x.id + '">' + yhEsc(yhName(x)) + "（" + yhEsc(yhRoleLabel(x.role_code)) + "）</option>"; }).join("");
+      var opts = '<option value="">' + T("请选择人员", "Choose a person") + "</option>" + yhDir.map(function (x) { return '<option value="' + x.id + '">' + yhEsc(yhName(x)) + "（" + yhEsc(yhRoleLabel(x.role_code)) + "）</option>"; }).join("");
       h += "<tr><td><strong>" + yhEsc(yhRoleLabel(def.code)) + '</strong><br><span class="small">' + def.code + "</span>"
         + (def.resp ? '<br><span class="small">' + yhEsc((typeof L === "function") ? L(def.resp) : def.resp) + "</span>" : "") + "</td><td>" + names + "</td>"
         + "<td>" + tasks + '<input class="inp" id="yh-rt-' + def.code + '" placeholder="' + T("新任务", "New task") + '"> <button type="button" class="btn-ghost" data-yh="rtask-add" data-role="' + def.code + '">' + T("加任务", "Add task") + "</button></td>"
@@ -5681,7 +5748,8 @@ setTimeout(p2Run, 0);
     var id = el.getAttribute("data-id");
     if (kind === "assign") {
       var code = el.getAttribute("data-role"), sel = document.getElementById("yh-assign-" + code);
-      var rec = sel ? yhFindDir(sel.value) : null; if (!rec) return;
+      if (!sel || !sel.value) { yhAdminMsg = { text: T("请先选择要指派的人员。", "Choose a person first."), kind: "err" }; render(); return; }
+      var rec = yhFindDir(sel.value); if (!rec) return;
       yhSetRole(rec, code);
       yhAdminMsg = { text: T("已把「" + yhName(rec) + "」指派为" + yhRoleLabel(code) + "。", yhName(rec) + " is now assigned as " + yhRoleLabel(code) + "."), kind: "ok" };
       render(); return;
