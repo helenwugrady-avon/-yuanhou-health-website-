@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>版本 B · 动画地图 · 生活方式健康城（示例）· 院后健康</title>
+<style>
+.yb-map{width:100%;height:auto;display:block;border-radius:22px;box-shadow:0 6px 24px rgba(18,59,58,.14)}
+.yb-n{cursor:pointer;outline:none}.yb-n .pop{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.yb-n:hover .pop,.yb-n:focus .pop{transform:scale(1.07)}.yb-n:focus .ring-f,.yb-n:hover .ring-f{stroke:#f2a900;stroke-width:6}
+.ring-f{fill:none;stroke:transparent;stroke-width:4}
+.gold{stroke:#f2a900;fill:none;stroke-linecap:round;stroke-dasharray:2 15;animation:yb-flow 1.8s linear infinite}
+.cyan{stroke:#17a2b8;fill:none;stroke-linecap:round;stroke-dasharray:2 13;animation:yb-flow 2.4s linear infinite}
+.purp{stroke:#8a63d2;fill:none;stroke-linecap:round;stroke-dasharray:2 12;animation:yb-flow 2.8s linear infinite}
+.base{fill:none;stroke-linecap:round}
+@keyframes yb-flow{to{stroke-dashoffset:-34}}
+.bob{animation:yb-bob 3.4s ease-in-out infinite;transform-box:fill-box}.bob.d1{animation-delay:-.8s}.bob.d2{animation-delay:-1.6s}.bob.d3{animation-delay:-2.4s}
+@keyframes yb-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.spin{animation:yb-spin 26s linear infinite;transform-box:view-box}@keyframes yb-spin{to{transform:rotate(360deg)}}
+.breathe{animation:yb-br 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes yb-br{0%,100%{transform:scale(.96)}50%{transform:scale(1.05)}}
+.cloud{animation:yb-cloud 60s linear infinite}.cloud.c2{animation-duration:80s;animation-delay:-30s}.cloud.c3{animation-duration:70s;animation-delay:-50s}
+@keyframes yb-cloud{from{transform:translateX(-160px)}to{transform:translateX(1100px)}}
+.smoke{animation:yb-smoke 3s ease-out infinite;transform-box:fill-box}.smoke.s2{animation-delay:-1.5s}
+@keyframes yb-smoke{0%{transform:translate(0,0) scale(.5);opacity:.8}100%{transform:translate(8px,-34px) scale(1.4);opacity:0}}
+.river{fill:none;stroke:#bfe6f2;stroke-linecap:round}.river2{fill:none;stroke:#fff;stroke-linecap:round;stroke-dasharray:6 30;opacity:.8;animation:yb-flow 5s linear infinite}
+.tw{animation:yb-tw 2.6s ease-in-out infinite}@keyframes yb-tw{0%,100%{opacity:.25}50%{opacity:1}}
+.lbl{font-weight:800;text-anchor:middle;fill:#123b3a;dominant-baseline:central}
+@media (prefers-reduced-motion:reduce){.gold,.cyan,.purp,.bob,.spin,.breathe,.cloud,.smoke,.river2,.tw{animation:none}}
+</style></head><body>
+<div id="app"><noscript>需要打开 JavaScript 才能看到图。</noscript></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  var D = YHF.D, REDUCED = YHF.reduced();
+  var stage = YHF.mount("B", "动画地图", "一张会动的小城地图：医院、诊所、养老院、小院各有自己的楼，都连到中间的生活方式中心；小人在路上走，金色、青色、紫色的点是它们之间的往来。点任何一座楼进去。");
+  stage.innerHTML = '<div id="yb"></div><div class="yhf-tip" id="tip" aria-live="polite">点任何一个图标就能进去 · 都是示例</div>';
+  var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
+  var uid = 0;
+  function pill(x, y, text, fs, fill, stroke, minW) {
+    var w = Math.max(minW || 0, Math.ceil(text.replace(/[^\u0000-\u00ff]/g, "xx").length * fs * 0.5 + fs * 1.1)); var h = fs * 1.7;
+    return '<rect x="' + (x - w / 2) + '" y="' + (y - h / 2) + '" width="' + w + '" height="' + h + '" rx="' + h / 2 + '" fill="' + (fill || "#fff") + '" stroke="' + (stroke || "#2f9e83") + '" stroke-width="3"/>'
+      + '<text class="lbl" x="' + x + '" y="' + (y + 1) + '" font-size="' + fs + '">' + text + "</text>";
+  }
+  function link(k, href, aria, inner) { return '<a class="yb-n" data-k="' + k + '" href="' + href + '" aria-label="' + YHF.esc(aria) + '"><title>' + YHF.esc(aria) + "</title>" + inner + "</a>"; }
+  function person(x, y, c, s, ph) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + (s || 1) + ')"><g class="bob d' + (ph || 0) + '"><circle cx="0" cy="-17" r="6.5" fill="#ffd9b8"/><path d="M-8 4 Q-8 -9 0 -9 Q8 -9 8 4 Z" fill="' + c + '"/></g></g>'; }
+  function building(k) {
+    var s = '<ellipse cx="0" cy="44" rx="62" ry="9" fill="#123b3a" opacity=".1"/>';
+    if (k === "hospital") {
+      s += '<rect x="-50" y="-18" width="100" height="60" rx="4" fill="#fff" stroke="#b9d4e6" stroke-width="2"/><rect x="-24" y="-46" width="48" height="32" rx="4" fill="#eaf4fb" stroke="#b9d4e6" stroke-width="2"/><rect x="-54" y="-22" width="108" height="8" rx="3" fill="#2ab7ca"/>'
+        + '<rect x="-4" y="-42" width="8" height="20" fill="#e5484d"/><rect x="-10" y="-36" width="20" height="8" fill="#e5484d"/>'
+        + [-36, -14, 14, 36].map(function (x) { return '<rect x="' + (x - 6) + '" y="-4" width="12" height="12" rx="2" fill="#8fd3f4"/>'; }).join("") + '<rect x="-9" y="18" width="18" height="24" rx="3" fill="#7fb6d9"/>';
+    } else if (k === "clinic") {
+      s += '<rect x="-38" y="-10" width="76" height="52" rx="4" fill="#eafff4" stroke="#a9dcc3" stroke-width="2"/><polygon points="-48,-10 0,-44 48,-10" fill="#3fbf8f"/>'
+        + '<rect x="-3" y="-4" width="6" height="18" fill="#2fa56d"/><rect x="-9" y="2" width="18" height="6" fill="#2fa56d"/><rect x="-26" y="20" width="14" height="14" rx="2" fill="#9fe0c4"/><rect x="12" y="18" width="16" height="24" rx="3" fill="#7fcaa8"/>';
+    } else if (k === "lry") {
+      s += '<rect x="-52" y="-16" width="104" height="58" rx="4" fill="#fff1dc" stroke="#e8c9a0" stroke-width="2"/><polygon points="-60,-16 -32,-44 32,-44 60,-16" fill="#f08a4b"/><rect x="30" y="-58" width="10" height="22" fill="#b5651d"/>'
+        + '<circle class="smoke" cx="35" cy="-60" r="6" fill="#fff"/><circle class="smoke s2" cx="35" cy="-60" r="6" fill="#fff"/>'
+        + [-34, -10, 14].map(function (x) { return '<rect x="' + (x - 7) + '" y="-4" width="14" height="14" rx="2" fill="#ffd36b"/>'; }).join("") + '<rect x="30" y="16" width="16" height="26" rx="3" fill="#c58a52"/><text x="-36" y="34" font-size="20">🛋️</text>';
+    } else {
+      s += '<rect x="-30" y="-4" width="60" height="46" rx="4" fill="#f6ffe6" stroke="#bfe0a8" stroke-width="2"/><polygon points="-40,-4 0,-38 40,-4" fill="#6dbb6a"/><rect x="-8" y="16" width="16" height="26" rx="3" fill="#9fcf8f"/>'
+        + [-52, 52].map(function (x) { return '<rect x="' + (x - 3) + '" y="16" width="6" height="26" fill="#8b5a2b"/><circle cx="' + x + '" cy="8" r="17" fill="#4fae6a"/>'; }).join("")
+        + [-24, -10, 10, 24].map(function (x, i) { return '<circle cx="' + x + '" cy="46" r="4" fill="' + ["#ff8fa3", "#ffd36b", "#fff", "#ff8fa3"][i] + '"/>'; }).join("");
+    }
+    return s;
+  }
+  var STAFF = { hospital: ["#2ab7ca", "#e5484d"], clinic: ["#3fbf8f", "#2fa56d"], lry: ["#f08a4b", "#4a90d9"], xiaoyuan: ["#6dbb6a", "#e0607e"] };
+
+  function render(narrow) {
+    var W = narrow ? 400 : 1000, H = narrow ? 920 : 815;
+    var L = narrow
+      ? { hospital: [100, 105], clinic: [300, 105], lry: [100, 585], xiaoyuan: [300, 585], c: [200, 350], ringR: [122, 122], home: [200, 745], homeW: 330, rooms: 850, fsO: 21, fsP: 16, fsH: 22, pw: 98, bs: 0.95, coreR: 46 }
+      : { hospital: [150, 130], clinic: [850, 130], lry: [150, 505], xiaoyuan: [850, 505], c: [500, 310], ringR: [165, 128], home: [500, 635], homeW: 400, rooms: 735, fsO: 30, fsP: 22, fsH: 30, pw: 142, bs: 1.25, coreR: 66 };
+    var cx = L.c[0], cy = L.c[1], h = "", id = "yb" + (++uid);
+    h += '<svg class="yb-map" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="生活方式健康城示例地图：医院、诊所、养老院、小院连到中间的生活方式中心，下面是我的家和五间房。每个图标都能点进去。">';
+    h += '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff4fb"/><stop offset=".18" stop-color="#e9f8ee"/><stop offset="1" stop-color="#d9f0e1"/></linearGradient>'
+      + '<radialGradient id="' + id + 'h"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd36b" stop-opacity=".8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    h += '<rect width="' + W + '" height="' + H + '" rx="28" fill="url(#' + id + 'g)"/>';
+    /* river and roads */
+    var rv = narrow ? "M-10 470 C 80 430 140 520 220 480 S 360 430 410 470" : "M-10 410 C 150 380 250 450 400 420 S 700 380 1010 430";
+    h += '<path class="river" d="' + rv + '" stroke-width="' + (narrow ? 26 : 34) + '"/><path class="river2" d="' + rv + '" stroke-width="3"/>';
+    /* clouds + sparkles */
+    h += '<g class="cloud" opacity=".85"><ellipse cx="0" cy="30" rx="44" ry="14" fill="#fff"/><ellipse cx="22" cy="20" rx="26" ry="14" fill="#fff"/></g><g class="cloud c2" opacity=".7"><ellipse cx="0" cy="' + (narrow ? 250 : 215) + '" rx="40" ry="12" fill="#fff"/><ellipse cx="-18" cy="' + (narrow ? 242 : 207) + '" rx="22" ry="12" fill="#fff"/></g><g class="cloud c3" opacity=".6"><ellipse cx="0" cy="' + (narrow ? 700 : 380) + '" rx="46" ry="13" fill="#fff"/></g>';
+    /* roads: org -> centre */
+    var keys = ["hospital", "clinic", "lry", "xiaoyuan"], ends = {};
+    keys.forEach(function (k) { var p = L[k]; ends[k] = [p[0], p[1] + 10]; });
+    keys.forEach(function (k, i) { var p = ends[k]; var d = "M" + p[0] + " " + p[1] + " Q " + ((p[0] + cx) / 2 + (p[0] < cx ? 10 : -10)) + " " + ((p[1] + cy) / 2 + (i < 2 ? 40 : -40)) + " " + cx + " " + cy; ends[k].d = d;
+      h += '<path class="base" d="' + d + '" stroke="#fff" stroke-width="22" opacity=".85"/><path class="base" d="' + d + '" stroke="#f3e6c4" stroke-width="16"/>';
+    });
+    var hx = L.home[0], hy = L.home[1];
+    h += '<path class="base" d="M' + cx + " " + cy + " L" + hx + " " + hy + '" stroke="#fff" stroke-width="22" opacity=".85"/><path class="base" d="M' + cx + " " + cy + " L" + hx + " " + hy + '" stroke="#f3e6c4" stroke-width="16"/>';
+    /* flows */
+    keys.forEach(function (k, i) { h += '<path class="gold" style="animation-delay:' + (-i * 0.4) + 's" stroke-width="7" d="' + ends[k].d + '"/>'; });
+    h += '<path class="gold" stroke-width="7" d="M' + cx + " " + cy + " L" + hx + " " + hy + '"/>';
+    var cyan = narrow
+      ? { hospital: "M60 160 C 10 300, 10 620, 135 735", clinic: "M340 160 C 390 300, 390 620, 265 735", lry: "M70 640 Q 90 720 150 740", xiaoyuan: "M330 640 Q 310 720 250 740" }
+      : { hospital: "M95 175 C 20 330, 40 600, 310 640", clinic: "M905 175 C 980 330, 960 600, 690 640", lry: "M110 560 Q 150 650 310 650", xiaoyuan: "M890 560 Q 850 650 690 650" };
+    keys.forEach(function (k, i) { h += '<path class="cyan" style="animation-delay:' + (-i * 0.5) + 's" stroke-width="5" d="' + cyan[k] + '"/>'; });
+    var purp = narrow
+      ? ["M140 62 Q 200 14 260 62", "M140 600 Q 200 560 260 600"]
+      : ["M215 92 Q 500 10 785 92", "M215 470 Q 500 410 785 470", "M150 215 L150 405", "M850 215 L850 405"];
+    purp.forEach(function (d, i) { h += '<path class="purp" style="animation-delay:' + (-i * 0.7) + 's" stroke-width="5" d="' + d + '"/>'; });
+    /* little people walking along the gold roads */
+    if (!REDUCED) {
+      keys.forEach(function (k, i) { var c = STAFF[k][i % 2];
+        h += '<g><circle r="6" cy="-12" fill="#ffd9b8"/><path d="M-7 3 Q-7 -7 0 -7 Q7 -7 7 3 Z" fill="' + c + '"/><animateMotion dur="' + (9 + i) + 's" begin="' + (-i * 2.2) + 's" repeatCount="indefinite" path="' + ends[k].d + '"/></g>'; });
+      h += '<g><circle r="6" cy="-12" fill="#ffd9b8"/><path d="M-7 3 Q-7 -7 0 -7 Q7 -7 7 3 Z" fill="#e0607e"/><animateMotion dur="8s" repeatCount="indefinite" path="M' + hx + " " + hy + " L" + cx + " " + cy + '"/></g>';
+    }
+    /* centre: halo, loop ring, petals, core */
+    h += '<circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="' + (L.ringR[0] + 52) + '" fill="url(#' + id + 'h)"/>';
+    h += '<g class="spin" style="transform-origin:' + cx + "px " + cy + 'px"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + (L.ringR[0] + 4) + '" ry="' + (L.ringR[1] + 4) + '" fill="none" stroke="#e0a000" stroke-width="3" stroke-dasharray="3 14" stroke-linecap="round"/></g>';
+    D.pil.forEach(function (p, i) {
+      var a = (i / 6) * Math.PI * 2 - Math.PI / 2, px = cx + Math.cos(a) * L.ringR[0], py = cy + Math.sin(a) * L.ringR[1], w = L.pw, hh = narrow ? 56 : 66;
+      h += link(p.k, p.href, p.full + "（生活方式六根支柱之一）",
+        '<g class="pop"><rect class="breathe" style="animation-delay:' + (-i * 0.5) + 's" x="' + (px - w / 2) + '" y="' + (py - hh / 2) + '" width="' + w + '" height="' + hh + '" rx="' + hh / 2.4 + '" fill="#fff8dc" stroke="' + p.c + '" stroke-width="4"/>'
+        + '<text x="' + px + '" y="' + (py - hh * 0.17) + '" font-size="' + (narrow ? 22 : 28) + '" text-anchor="middle" dominant-baseline="central">' + p.ic + '</text><text class="lbl" x="' + px + '" y="' + (py + hh * 0.26) + '" font-size="' + L.fsP + '">' + p.t + '</text></g>');
+    });
+    h += link("center", D.center.href, "生活方式中心：核心服务，六根支柱都在这里",
+      '<g class="pop"><circle cx="' + cx + '" cy="' + cy + '" r="' + L.coreR + '" fill="#ffcf5a" stroke="#fff" stroke-width="6"/><circle class="ring-f" cx="' + cx + '" cy="' + cy + '" r="' + (L.coreR + 4) + '"/>'
+      + '<text class="lbl" x="' + cx + '" y="' + (cy - (narrow ? 12 : 16)) + '" font-size="' + (narrow ? 19 : 28) + '" fill="#5a3b00" style="fill:#5a3b00">生活方式</text><text class="lbl" x="' + cx + '" y="' + (cy + (narrow ? 12 : 16)) + '" font-size="' + (narrow ? 19 : 28) + '" style="fill:#5a3b00">中心</text>'
+      + '<path d="M' + (cx - 7) + " " + (cy + (narrow ? 30 : 42)) + "h14 M" + cx + " " + (cy + (narrow ? 23 : 35)) + 'v14" stroke="#e5484d" stroke-width="4" stroke-linecap="round"/></g>');
+    /* organisations */
+    keys.forEach(function (k, i) {
+      var p = L[k], o = O[k], st = STAFF[k];
+      h += link(k, o.href, o.t + "：" + o.s,
+        '<g class="pop"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (narrow ? 62 : 84) + '" fill="transparent"/><g transform="translate(' + p[0] + " " + p[1] + ") scale(" + L.bs + ')"><g class="bob d' + i + '">' + building(k) + '</g>'
+        + person(-44, 56, st[0], 1, 1) + person(44, 56, st[1], 1, 2) + "</g>"
+        + pill(p[0], p[1] + (narrow ? 82 : 108), o.ic + " " + o.t, L.fsO, "#fff", "#2f9e83", narrow ? 128 : 180) + "</g>");
+    });
+    /* my home */
+    h += link("home", D.home.href, "我的家：登录后进入自己的首页",
+      '<g class="pop"><rect x="' + (hx - L.homeW / 2) + '" y="' + (hy - 38) + '" width="' + L.homeW + '" height="78" rx="22" fill="#fff" stroke="#e08a3c" stroke-width="5"/>'
+      + '<text class="lbl" x="' + hx + '" y="' + (hy - 8) + '" font-size="' + L.fsH + '">🏠 我的家</text><text x="' + hx + '" y="' + (hy + 22) + '" font-size="' + (narrow ? 16 : 22) + '" text-anchor="middle" fill="#7a3e00" dominant-baseline="central">自己和家人是主人 · 点房间进入</text></g>');
+    D.rooms.forEach(function (r, i) {
+      var n = D.rooms.length, gap = narrow ? 78 : 160, x = hx + (i - (n - 1) / 2) * gap, y = L.rooms, rr = narrow ? 37 : 50;
+      h += '<path class="base" d="M' + hx + " " + (hy + 40) + " L" + x + " " + (y - rr) + '" stroke="#f0c9a0" stroke-width="5" stroke-dasharray="2 10"/>';
+      h += link(r.k, r.href, "我的家 · " + r.t + "（登录后进入）",
+        '<g class="pop"><circle cx="' + x + '" cy="' + y + '" r="' + rr + '" fill="#fff8ee" stroke="#e08a3c" stroke-width="4"/><circle class="ring-f" cx="' + x + '" cy="' + y + '" r="' + (rr + 3) + '"/>'
+        + '<text x="' + x + '" y="' + (y - (narrow ? 8 : 12)) + '" font-size="' + (narrow ? 24 : 34) + '" text-anchor="middle" dominant-baseline="central">' + r.ic + '</text><text class="lbl" x="' + x + '" y="' + (y + (narrow ? 17 : 26)) + '" font-size="' + (narrow ? 16 : 21) + '" style="fill:#7a3e00">' + r.t + "</text></g>");
+    });
+    h += "</svg>";
+    return h;
+  }
+  var host = document.getElementById("yb"), tip = document.getElementById("tip"), mq = window.matchMedia("(max-width: 700px)"), shown = null;
+  function draw() {
+    var n = mq.matches; if (shown === n) return; shown = n; host.innerHTML = render(n);
+    Array.prototype.forEach.call(host.querySelectorAll(".yb-n"), function (a) { var t = a.getAttribute("aria-label");
+      a.addEventListener("mouseenter", function () { tip.textContent = t; }); a.addEventListener("focus", function () { tip.textContent = t; }); a.addEventListener("touchstart", function () { tip.textContent = t; }, { passive: true }); });
+  }
+  draw(); if (mq.addEventListener) mq.addEventListener("change", draw); else mq.addListener(draw);
+  window.__yhf = { ready: true };
+})();
+</script></body></html>

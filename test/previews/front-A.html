@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>版本 A · 3D 城市 · 生活方式健康城（示例）· 院后健康</title>
+<style>
+#cv{position:relative;width:100%;height:min(72vh,560px);min-height:430px;border-radius:22px;overflow:hidden;background:linear-gradient(#b9e6f4 0%,#e6f6ee 70%);box-shadow:0 6px 24px rgba(18,59,58,.14)}
+#gl{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#lab{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden}
+#lab a{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;background:rgba(255,255,255,.94);border:2px solid #2f9e83;border-radius:16px;padding:0 .6rem;font-weight:800;font-size:18px;line-height:32px;min-height:36px;color:#123b3a;text-decoration:none;box-shadow:0 2px 8px rgba(18,59,58,.18);will-change:transform}
+#lab a.big{font-size:20px;border-width:3px;line-height:36px;min-height:42px}
+#lab a.pl{font-size:15px;line-height:26px;min-height:30px;padding:0 .4rem;border-width:2px}
+#lab a.ctr{white-space:normal;text-align:center;line-height:20px;font-size:17px;padding:.15rem .5rem;border-color:#e0a000;background:#fff6c8}
+#lab a.hot,#lab a:focus{background:#ffe9a8;outline:3px solid #f2a900}
+@media (max-width:600px){#cv{height:112vw;min-height:380px}}
+#hint{position:absolute;left:10px;top:8px;right:120px;font-size:14px;color:#0f4a40;background:rgba(255,255,255,.7);border-radius:10px;padding:2px 8px;pointer-events:none;width:fit-content;max-width:calc(100% - 125px)}
+#pp{position:absolute;right:10px;top:8px;min-width:48px;min-height:48px;border-radius:24px;border:2px solid #2f9e83;background:#fff;color:#0f5f50;font-size:16px;font-weight:800;padding:0 .8rem;cursor:pointer}
+#err{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:1rem;font-size:1.1rem;background:#fff8e6}
+.rooms{margin:.6rem 0 0;font-size:1.05rem;line-height:2.2}.rooms b{margin-right:.2rem}
+.rooms a{display:inline-block;background:#fff8ee;border:2px solid #e08a3c;border-radius:16px;padding:0 .8rem;min-height:44px;line-height:40px;margin:.15rem .2rem;color:#7a3e00;font-weight:800;text-decoration:none;font-size:1.05rem}
+</style></head><body>
+<div id="app"><noscript>需要打开 JavaScript 才能看到图。</noscript></div>
+<script src="common.js"></script>
+<script type="module">
+var D = YHF.D, STILL = YHF.still(), REDUCED = YHF.reduced();
+var stage = YHF.mount("A", "3D 城市", "像一座小城：医院、诊所、养老院、小院围着中间的生活方式中心；金色、青色、紫色的光点是它们之间的往来。可以拖动转一转，点任何一座建筑或名字进去。");
+stage.innerHTML = '<div id="cv"><canvas id="gl" aria-label="3D 城市示意图：下面的大字列表和房间按钮可以进入同样的页面"></canvas><div id="lab"></div><div id="hint">拖一拖，转一转 · 点建筑或名字进入</div><button id="pp" type="button" aria-label="暂停或继续转动">⏸ 暂停</button><div id="err">3D 画面没能打开（可能没联网）。<br>请用下面的大字列表，一样能进去。</div></div>'
+  + '<div class="rooms"><b>我的家五间房：</b>' + D.rooms.map(function (r) { return '<a data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a>"; }).join("") + "</div>";
+var SOURCES = ["https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "https://unpkg.com/three@0.160.0/build/three.module.js", "https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.module.min.js"];
+async function loadThree() { for (var i = 0; i < SOURCES.length; i++) { try { return await import(SOURCES[i]); } catch (e) {} } throw new Error("three.js not loaded"); }
+loadThree().then(start).catch(function (e) { console.warn(String(e)); document.getElementById("err").style.display = "flex"; });
+
+function start(THREE) {
+  var V3 = THREE.Vector3, canvas = document.getElementById("gl"), cv = document.getElementById("cv"), labEl = document.getElementById("lab");
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+  catch (e) { document.getElementById("err").style.display = "flex"; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xe4f5ee, 45, 90);
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfeedd, 1.1)); scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(8, 16, 9); scene.add(sun);
+
+  function mat(c, o) { return new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})); }
+  function bmat(c, op, add) { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); }
+  function put(g, m, x, y, z) { m.position.set(x, y, z); g.add(m); return m; }
+  function bx(g, w, h, d, c, x, y, z) { return put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)), x, y, z); }
+  function cyl(g, rt, rb, h, c, x, y, z, seg) { return put(g, new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), mat(c)), x, y, z); }
+  function cone(g, r, h, c, x, y, z, seg, ry) { var m = put(g, new THREE.Mesh(new THREE.ConeGeometry(r, h, seg || 4), mat(c)), x, y, z); m.rotation.y = ry || 0; return m; }
+  function sph(g, r, c, x, y, z) { return put(g, new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(c)), x, y, z); }
+  function pos(a, r, y) { var t = a * Math.PI / 180; return new V3(r * Math.cos(t), y || 0, -r * Math.sin(t)); }
+  var glowTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var x = c.getContext("2d"); var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,255,255,.4)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
+  /* ground, roads */
+  var R = 11, RR = 8.0;
+  var ground = new THREE.Mesh(new THREE.CircleGeometry(19, 72), mat(0xcdeedd)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  var lawn = new THREE.Mesh(new THREE.CircleGeometry(13.6, 72), mat(0xf4fcf6)); lawn.rotation.x = -Math.PI / 2; lawn.position.y = 0.01; scene.add(lawn);
+  var ringRoad = new THREE.Mesh(new THREE.RingGeometry(RR - 0.35, RR + 0.35, 96), mat(0xfaf3df)); ringRoad.rotation.x = -Math.PI / 2; ringRoad.position.y = 0.03; scene.add(ringRoad);
+  var gard = new THREE.Mesh(new THREE.CircleGeometry(5.6, 64), mat(0xfff0b8)); gard.rotation.x = -Math.PI / 2; gard.position.y = 0.04; scene.add(gard);
+
+  var items = {}, pickables = [], labels = [];
+  function addLabel(k, text, cls, wpos, href, aria) {
+    var a = document.createElement("a"); a.href = href; a.setAttribute("data-k", k); a.className = cls || ""; a.textContent = text; a.setAttribute("aria-label", aria || text);
+    labEl.appendChild(a); var L = { el: a, p: wpos, k: k }; labels.push(L);
+    a.addEventListener("mouseenter", function () { setHot(k); }); a.addEventListener("mouseleave", function () { setHot(null); }); return L;
+  }
+  function addHit(k, g, r, y) {
+    var h = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    h.position.y = y; h.userData.k = k; g.add(h); pickables.push(h);
+  }
+  var hot = null; function setHot(k) { hot = k; labels.forEach(function (L) { L.el.classList.toggle("hot", L.k === k); }); canvas.style.cursor = k ? "pointer" : "grab"; }
+  function register(k, g, href) { items[k] = { g: g, href: href, s: 1, base: g.scale.x }; }
+  function faceCenter(g) { var p = g.position; g.rotation.y = Math.atan2(-p.x, -p.z); }
+  var cross = function (g, c, x, y, z, s) { bx(g, 0.7 * s, 0.22 * s, 0.06, c, x, y, z); bx(g, 0.22 * s, 0.7 * s, 0.06, c, x, y, z); };
+  function windows(g, n, y, z, w, c) { for (var i = 0; i < n; i++) bx(g, 0.28, 0.28, 0.05, c || 0x8fd3f4, -w + (2 * w) * (i / Math.max(1, n - 1)), y, z); }
+
+  /* five landmarks on a pentagon: hospital, clinic, nursing home, small courtyard, my home */
+  var ANG = { hospital: 126, clinic: 54, lry: 198, xiaoyuan: 342, home: 270 };
+  var tops = {}, smoke = [];
+  function build(k, fn, hitR, labelY, text, cls, href, aria, scale) {
+    var g = new THREE.Group(); g.position.copy(pos(ANG[k], R, 0)); faceCenter(g); g.scale.setScalar(scale || 1.45); fn(g); addHit(k, g, hitR, 1.2);
+    scene.add(g); register(k, g, href);
+    var wp = g.position.clone(); wp.y = labelY * g.scale.x; addLabel(k, text, cls, wp, href, aria); tops[k] = g.position.clone().setY(labelY * g.scale.x * 0.9); return g;
+  }
+  var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
+  build("hospital", function (g) {
+    bx(g, 3.2, 2.0, 2.0, 0xf7fbff, 0, 1.0, 0); bx(g, 1.5, 1.2, 1.6, 0xeaf4fb, 0, 2.6, 0); bx(g, 3.4, 0.2, 2.2, 0x2ab7ca, 0, 2.05, 0); bx(g, 1.7, 0.18, 1.8, 0x2ab7ca, 0, 3.25, 0);
+    cross(g, 0xe5484d, 0, 2.6, 0.82, 1.1); windows(g, 4, 1.3, 1.02, 1.1); bx(g, 0.6, 0.8, 0.06, 0x7fb6d9, 0, 0.4, 1.02);
+  }, 2.1, 4.2, "🏥 " + O.hospital.t, "big", O.hospital.href, "医院：" + O.hospital.s);
+  build("clinic", function (g) {
+    bx(g, 2.4, 1.5, 1.8, 0xeafff4, 0, 0.75, 0); cone(g, 2.0, 1.1, 0x3fbf8f, 0, 2.05, 0, 4, Math.PI / 4); cross(g, 0x2fa56d, 0, 0.95, 0.93, 0.9); bx(g, 0.5, 0.75, 0.06, 0x7fcaa8, 0, 0.38, 0.93); windows(g, 2, 1.1, 0.93, 0.8, 0x9fe0c4);
+  }, 1.8, 3.4, "🩺 " + O.clinic.t, "big", O.clinic.href, "诊所：" + O.clinic.s);
+  build("lry", function (g) {
+    bx(g, 3.2, 1.4, 1.7, 0xfff1dc, 0, 0.7, 0); var r1 = cone(g, 2.3, 1.1, 0xf08a4b, 0, 1.95, 0, 4, Math.PI / 4); r1.scale.set(1.35, 1, 0.8);
+    bx(g, 1.3, 1.0, 1.4, 0xffe6c2, -1.4, 0.5, 1.3); cone(g, 1.1, 0.7, 0xf08a4b, -1.4, 1.3, 1.3, 4, Math.PI / 4); bx(g, 0.35, 0.8, 0.35, 0xb5651d, 1.0, 2.3, -0.3); windows(g, 3, 0.9, 0.88, 1.1, 0xffd36b);
+    for (var i = 0; i < 3; i++) { var s = sph(g, 0.2, 0xffffff, 1.0, 2.9, -0.3); s.material.transparent = true; smoke.push({ m: s, o: i / 3 }); }
+  }, 2.1, 3.7, "🏡 " + O.lry.t, "big", O.lry.href, "养老院：" + O.lry.s);
+  build("xiaoyuan", function (g) {
+    bx(g, 1.8, 1.1, 1.5, 0xf6ffe6, 0, 0.55, 0); cone(g, 1.6, 0.95, 0x6dbb6a, 0, 1.55, 0, 4, Math.PI / 4); bx(g, 0.4, 0.65, 0.06, 0x9fcf8f, 0, 0.33, 0.78);
+    [[-1.7, 1.0], [1.7, 0.9]].forEach(function (t) { cyl(g, 0.12, 0.14, 0.7, 0x8b5a2b, t[0], 0.35, t[1]); sph(g, 0.55, 0x4fae6a, t[0], 1.1, t[1]); });
+    for (var i = 0; i < 5; i++) sph(g, 0.1, [0xff8fa3, 0xffd36b, 0xffffff][i % 3], -0.8 + i * 0.4, 0.12, 1.3);
+  }, 1.8, 3.0, "🌿 " + O.xiaoyuan.t, "big", O.xiaoyuan.href, "小院：" + O.xiaoyuan.s);
+  var roomCubes = [];
+  build("home", function (g) {
+    bx(g, 1.9, 1.3, 1.8, 0xfff6e6, 0, 0.65, 0); cone(g, 1.8, 1.2, 0xe08a3c, 0, 1.9, 0, 4, Math.PI / 4); bx(g, 0.5, 0.8, 0.06, 0xc58a52, 0, 0.4, 0.93); windows(g, 2, 0.9, 0.93, 0.6, 0xffd36b);
+    var rc = [0xef6a6a, 0x4fc97a, 0xe0607e, 0xf2c14e, 0x8a9bb0];
+    D.rooms.forEach(function (r, i) { var a = -80 + i * 40; var cubeG = new THREE.Group(); var px = 2.9 * Math.sin(a * Math.PI / 180), pz = 1.6 + 2.4 * Math.cos(a * Math.PI / 180) * 0.5;
+      cubeG.position.set(px * 1.0, 0.7, -(1.9 + 0.5 * Math.cos(a * Math.PI / 180))); bx(cubeG, 0.8, 0.8, 0.8, rc[i], 0, 0, 0); g.add(cubeG); roomCubes.push(cubeG);
+      var h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); h.userData.k = r.k; cubeG.add(h); pickables.push(h); items[r.k] = { g: cubeG, href: r.href, s: 1, base: 1 }; });
+  }, 2.0, 3.3, "🏠 " + D.home.t, "big", D.home.href, "我的家：登录后进入自己的首页", 1.5);
+
+  /* centre: lifestyle medicine flower + six pillars + loop ring */
+  var centre = new THREE.Group(); scene.add(centre);
+  var petals = new THREE.Group(); centre.add(petals);
+  for (var i = 0; i < 6; i++) { var pe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mat(i % 2 ? 0xffd36b : 0xffc23f)); pe.scale.set(1.15, 0.22, 0.5); var a = i * 60 * Math.PI / 180; pe.position.set(Math.cos(a) * 1.15, 0.55, Math.sin(a) * 1.15); pe.rotation.y = -a; petals.add(pe); }
+  var core = sph(centre, 0.62, 0xffe08a, 0, 0.85, 0); core.material.emissive = new THREE.Color(0xffb800); core.material.emissiveIntensity = 0.55;
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd36b, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); glow.scale.set(5, 5, 1); glow.position.y = 1.0; centre.add(glow);
+  cross(centre, 0xffffff, 0, 2.15, 0, 1.0); centre.children[centre.children.length - 1].material.color.set(0xffffff);
+  addHit("center", centre, 1.9, 1.0); register("center", centre, D.center.href);
+  addLabel("center", "生活方式\n中心", "ctr", new V3(0, 0.6, 0), D.center.href, "生活方式中心：六根支柱都在这里（核心服务）");
+  labels[labels.length - 1].el.innerHTML = "🌼 生活方式<br>中心";
+  var loopBeads = new THREE.Group(); centre.add(loopBeads);
+  var ringT = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 96), bmat(0xe0a000, 0.55)); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.3; centre.add(ringT);
+  for (var j = 0; j < 6; j++) { var b = sph(loopBeads, 0.2, 0xffffff, 3.0 * Math.cos(j * Math.PI / 3), 0.3, 3.0 * Math.sin(j * Math.PI / 3)); b.material.emissive = new THREE.Color(0xffb800); b.material.emissiveIntensity = 0.8; }
+  D.pil.forEach(function (p, i) {
+    var a = (i * 60 + 30) * Math.PI / 180, px = 4.9 * Math.cos(a), pz = 4.9 * Math.sin(a), g = new THREE.Group(); g.position.set(px, 0, pz);
+    cyl(g, 0.3, 0.38, 1.7, new THREE.Color(p.c), 0, 0.85, 0, 20); sph(g, 0.34, new THREE.Color(p.c), 0, 1.85, 0); bx(g, 0.9, 0.12, 0.9, 0xffffff, 0, 0.06, 0);
+    addHit(p.k, g, 0.95, 1.0); scene.add(g); register(p.k, g, p.href);
+    addLabel(p.k, p.ic + " " + p.t, "pl", new V3(px, 2.45, pz), p.href, p.full + "（生活方式支柱之一）");
+  });
+
+  /* flows: gold = lifestyle services; cyan = results back home; purple = referral/review */
+  var flows = [];
+  function addFlow(p0, p1, lift, color, op, n, speed) {
+    var mid = p0.clone().lerp(p1, 0.5); mid.y += lift; var c = new THREE.QuadraticBezierCurve3(p0.clone(), mid, p1.clone());
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.07, 6, false), bmat(color, op)));
+    var ps = []; for (var i = 0; i < n; i++) { var s = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: color })); scene.add(s); ps.push(s); }
+    flows.push({ c: c, ps: ps, n: n, speed: speed });
+  }
+  var centerTop = new V3(0, 1.2, 0);
+  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { addFlow(tops[k].clone().setY(1.4), centerTop, 2.6, 0xf2a900, 0.5, 3, 0.16 + i * 0.01); });
+  addFlow(centerTop, tops.home.clone().setY(1.6), 2.4, 0xf2a900, 0.5, 3, 0.17);
+  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k) { addFlow(tops[k].clone().setY(1.0), tops.home.clone().setY(1.3), 4.2, 0x17a2b8, 0.28, 2, 0.12); });
+  [["hospital", "clinic"], ["clinic", "xiaoyuan"], ["hospital", "lry"]].forEach(function (e) { addFlow(tops[e[0]].clone().setY(2.0), tops[e[1]].clone().setY(2.0), 2.2, 0x8a63d2, 0.5, 2, 0.14); });
+
+  /* real people walking the ring road */
+  var walkers = [], WC = [0x2f9e83, 0xe08a3c, 0x4a90d9, 0x8a63d2, 0xe0607e, 0x2f9e83, 0x4a90d9];
+  WC.forEach(function (c, i) {
+    var g = new THREE.Group(); put(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), mat(c)), 0, 0.5, 0); sph(g, 0.19, 0xffd9b8, 0, 1.0, 0);
+    scene.add(g); walkers.push({ g: g, a: i * 51.4 * Math.PI / 180, w: (i % 2 ? 1 : -1) * (0.09 + (i % 3) * 0.02), ph: i });
+  });
+  /* trees and clouds */
+  (function () { var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 30; i++) { var a = rnd() * 6.283, r = 14 + rnd() * 3.5, g = new THREE.Group(); var s = 0.8 + rnd() * 0.7; cyl(g, 0.1, 0.13, 0.7, 0x8b5a2b, 0, 0.35, 0); sph(g, 0.55, [0x4fae6a, 0x6dbb6a, 0x3f9b5f][i % 3], 0, 1.05, 0); g.scale.setScalar(s * 1.3); g.position.set(r * Math.cos(a), 0, r * Math.sin(a)); scene.add(g); } })();
+  var clouds = []; for (var ci = 0; ci < 5; ci++) { var cg = new THREE.Group(); for (var q = 0; q < 3; q++) { var cs = new THREE.Mesh(new THREE.SphereGeometry(1.4 - q * 0.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 })); cs.position.set(q * 1.4 - 1.4, 0, 0); cs.scale.y = 0.55; cg.add(cs); }
+    cg.position.set(-30 + ci * 14, 16 + (ci % 2) * 3, -14 + ci * 5); scene.add(cg); clouds.push(cg); }
+
+  /* camera and interaction */
+  var az = 0.0, el = 1.0, dist = 36, target = new V3(0, 0.8, 0), idleAt = 0, paused = false, W = 1, H = 1;
+  function layout() {
+    var r = cv.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); renderer.setSize(W, H, false); labels.forEach(function (L) { L.w = 0; }); camera.aspect = W / H;
+    var dh = 14.6 / (0.364 * camera.aspect), dv = 37; dist = Math.max(dh, dv); camera.updateProjectionMatrix();
+  }
+  function place() { camera.position.set(target.x + dist * Math.cos(el) * Math.sin(az), target.y + dist * Math.sin(el), target.z + dist * Math.cos(el) * Math.cos(az)); camera.lookAt(target); }
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(cx, cy) { var r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); var h = ray.intersectObjects(pickables, false); return h.length ? h[0].object.userData.k : null; }
+  var down = null;
+  canvas.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: e.pointerType }; idleAt = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+  canvas.addEventListener("pointermove", function (e) {
+    if (down) { var dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; down.moved += Math.abs(dx) + Math.abs(dy); if (down.moved > 6) { az -= dx * 0.008; if (down.type === "mouse") el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); idleAt = performance.now(); } }
+    else if (e.pointerType === "mouse") setHot(pick(e.clientX, e.clientY));
+  });
+  function end(e, cancel) { if (!down) return; var d = down; down = null; idleAt = performance.now(); if (cancel) return; if (d.moved <= 6 && performance.now() - d.t < 700) { var k = pick(e.clientX, e.clientY); if (k && items[k]) location.href = items[k].href; } }
+  canvas.addEventListener("pointerup", function (e) { end(e, false); }); canvas.addEventListener("pointercancel", function (e) { end(e, true); });
+  var pp = document.getElementById("pp");
+  pp.addEventListener("click", function () { paused = !paused; pp.textContent = paused ? "▶ 继续转动" : "⏸ 暂停"; });
+  if (REDUCED || STILL) { paused = true; pp.textContent = "▶ 继续转动"; }
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(cv); else window.addEventListener("resize", layout);
+
+  var tmp = new V3(), last = performance.now(), time = 0;
+  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; if (!L.w) L.w = L.el.offsetWidth || 80; x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(22, Math.min(H - 22, y)); L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)"; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); L.sx = x; L.sy = y; }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    if (!paused && !down && now - idleAt > 2500) az += dt * 0.12;
+    place();
+    petals.rotation.y += dt * 0.25; loopBeads.rotation.y -= dt * 0.5; glow.scale.setScalar(4.6 + Math.sin(time * 2) * 0.5); core.scale.setScalar(1 + Math.sin(time * 2) * 0.06);
+    roomCubes.forEach(function (c, i) { c.position.y = 0.7 + Math.sin(time * 1.6 + i) * 0.08; c.rotation.y += dt * 0.5; });
+    flows.forEach(function (f) { for (var i = 0; i < f.n; i++) { var t = (time * f.speed + i / f.n) % 1; f.ps[i].position.copy(f.c.getPoint(t)); f.ps[i].scale.setScalar(0.6 + Math.sin(t * Math.PI) * 0.7); } });
+    walkers.forEach(function (w) { w.a += w.w * dt; var x = RR * Math.cos(w.a), z = RR * Math.sin(w.a); w.g.position.set(x, Math.abs(Math.sin(time * 6 + w.ph)) * 0.08, z); w.g.rotation.y = -w.a + (w.w > 0 ? Math.PI : 0); });
+    smoke.forEach(function (s) { var t = (time * 0.3 + s.o) % 1; s.m.position.y = 2.9 + t * 1.8; s.m.scale.setScalar(0.6 + t); s.m.material.opacity = 0.7 * (1 - t); });
+    clouds.forEach(function (c, i) { c.position.x += dt * (0.6 + i * 0.1); if (c.position.x > 40) c.position.x = -40; });
+    Object.keys(items).forEach(function (k) { var it = items[k], goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s); });
+    camera.updateMatrixWorld(); labels.forEach(project);
+    renderer.render(scene, camera); requestAnimationFrame(frame);
+  }
+  layout(); place(); requestAnimationFrame(frame);
+  window.__yhf = { ready: true, labels: labels.length, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : 0.3); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); } };
+}
+</script></body></html>

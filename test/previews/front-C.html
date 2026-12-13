@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>版本 C · 以人为中心 · 生活方式健康城（示例）· 院后健康</title>
+<style>
+.yc-map{width:100%;height:auto;display:block;border-radius:22px;box-shadow:0 6px 24px rgba(18,59,58,.14)}
+.yc-n{cursor:pointer;outline:none}.yc-n .pop{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.yc-n:hover .pop,.yc-n:focus .pop{transform:scale(1.07)}.yc-n:focus .ring-f,.yc-n:hover .ring-f{stroke:#f2a900;stroke-width:6}
+.ring-f{fill:none;stroke:transparent;stroke-width:4}
+.lbl{font-weight:800;text-anchor:middle;fill:#123b3a;dominant-baseline:central}
+.fl{fill:none;stroke-linecap:round;stroke-dasharray:2 14;animation:yc-flow 2s linear infinite}
+@keyframes yc-flow{to{stroke-dashoffset:-32}}
+.bob{animation:yc-bob 3.4s ease-in-out infinite;transform-box:fill-box}.bob.d1{animation-delay:-.7s}.bob.d2{animation-delay:-1.4s}.bob.d3{animation-delay:-2.1s}.bob.d4{animation-delay:-2.8s}
+@keyframes yc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.breathe{animation:yc-br 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes yc-br{0%,100%{transform:scale(.96)}50%{transform:scale(1.05)}}
+.spin{animation:yc-spin 40s linear infinite;transform-box:view-box}@keyframes yc-spin{to{transform:rotate(360deg)}}
+.step{fill:#fff;stroke:#cfa13a;animation:yc-step 6s ease-in-out infinite}@keyframes yc-step{0%,3%{fill:#fff;stroke:#cfa13a}8%,16%{fill:#ffe08a;stroke:#f2a900}24%,100%{fill:#fff;stroke:#cfa13a}}
+.yc-pil a{display:inline-block;background:#fff8dc;border:2px solid #e8b923;border-radius:16px;padding:0 .8rem;min-height:44px;line-height:40px;margin:.15rem .2rem;color:#5a3b00;font-weight:800;text-decoration:none;font-size:1.1rem}
+.yc-pil{font-size:1.1rem;margin:.8rem 0 0;line-height:2.1}
+@media (prefers-reduced-motion:reduce){.fl,.bob,.breathe,.spin,.step{animation:none}}
+</style></head><body>
+<div id="app"><noscript>需要打开 JavaScript 才能看到图。</noscript></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  var D = YHF.D, REDUCED = YHF.reduced();
+  var stage = YHF.mount("C", "以人为中心", "「我的家」在正中间，外面一圈是不停转的循环：评估、一起定目标、行动计划、记录、团队反馈或医生审阅、再评估。陪着你的医生、顾问、照护团队、家人和健康机构围在周围，点哪个都能进去。", { legend: false });
+  stage.innerHTML = '<div id="yc"></div><div class="yhf-tip" id="tip" aria-live="polite">点任何一个图标就能进去 · 都是示例</div>'
+    + '<div class="yc-pil yc-rooms"><b>我的家五间房：</b>' + D.rooms.map(function (r) { return '<a data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a>"; }).join("") + '</div>'
+    + '<div class="yc-pil"><b>生活方式六根支柱：</b>' + D.pil.map(function (p) { return '<a data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a>"; }).join("") + "</div>";
+  var STEPROOM = ["health", "life", "life", "life", "health", "health"];
+  var STEPAR = ["评估", "一起定目标", "行动计划", "记录", "团队反馈 / 医生审阅", "再评估"];
+  var STEPLN = [["评估"], ["一起定目标"], ["行动计划"], ["记录"], ["团队反馈", "医生审阅"], ["再评估"]];
+  var ROOMHREF = {}; D.rooms.forEach(function (r) { ROOMHREF[r.k] = r.href; });
+  var LABELS = { lifedoc: ["生活方式医生"], coach: ["顾问 ·", "健康管理师"], nurse: ["护士和护工"], doctor: ["诊所和医院", "的医生"], family: ["家人"] };
+  var uid = 0;
+  function link(k, href, aria, inner) { return '<a class="yc-n" data-k="' + k + '" href="' + href + '" aria-label="' + YHF.esc(aria) + '"><title>' + YHF.esc(aria) + "</title>" + inner + "</a>"; }
+  function labelBox(x, y, lines, fs, stroke) {
+    var mx = 0; lines.forEach(function (t) { var w = t.replace(/[^\u0000-\u00ff]/g, "xx").length * fs * 0.5; if (w > mx) mx = w; });
+    var w = Math.ceil(mx + fs * 1.1), lh = fs * 1.25, h = lines.length * lh + fs * 0.6, s = '<rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + Math.min(h / 2, 18) + '" fill="#fff" stroke="' + (stroke || "#cfe7df") + '" stroke-width="3"/>';
+    lines.forEach(function (t, i) { s += '<text class="lbl" x="' + x + '" y="' + (y + fs * 0.3 + (i + 0.5) * lh + 1) + '" font-size="' + fs + '">' + t + "</text>"; });
+    return { svg: s, h: h };
+  }
+  function avatar(t, x, y, R, fs, i) {
+    var c = t.c, lb = labelBox(x, y + R + 8, window.__narrow ? LABELS[t.k] : [LABELS[t.k].join("").replace(" ·", " · ")], fs, c);
+    return link(t.k, t.href, t.t + "：" + t.s,
+      '<g class="pop"><circle cx="' + x + '" cy="' + y + '" r="' + (R + 6) + '" fill="transparent"/><g class="bob d' + (i % 5) + '"><circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="' + c + '" stroke-width="5"/><circle class="ring-f" cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '"/>'
+      + '<circle cx="' + x + '" cy="' + (y - R * 0.2) + '" r="' + R * 0.28 + '" fill="#ffd9b8"/><path d="M' + (x - R * 0.52) + " " + (y + R * 0.66) + " Q" + (x - R * 0.52) + " " + (y + R * 0.12) + " " + x + " " + (y + R * 0.12) + " Q" + (x + R * 0.52) + " " + (y + R * 0.12) + " " + (x + R * 0.52) + " " + (y + R * 0.66) + ' Z" fill="' + c + '"/>'
+      + '<circle cx="' + (x + R * 0.72) + '" cy="' + (y + R * 0.7) + '" r="' + R * 0.36 + '" fill="#fff" stroke="' + c + '" stroke-width="3"/><text x="' + (x + R * 0.72) + '" y="' + (y + R * 0.72) + '" font-size="' + R * 0.44 + '" text-anchor="middle" dominant-baseline="central">' + t.ic + "</text></g>" + lb.svg + "</g>");
+  }
+  function orgIcon(o, x, y, R, fs, i, lines, stroke) {
+    var lb = labelBox(x, y + R + 8, lines || [o.t], fs, stroke || "#2f9e83");
+    return link(o.k, o.href, o.t + "：" + (o.s || ""),
+      '<g class="pop"><circle cx="' + x + '" cy="' + y + '" r="' + (R + 6) + '" fill="transparent"/><g class="bob d' + (i % 5) + '"><circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="' + (stroke || "#2f9e83") + '" stroke-width="5"/><circle class="ring-f" cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '"/>'
+      + '<text x="' + x + '" y="' + (y + 2) + '" font-size="' + R * 1.0 + '" text-anchor="middle" dominant-baseline="central">' + o.ic + "</text></g>" + lb.svg + "</g>");
+  }
+  function render(narrow) {
+    window.__narrow = narrow; var id = "yc" + (++uid), h = "";
+    var orgs = D.orgs.concat([D.center]);
+    var W, H, cx, cy, rx, ry, pw, ph, fsS, homeR, R, fsL, fsH;
+    if (narrow) { W = 400; H = 1190; cx = 200; cy = 255; rx = 134; ry = 118; pw = 118; ph = 56; fsS = 17; homeR = 54; R = 34; fsL = 16; fsH = 19; }
+    else { W = 1000; H = 835; cx = 500; cy = 390; rx = 190; ry = 155; pw = 160; ph = 68; fsS = 22; homeR = 74; R = 42; fsL = 22; fsH = 26; }
+    h += '<svg class="yc-map" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="以人为中心的示意图：中间是我的家，外面一圈是评估到再评估的循环，周围是陪着你的医生、顾问、照护团队、家人和健康机构。每个图标都能点进去。">';
+    h += '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7e0"/><stop offset="1" stop-color="#e6f6ee"/></linearGradient><radialGradient id="' + id + 'h"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#ffd36b" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    h += '<rect width="' + W + '" height="' + H + '" rx="28" fill="url(#' + id + 'g)"/>';
+    var teamPos, orgPos, panel = "";
+    if (narrow) {
+      teamPos = [[72, 540], [200, 540], [328, 540], [136, 705], [264, 705]]; orgPos = [[72, 925], [200, 925], [328, 925], [136, 1085], [264, 1085]];
+      panel += '<rect x="12" y="436" width="376" height="372" rx="22" fill="#fff" opacity=".6" stroke="#f0d9a8" stroke-width="3"/><text class="lbl" x="200" y="470" font-size="21" style="fill:#7a3e00">👪 陪着你的人</text>';
+      panel += '<rect x="12" y="826" width="376" height="352" rx="22" fill="#fff" opacity=".6" stroke="#bfe0d4" stroke-width="3"/><text class="lbl" x="200" y="860" font-size="21" style="fill:#0f5f50">🏥 健康机构</text>';
+      panel += '<path class="fl" stroke="#f2a900" stroke-width="6" d="M200 400 L200 432"/><path class="fl" stroke="#17a2b8" stroke-width="6" d="M200 808 L200 824"/>';
+      h += '<text class="lbl" x="200" y="36" font-size="20" style="fill:#7a3e00">一个循环，围着你和你的家转</text>';
+    } else {
+      teamPos = [[150, 135], [125, 280], [115, 425], [125, 570], [150, 715]]; orgPos = [[880, 135], [910, 280], [920, 425], [910, 570], [880, 715]];
+      panel += '<text class="lbl" x="120" y="40" font-size="26" style="fill:#7a3e00">👪 陪着你的人</text><text class="lbl" x="880" y="40" font-size="26" style="fill:#0f5f50">🏥 健康机构</text>';
+    }
+    h += panel;
+    /* spokes from icons to the home (landscape) */
+    if (!narrow) {
+      teamPos.forEach(function (p, i) { h += '<path class="fl" style="animation-delay:' + (-i * 0.3) + 's" stroke="#f2a900" stroke-width="5" opacity=".7" d="M' + (p[0] + 40) + " " + p[1] + " Q " + ((p[0] + cx) / 2) + " " + ((p[1] + cy) / 2) + " " + (cx - homeR) + " " + cy + '"/>'; });
+      orgPos.forEach(function (p, i) { h += '<path class="fl" style="animation-delay:' + (-i * 0.3) + 's" stroke="#17a2b8" stroke-width="5" opacity=".7" d="M' + (p[0] - 40) + " " + p[1] + " Q " + ((p[0] + cx) / 2) + " " + ((p[1] + cy) / 2) + " " + (cx + homeR) + " " + cy + '"/>'; });
+    }
+    /* loop ring */
+    var rp = "M" + (cx - rx) + " " + cy + " a" + rx + " " + ry + " 0 1 1 " + (2 * rx) + " 0 a" + rx + " " + ry + " 0 1 1 " + (-2 * rx) + " 0";
+    h += '<circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="' + (homeR + (narrow ? 70 : 90)) + '" fill="url(#' + id + 'h)"/>';
+    h += '<path d="' + rp + '" fill="none" stroke="#f2c14e" stroke-width="' + (narrow ? 10 : 14) + '" opacity=".35"/><path class="fl" stroke="#e0a000" stroke-width="' + (narrow ? 6 : 8) + '" d="' + rp + '"/>';
+    if (!REDUCED) h += '<g><circle r="' + (narrow ? 11 : 15) + '" fill="#fff" stroke="#e0a000" stroke-width="4"/><circle r="' + (narrow ? 4 : 6) + '" fill="#e0a000"/><animateMotion dur="12s" repeatCount="indefinite" path="' + rp + '"/></g>';
+    for (var i = 0; i < 6; i++) {
+      var a = (-90 + i * 60) * Math.PI / 180, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry, ln = STEPLN[i];
+      h += link("step" + (i + 1), ROOMHREF[STEPROOM[i]], "循环第 " + (i + 1) + " 步：" + STEPAR[i] + "（登录后在「我的家」里）",
+        '<g class="pop"><rect class="step" style="animation-delay:' + i + 's" x="' + (px - pw / 2) + '" y="' + (py - ph / 2) + '" width="' + pw + '" height="' + ph + '" rx="' + ph / 2.4 + '" stroke="#cfa13a" stroke-width="4"/>'
+        + ln.map(function (t, j) { return '<text class="lbl" x="' + (px + (narrow ? 6 : 8)) + '" y="' + (py + (j - (ln.length - 1) / 2) * fsS * 1.2 + 1) + '" font-size="' + (ln.length > 1 ? fsS - 1 : fsS) + '">' + t + "</text>"; }).join("")
+        + '<circle cx="' + (px - pw / 2 + (narrow ? 14 : 18)) + '" cy="' + py + '" r="' + (narrow ? 11 : 14) + '" fill="#e0a000"/><text x="' + (px - pw / 2 + (narrow ? 14 : 18)) + '" y="' + (py + 1) + '" font-size="' + (narrow ? 16 : 18) + '" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="central">' + (i + 1) + "</text></g>");
+    }
+    /* home in the middle */
+    h += link("home", D.home.href, "我的家：登录后进入自己的首页（人和家庭是自己家和数据的主人）",
+      '<g class="pop"><circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="' + homeR + '" fill="#fff" stroke="#e08a3c" stroke-width="6"/><circle class="ring-f" cx="' + cx + '" cy="' + cy + '" r="' + (homeR + 5) + '"/>'
+      + '<text x="' + cx + '" y="' + (cy - homeR * 0.22) + '" font-size="' + homeR * 0.7 + '" text-anchor="middle" dominant-baseline="central">🏠</text><text class="lbl" x="' + cx + '" y="' + (cy + homeR * 0.42) + '" font-size="' + fsH + '" style="fill:#7a3e00">我的家</text>'
+      + '<text x="' + cx + '" y="' + (cy + homeR * 0.75) + '" font-size="' + (narrow ? 16 : 18) + '" text-anchor="middle" dominant-baseline="central" fill="#7a3e00">我是主人</text></g>');
+    /* people and organisations */
+    D.team.forEach(function (t, i) { h += avatar(t, teamPos[i][0], teamPos[i][1], R, fsL, i); });
+    orgs.forEach(function (o, i) { h += orgIcon(o, orgPos[i][0], orgPos[i][1], R, fsL, i, o.k === "center" ? ["生活方式中心"] : null, o.k === "center" ? "#e0a000" : "#2f9e83"); });
+    h += "</svg>"; return h;
+  }
+  var host = document.getElementById("yc"), tip = document.getElementById("tip"), mq = window.matchMedia("(max-width: 700px)"), shown = null;
+  function draw() {
+    var n = mq.matches; if (shown === n) return; shown = n; host.innerHTML = render(n);
+    Array.prototype.forEach.call(host.querySelectorAll(".yc-n"), function (a) { var t = a.getAttribute("aria-label");
+      a.addEventListener("mouseenter", function () { tip.textContent = t; }); a.addEventListener("focus", function () { tip.textContent = t; }); a.addEventListener("touchstart", function () { tip.textContent = t; }, { passive: true }); });
+  }
+  draw(); if (mq.addEventListener) mq.addEventListener("change", draw); else mq.addListener(draw);
+  window.__yhf = { ready: true };
+})();
+</script></body></html>
