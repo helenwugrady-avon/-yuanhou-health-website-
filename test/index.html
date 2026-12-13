@@ -1943,7 +1943,7 @@ function uploadSpotHTML(heading,hint){
 function renderMeds(){
  var h='<h2 class="page">'+T("用药与化验","Medications &amp; Labs")+'</h2>'+dis("medsintro",'<p class="sub dismiss-pad" style="margin:0 0 .8rem">'+T("药单在这一页维护，每天的吃药打勾从这里生成到「今日」。检查安排（比如年度大血检、每月血检）也在这里，到期会提醒。","The medication list lives here; each day's taken-ticks flow from it. Lab checks — a full blood check yearly, blood work monthly — are scheduled here too, with due-date reminders.")+"</p>");
  h+=viewOnlyNote();
- h+='<div class="note" style="border:2px solid var(--amber)"><p style="margin:0;font-size:.92rem"><strong>'+T("这个网站只记录：医生开了什么药、药吃没吃。","This site only records what was prescribed and whether each dose was taken.")+"</strong>"+T("改药、停药、加药，都是医生的决定。分工：家人或团队成员（健康管理师、护士、营养师、康复师、心理咨询师、档案录入员）把处方传上来（照片、PDF 或 Excel 都行，护工不传文件）；档案录入员照着附件把药单录清楚，健康管理师复核；喂药的人（护工或家人）每次喂完在「每日打勾」里点一下，每条记录都写清是谁录的。漏服怎么办，按医嘱事先写好，不临场决定。"," Changing, stopping or adding a medicine is always the doctor's decision. Who does what: family or a care team member (health manager, nurse, dietitian, rehab therapist, psychologist, records clerk) uploads the prescription (photo, PDF or Excel — the care aide does not upload); the records clerk reads it and types the list in, and the health manager checks it; whoever gives the medicine (care aide or family) ticks it off under Daily ticks, and every entry records who did it. What to do about a missed dose is written down in advance, from the doctor's instructions.")+"</p></div>";
+ h+='<div class="note" style="border:2px solid var(--amber)"><p style="margin:0;font-size:.92rem"><strong>'+T("这个网站只记录：医生开了什么药、药吃没吃。","This site only records what was prescribed and whether each dose was taken.")+"</strong>"+T("改药、停药、加药，都是医生的决定。分工：家人或团队成员（健康管理师、护士、营养师、康复师、心理咨询师、档案录入员）把处方传上来（照片、PDF 或 Excel 都行，护工不传文件）；药单只有护士、护理主管、医生可以录入和修改，健康管理师只能查看；喂药的人（护工或家人）每次喂完在「每日打勾」里点一下，每条记录都写清是谁录的。漏服怎么办，按医嘱事先写好，不临场决定。"," Changing, stopping or adding a medicine is always the doctor's decision. Who does what: family or a care team member (health manager, nurse, dietitian, rehab therapist, psychologist, records clerk) uploads the prescription (photo, PDF or Excel — the care aide does not upload); only a nurse, nursing supervisor or physician may enter or change the medication list, and the health manager can only view it; whoever gives the medicine (care aide or family) ticks it off under Daily ticks, and every entry records who did it. What to do about a missed dose is written down in advance, from the doctor's instructions.")+"</p></div>";
  h+=subtabs("Medications and labs sections",[["list","用药清单","Medication list",0],["rx","处方","Prescriptions"],["daily","每日打勾","Daily ticks"],["labs","检查安排","Lab checks",0]],VIEW.medSub,"medsub");
  if(VIEW.medSub==="rx"){h+=rxSection();}
  if(VIEW.medSub==="list"){
@@ -1959,7 +1959,7 @@ function renderMeds(){
    +'<label class="fl">注意事项 Notes<input class="inp" type="text" disabled placeholder="如：和饭一起吃"></label>'
    +'<label class="fl">漏了怎么办 If a dose is missed（按医嘱事先写好）<input class="inp" type="text" disabled placeholder="如：想起来时补吃；接近下一次就跳过"></label>'
    +'<label class="fl">录入人 Entered by（姓名 + 角色 Name + role）<select class="inp" disabled>'+enteredByOptions()+"</select></label></div>"
-   +uploadSpotHTML("处方附件 Prescription attachment（家人或团队成员上传 Family or care team uploads)","档案录入员照着附件，把药名、剂量、频次、时间、开药医生录清楚；涉及用药的问题，由合作会诊医师书面确认。附件就留在这条记录旁边，是药单的出处。The records clerk reads the attachment and types in the name, dose, frequency, times and prescriber; medicine questions are confirmed in writing by the consulting physician. The attachment stays with the entry as the source.")
+   +uploadSpotHTML("处方附件 Prescription attachment（家人或团队成员上传 Family or care team uploads)","药名、剂量、频次、时间、开药医生由护士、护理主管或医生照着附件录入；涉及用药的问题，由合作会诊医师书面确认。附件就留在这条记录旁边，是药单的出处。A nurse, nursing supervisor or physician reads the attachment and types in the name, dose, frequency, times and prescriber; medicine questions are confirmed in writing by the consulting physician. The attachment stays with the entry as the source.")
    +'<div style="display:flex;gap:1rem;align-items:center;margin-top:.7rem"><label style="font-size:.92rem"><input type="checkbox" disabled checked> 正在吃 Active</label><button type="button" class="btn" disabled>加到药单 Add to the list — 测试版暂未开放</button></div></form>');
  }
  if(VIEW.medSub==="daily"){
@@ -2226,7 +2226,7 @@ var FORM_MAP_ROWS=[
  ["站立进阶 · 第 4 周检查点","团队录入 → 团队表单 → 第 4 周检查点","康复治疗师判定"],
  ["检测录入：3D 体测、LIFE、化验、体征、体能","团队录入 → 录入表单","技师 / 护士 / 运动师（第 0 / 12 / 24 周）"],
  ["团队记录（医生、营养、运动、心理、教练、护士）","团队录入 → 录入表单（先选角色）","各角色（每次接触）"],
- ["用药清单（新增）","用药与化验 → 用药清单；每天打勾在 用药与化验 → 每日打勾","医师开单后由档案录入员录入；家人 / 护工打勾"],
+ ["用药清单（新增）","用药与化验 → 用药清单；每天打勾在 用药与化验 → 每日打勾","医师开单后由护士、护理主管或医生录入；健康管理师只能查看；家人 / 护工打勾"],
  ["检查安排（新增：年度大血检、每月血检）","用药与化验 → 检查安排","团队 / 医生"],
  ["生活方式医学筛查表（ACLM / Loma Linda 简版，中国版）","患者端 → 问卷（手机里的第二个标签）","患者 / 咨询师"],
  ["登记与同意；外院资料","患者列表（入组信息）；安全与合规 → 同意与审计","前台（入组时）"],

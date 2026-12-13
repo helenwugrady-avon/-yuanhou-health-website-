@@ -96,6 +96,23 @@ ok("家属查不到身份冲突列表", arr((await S.family1.rpc("yh_find_identi
 const es = await S.family1.patch("yh_accounts?login=eq.family1", { role: "director" });
 ok("不能自己改岗位", es.status >= 400 || arr(es.body).length === 0, String(es.status));
 
+// PR #11 复审：健康管理师只看不改。被拒绝的写入不会留下记录；若意外成功（修正未生效），也不删除，只记为失败。
+const mgrRead = arr((await S.manager.get("yh_consents?select=id,person_id&person_id=eq.PER-0001")).body);
+ok("健康管理师仍能查看 方示范 的授权（只看）", mgrRead.length >= 1, String(mgrRead.length));
+const mc = await S.manager.post("yh_consents", { person_id: "PER-0001", grantee_user_id: UID.family2, room: "summary", purpose: stamp + " manager 反向测试", granted_by: UID.manager });
+ok("健康管理师不能给授权（后台拒绝）", mc.status >= 400, String(mc.status));
+const fam1c = arr((await S.director.get("yh_consents?select=id,revoked_at&person_id=eq.PER-0001&revoked_at=is.null&limit=1")).body)[0];
+if (fam1c) { const mr = await S.manager.patch("yh_consents?id=eq." + fam1c.id, { revoked_at: new Date().toISOString() });
+  ok("健康管理师不能撤回授权（后台拒绝）", mr.status >= 400 || arr(mr.body).length === 0, String(mr.status));
+  ok("该授权仍然有效", arr((await S.director.get("yh_consents?select=revoked_at&id=eq." + fam1c.id)).body).every(x => !x.revoked_at)); }
+const ms = await S.manager.post("yh_service_relationships", { person_id: "PER-0001", institution_id: "INS-0003", relation: "client", created_by: UID.manager });
+ok("健康管理师不能新增服务关系（后台拒绝）", ms.status >= 400, String(ms.status));
+const sr1 = arr((await S.manager.get("yh_service_relationships?select=id,institution_id&person_id=eq.PER-0001&limit=1")).body)[0];
+ok("健康管理师仍能查看服务关系（只看）", !!sr1);
+if (sr1) { const mu = await S.manager.patch("yh_service_relationships?id=eq." + sr1.id, { institution_id: sr1.institution_id === "INS-0003" ? "INS-0001" : "INS-0003" });
+  ok("健康管理师不能改服务关系、不能把人改到别的机构（后台拒绝）", mu.status >= 400 || arr(mu.body).length === 0, String(mu.status));
+  ok("服务关系没有被改动", (arr((await S.manager.get("yh_service_relationships?select=institution_id&id=eq." + sr1.id)).body)[0] || {}).institution_id === sr1.institution_id); }
+
 const fails = results.filter(r => !r.pass).length;
 console.log("\n" + (results.length - fails) + "/" + results.length + " passed");
 process.exit(fails ? 1 : 0);
