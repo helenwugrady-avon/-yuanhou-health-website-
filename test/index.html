@@ -1036,8 +1036,11 @@ function getP(id){for(var i=0;i<PATIENTS.length;i++)if(PATIENTS[i].id===id)retur
 function glide(from,to,wob,n){var out=[],i;for(i=0;i<n;i++)out.push(Math.round((from+(to-from)*i/(n-1)+Math.sin(i*1.4)*wob)*10)/10);return out;}
 function renderRecord(){
  if(VIEW.role==="family") return '<h2 class="page">'+T("我照顾的人","The person I look after")+'</h2><p class="sub">'+T("家属只看自己关联的人：示例客户 · 方示范。这里不列出其他患者。","Family sees only the linked person: sample client Fang Shifan. Other patients are not listed here.")+'</p><p><button type="button" class="btn" data-goto="today">'+T("打开今日照护","Open today's care")+'</button></p>';
+ if(typeof yhPinOwnPatient==="function") yhPinOwnPatient();
  var p=getP(VIEW.recordId),base=baselineFor(p),m=p.measures;
- var h='<div style="display:flex;flex-wrap:wrap;gap:.8rem;align-items:center"><h2 class="page">患者档案 Patient record</h2><label style="font-size:.9rem">患者 Patient <select class="inp" id="record-sel">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select></label></div>";
+ var own=(typeof yhCareScope==="function")?yhCareScope():null;
+ var picker=own?yhOwnLabel(own):( '<select class="inp" id="record-sel">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select>");
+ var h='<div style="display:flex;flex-wrap:wrap;gap:.8rem;align-items:center"><h2 class="page">患者档案 Patient record</h2><label style="font-size:.9rem">患者 Patient '+picker+"</label></div>";
  h+=card("",'<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;font-size:.95rem"><span style="font-size:1.15rem;font-weight:700;color:var(--teal)">'+p.id+"</span><span>"+T(p.sex+" · "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</span>"+pill(patientLevel(p))+"<span>"+T(p.goal,GOAL_EN[p.goal])+"</span><span>"+T(p.source,SOURCE_EN[p.source])+'</span><span class="tag">'+T("正常","OK")+'</span><span class="small">'+T("阶段 ","Stage ")+L(p.stage)+" · "+T("随访 ","Follow-up ")+p.followUp+" · "+T("打卡 ","Check-in ")+p.checkinDays+"/7</span></div>");
  h+=subtabs("Patient record sections",[["overview","概览","Overview"],["measures","指标与趋势","Measures & trends"],["foodmsg","饮食与消息","Food & messages"],["visits","就诊报告","Visits"]],VIEW.recSub,"recsub");
  if(VIEW.recSub==="overview"){
@@ -1187,7 +1190,7 @@ function renderCatchup(){
  h+=viewOnlyNote();
  if(canUpload){
   var form='<div class="fgrid">'
-   +'<label class="fl">'+T("患者","Patient")+'<select class="inp" disabled aria-label="Catch-up patient"><option>'+T("示例客户 · 方示范","Sample client · Fang Shifan")+"</option>"+PATIENTS.map(function(p){return "<option>"+p.id+"</option>";}).join("")+"<option>"+T("未指定患者","No patient specified")+"</option></select></label>"
+   +'<label class="fl">'+T("患者","Patient")+((typeof yhCareScope==="function"&&yhCareScope())?yhOwnLabel(yhCareScope()):'<select class="inp" disabled aria-label="Catch-up patient"><option>'+T("示例客户 · 方示范","Sample client · Fang Shifan")+"</option>"+PATIENTS.map(function(p){return "<option>"+p.id+"</option>";}).join("")+"<option>"+T("未指定患者","No patient specified")+"</option></select>")+"</label>"
    +'<label class="fl">'+T("这是什么","What it is")+'<select class="inp" disabled aria-label="Catch-up entry type">'+CATCHUP_TYPES.map(function(t){return "<option"+(t[0]==="prescription"?" selected":"")+">"+T(t[1],t[2])+"</option>";}).join("")+"</select></label>"
    +'<label class="fl">'+T("它属于哪一天（可补过去的日期）","Date it belongs to (may be in the past)")+'<input class="inp" type="date" disabled aria-label="Date the entry belongs to"></label>'
    +'<label class="fl">'+T("归到哪个服务 / 页面（可改）","Links to which service / page (changeable)")+'<select class="inp" disabled aria-label="Catch-up link area">'+CATCHUP_AREAS.map(function(a){return "<option"+(a[0]==="meds"?" selected":"")+">"+T(a[1],a[2])+"</option>";}).join("")+"</select></label>"
@@ -1458,12 +1461,15 @@ function logMyDayHTML(){
  return h;
 }
 function renderApp(){
+ if(typeof yhPinOwnPatient==="function") yhPinOwnPatient();
  var p=getP(VIEW.appPatient);
  var h='<h2 class="page">'+T("患者端","Patient app")+'</h2><p class="sub">'+T("微信小程序示意","WeChat mini-program preview")+"</p>";
  h+=subtabs("Patient app sections",[["demo","小程序","Mini-program"],["log","记录我的一天","Log my day"],["senior","每日打卡","Daily check-in"]],VIEW.appSub,"appsub");
  if(VIEW.appSub==="demo"){
   h+='<p class="small">手机里的七个标签（今天 / 问卷 / 营养 / 运动 / 打卡 / 医疗 / 目标）就是患者端自己的子标签，点手机底部切换。The phone\'s seven tabs (Today / Screener / Nutrition / Activity / Check-in / Medical / Goals) are the patient app\'s own sub-tabs — tap them at the bottom of the phone.</p>';
-  h+='<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.8rem"><label style="font-size:.88rem">查看患者 Viewing patient <select class="inp" id="app-patient">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select></label><span class=\"small\">手机里显示的是该患者本人的数字。The phone shows this patient's own numbers.</span></div>";
+  var ownApp=(typeof yhCareScope==="function")?yhCareScope():null;
+  var appPick=ownApp?yhOwnLabel(ownApp):( '<select class="inp" id="app-patient">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select>");
+  h+='<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.8rem"><label style="font-size:.88rem">查看患者 Viewing patient '+appPick+'</label><span class="small">手机里显示的是该患者本人的数字。The phone shows this patient\'s own numbers.</span></div>';
   h+='<div class="grid2"><div><div class="phone"><div class="statusbar"><span>9:41</span><span>院后健康 Yuanhou Health</span><span>●●●</span></div><div id="phone-body">'+phoneInner(p)+'</div><nav role="tablist" aria-label="Patient app tabs">'
    +PHONE_TABS.map(function(t){return '<button type="button" role="tab" data-phonetab="'+t[0]+'" aria-selected="'+(VIEW.phoneTab===t[0])+'">'+T(t[1],t[2])+"</button>";}).join("")+"</nav></div></div>"
    +'<div>'+dis("appwhere",card("数据去向 Where each entry goes",'<ol class="tight" style="font-size:.92rem"><li><strong>饮食照片</strong> → AI识别食物和份量 → 进入营养师待办 → 营养师确认后发回患者。Food photo → AI → dietitian queue → confirmed reply.</li><li><strong>血糖、血压</strong> → 按医生设定的阈值判断 → 超标进入医生待办和运营看板。Glucose/BP → thresholds → physician queue and dashboard.</li><li><strong>运动、睡眠</strong> → 从手机健康数据或手环同步 → 显示在档案趋势中。Activity/sleep → synced → record trends.</li><li><strong>身心打卡</strong> → 汇入六大支柱概览，红色进入相应角色待办。Check-in → six pillars; red goes to the matching role.</li><li><strong>联系团队</strong> → 按所选角色分发 → 回复显示在患者端。Contact team → routed by role → replies in the app.</li></ol><p class="note" style="font-size:.82rem;margin:.6rem 0 0">真实系统：AI用国内模型、数据存放在国内服务器；穿戴设备接口（如华为运动健康）需开发者确认可用性。In the real system the AI uses a domestic model and data stays on servers in China; wearable interfaces (e.g. Huawei Health) need developer confirmation.</p>'))
@@ -2543,7 +2549,11 @@ function renderConsult(){
  var h='<h2 class="page">'+T("医师会诊","Physician consultation")+'</h2><p class="sub">'+T("合作医师的会诊都在这里：书面、单科、多学科（MDT 会诊）、院际、远程和加急六种。健康管理师发起，平台总负责人确认，医师各自署名回复，结论由档案录入员归档到患者档案，并作为方案签发第②级的依据。我方不提供医疗行为，医学判断由医师负责。","Every consultation with partner physicians lives here — written, single-specialty, multidisciplinary (MDT), inter-hospital, remote and urgent. The health manager requests, the platform lead approves, each physician replies and signs, and the records clerk files the conclusion in the patient record, where it feeds level ② of the plan sign-off. We do not provide medical care; medical judgement rests with the physicians.")+"</p>";
  if(sp)h+='<div class="note" style="margin-bottom:1rem">'+T("您以 "+specName(sp)+" 医师身份查看：只显示邀请了您的会诊。正式版中，医师也只能看到被邀请会诊的患者。","You are viewing as the "+specName(sp)+" physician: only consultations that invite you are shown. In the live version, physicians also see only the patients they are consulted on.")+"</div>";
  h+='<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="kpi"><div class="v">'+open.length+'</div><div class="l">'+T("进行中","Open")+'</div></div><div class="kpi kr"><div class="v">'+late+'</div><div class="l">'+T("已超时","Overdue")+'</div></div><div class="kpi ka"><div class="v">'+open.filter(function(c){return c.type==="mdt";}).length+'</div><div class="l">'+T("多学科会诊","MDT consultations")+'</div></div><div class="kpi"><div class="v">'+list.filter(function(c){return c.step>=6;}).length+'</div><div class="l">'+T("本月已完成","Done this month")+"</div></div></div>";
- h+=subtabs("Consultation sections",[["open","进行中","Open",open.length],["done","已完成","Done",list.length-open.length],["types","会诊类型","Consultation types"],["new","发起会诊","New request"],["result","填写 / 上传结果","Record a result"]],VIEW.conSub||"open","consub");
+ if(VIEW.role==="manager" && VIEW.conSub==="new") VIEW.conSub="open";
+ var conItems=[["open","进行中","Open",open.length],["done","已完成","Done",list.length-open.length],["types","会诊类型","Consultation types"]];
+ if(VIEW.role!=="manager") conItems.push(["new","发起会诊","New request"]);
+ conItems.push(["result","填写 / 上传结果","Record a result"]);
+ h+=subtabs("Consultation sections",conItems,VIEW.conSub||"open","consub");
  var sub=VIEW.conSub||"open";
  if(sub==="open")h+=open.length?open.sort(function(a,b){return pdt(a.at)-pdt(b.at);}).map(consultCard).join(""):'<p class="small">'+T("暂无进行中的会诊。","No open consultations.")+"</p>";
  if(sub==="done")h+=list.filter(function(c){return c.step>=6;}).map(consultCard).join("")||'<p class="small">'+T("暂无。","None yet.")+"</p>";
@@ -4057,7 +4067,9 @@ function sbEnhance() {
     var h = '<section class="card" id="mc-main"><h3>' + mcT("早上好 · 今日陪伴", "Good morning · Today's companion") + "</h3>";
     h += '<p style="font-size:1.15rem;font-weight:700;margin:.2rem 0 0">' + mcT("早上好，", "Good morning, ") + mcEsc(p.id) + "</p>";
     h += '<p class="small" style="margin:.2rem 0 0">' + mcEsc(dateLine) + " · " + mcT(p.sex + " · " + p.age + "岁", ((typeof SEX_EN !== "undefined" && SEX_EN[p.sex]) || p.sex) + " · " + p.age) + "</p>";
-    h += '<label style="display:block;font-size:.9rem;margin-top:.6rem">' + mcT("正在看的患者", "Patient") + ' <select class="inp" id="mc-patient">'
+    var mcOwn = (typeof yhCareScope === "function") ? yhCareScope() : null;
+    if (mcOwn) h += '<p style="margin:.55rem 0 0">' + mcT("正在看的人", "Person") + " " + (typeof yhOwnLabel === "function" ? yhOwnLabel(mcOwn) : mcEsc(mcOwn.label)) + "</p>";
+    else h += '<label style="display:block;font-size:.9rem;margin-top:.6rem">' + mcT("正在看的患者", "Patient") + ' <select class="inp" id="mc-patient">'
       + PATIENTS.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.id ? " selected" : "") + ">" + x.id + "</option>"; }).join("") + "</select></label>";
     h += '<p class="small" style="margin:.4rem 0 0">' + (mcSignedIn()
       ? mcT("已登录：今天的记录会存进测试数据库，团队能看到。这里只有示例数据。", "Signed in: today's record is saved to the test database for the team to see. Sample data only.")
@@ -4560,6 +4572,7 @@ function p2WireForm(cfg) {
   if (!btn._p2) {
     btn._p2 = true;
     btn.addEventListener("click", function () {
+      if (typeof yhReadOnlyRole === "function" && yhReadOnlyRole() && (cfg.kind === "today_shift" || cfg.page === "catchup")) return;
       if (btn._p2Saving) return;
       var fields = p2Collect(cardEl);
       var text = "";
@@ -4700,6 +4713,7 @@ sbEnhanceCatchup = function () {
       if (!btn._sbBound) {
         btn._sbBound = true;
         btn.addEventListener("click", function () {
+          if (typeof yhReadOnlyRole === "function" && yhReadOnlyRole()) return;
           if (btn._p2Saving) return;
           var sels = cardEl.querySelectorAll("select");
           var dateInp = cardEl.querySelector('input[type="date"]');
@@ -4785,6 +4799,70 @@ viewOnlyNote = function () {
 };
 
 /* ---------- run after every render ---------- */
+function yhCareScope() {
+  if (typeof VIEW === "undefined") return null;
+  if (VIEW.role !== "patient" && VIEW.role !== "family") return null;
+  var recordIds = ["P001"], sawZero = true, label = "方示范（P001）";
+  var people = null;
+  try { var raw = localStorage.getItem("yuanhou-my-people-v1"); if (raw) people = JSON.parse(raw); } catch (e) { people = null; }
+  if (people && people.length) {
+    var seen = {}, ids = [], names = [];
+    sawZero = false;
+    people.forEach(function (p) {
+      var ext = p && p.main_site_patient ? p.main_site_patient : "";
+      var name = String((p && p.display_name) || "").replace(/^示例客户 · /, "");
+      if (ext === "patient-zero" || (p && p.person_id === "PER-0001")) {
+        sawZero = true;
+        if (!seen.P001) { seen.P001 = 1; ids.push("P001"); names.push(name || "方示范"); }
+      } else if (/^P\d{3}$/.test(ext) && !seen[ext]) { seen[ext] = 1; ids.push(ext); names.push(name || ext); }
+    });
+    if (ids.length) {
+      recordIds = ids;
+      label = (ids.length === 1 && ids[0] === "P001" && sawZero) ? "方示范（P001）" : names.join("、");
+    }
+  }
+  return { recordIds: recordIds, label: label, multi: recordIds.length > 1, todayId: sawZero ? "patient-zero" : recordIds[0] };
+}
+function yhOwnLabel(sc) {
+  return '<span class="tag" data-locked="1">' + (typeof esc === "function" ? esc(sc.label) : sc.label) + "</span>";
+}
+function yhPinOwnPatient() {
+  var sc = yhCareScope();
+  if (!sc || typeof VIEW === "undefined") return;
+  if (sc.recordIds.indexOf(VIEW.recordId) < 0) VIEW.recordId = sc.recordIds[0];
+  if (sc.recordIds.indexOf(VIEW.appPatient) < 0) VIEW.appPatient = sc.recordIds[0];
+}
+function yhReadOnlyRole() {
+  return typeof VIEW !== "undefined" && (VIEW.role === "patient" || VIEW.role === "family" || VIEW.role === "manager");
+}
+function yhApplyReadOnly() {
+  if (!yhReadOnlyRole()) return;
+  var nodes = document.querySelectorAll("#app button, #rm-panel button");
+  for (var i = 0; i < nodes.length; i++) {
+    var b = nodes[i], t = (b.textContent || "").replace(/\s+/g, " ").trim();
+    var hide = /移除附件|移除文件|Remove attachment|Remove file|保存补录|保存当班人与备注/.test(t) || b.id === "rm-submit" || /^确认提交/.test(t);
+    if (!hide) continue;
+    b.disabled = true;
+    b.hidden = true;
+    b.style.display = "none";
+    b.setAttribute("aria-hidden", "true");
+  }
+  if (VIEW.role === "manager") {
+    var tab = document.querySelector('#app [data-consub="new"]');
+    if (tab) { tab.disabled = true; tab.hidden = true; tab.style.display = "none"; }
+  }
+}
+function p2SyncMedCount() {
+  if (p2Hash() !== "meds") return;
+  var tab = document.querySelector('#app [data-medsub="list"] .cnt');
+  if (!tab) return;
+  var n = 0, secs = document.querySelectorAll("#app section.card");
+  for (var i = 0; i < secs.length; i++) {
+    var h = secs[i].querySelector("h3");
+    if (h && /^\s*药单|^\s*Medication list/.test(h.textContent)) { n = secs[i].querySelectorAll("li").length; break; }
+  }
+  if (tab.textContent !== String(n)) tab.textContent = String(n);
+}
 function p2Run() {
   if (p2Busy) return;
   p2Busy = true;
@@ -4817,6 +4895,8 @@ function p2Run() {
         });
       }
     }
+    yhApplyReadOnly();
+    p2SyncMedCount();
   } catch (e) { /* a wiring hiccup must never break the page */ }
   p2Busy = false;
 }
@@ -4976,6 +5056,7 @@ setTimeout(p2Run, 0);
     });
   }
   function rmSubmit() {
+    if (typeof yhReadOnlyRole === "function" && yhReadOnlyRole()) return;
     var txt = (rmState.draft || "").trim();
     if (!txt) { rmMsg("rm-talk-msg", rmT("还没有草稿。先打字，或者点麦克风说一句话。", "No draft yet — type something, or tap the microphone and talk."), false); return; }
     if (!rmMode()) { rmMsg("rm-talk-msg", rmT("请先在页面上方登录，登录后确认提交就能存进去。", "Please sign in at the top of the page first."), false); return; }
@@ -5065,15 +5146,17 @@ setTimeout(p2Run, 0);
     if (!app) return;
     var sec = document.createElement("section");
     sec.className = "card"; sec.id = "rm-panel";
+    var rmOwn = (typeof yhCareScope === "function") ? yhCareScope() : null;
+    if (rmOwn && !rmOwn.multi) rmState.patient = rmOwn.todayId;
     var opts = ['<option value="patient-zero"' + (rmState.patient === "patient-zero" ? " selected" : "") + ">" + rmT("示例客户 · 方示范", "Sample client · Fang Shifan") + "</option>"];
-    if (typeof PATIENTS !== "undefined") PATIENTS.forEach(function (p) {
+    if (!rmOwn && typeof PATIENTS !== "undefined") PATIENTS.forEach(function (p) {
       opts.push('<option value="' + rmEsc(p.id) + '"' + (rmState.patient === p.id ? " selected" : "") + ">" + rmEsc(p.id) + "</option>");
     });
     var srOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
     sec.innerHTML =
       "<h3>" + rmT("小青提醒", "Xiao Qing reminders") + ' <span class="small" style="font-weight:400">' + rmT("提醒与助手", "Reminders &amp; helper") + "</span></h3>"
       + '<p class="small" style="margin:.1rem 0 .6rem">' + rmT("小青陪您把今天的事一件件办好：没做完的在最上面，提醒由家人来定，有话可以直接说给小青听。", "Xiao Qing helps you finish today's things one by one: what is still open is at the top, the family sets the reminders, and you can just talk to Xiao Qing.") + "</p>"
-      + '<label class="fl">' + rmT("患者", "Patient") + ' <select class="inp" id="rm-patient">' + opts.join("") + "</select></label>"
+      + (rmOwn ? '<p style="margin:.2rem 0 .4rem" data-locked="1">' + rmT("正在看的人", "Person") + " " + rmEsc(rmOwn.label) + "</p>" : '<label class="fl">' + rmT("患者", "Patient") + ' <select class="inp" id="rm-patient">' + opts.join("") + "</select></label>")
       + '<p class="rm-h">' + rmT("今天还没做完", "Still to do today") + "</p>"
       + '<div id="rm-open"></div>'
       + '<p class="rm-h">' + rmT("提醒频率（家人来定）", "How often to remind (the family decides)") + "</p>"
@@ -5091,7 +5174,7 @@ setTimeout(p2Run, 0);
       + '<p class="small" style="margin:.7rem 0 .25rem;font-weight:700">' + rmT("草稿（还没提交）：", "Draft (not submitted yet):") + "</p>"
       + '<div class="note" id="rm-draft" style="margin:0"></div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.55rem">'
-      + '<button type="button" class="btn rm-bigbtn" id="rm-submit">' + rmT("确认提交", "Confirm &amp; submit") + "</button>"
+      + ((typeof yhReadOnlyRole === "function" && yhReadOnlyRole()) ? "" : '<button type="button" class="btn rm-bigbtn" id="rm-submit">' + rmT("确认提交", "Confirm &amp; submit") + "</button>")
       + '<button type="button" class="btn-ghost rm-bigbtn" id="rm-clear">' + rmT("清除草稿", "Clear draft") + "</button>"
       + "</div>"
       + '<p class="small rm-msg" id="rm-talk-msg" role="status"></p>'
@@ -5518,8 +5601,11 @@ setTimeout(p2Run, 0);
     var idEl = document.getElementById("yh-f-id"), pwEl = document.getElementById("yh-f-pw");
     var id = idEl ? String(idEl.value || "").trim() : "", pw = pwEl ? String(pwEl.value || "") : "";
     if (!id || !pw) { yhGateMsg("请填账号和密码。", "Please enter your account and password.", "err"); return; }
+    var lookup = id;
+    var testMail = id.toLowerCase().match(/^([^@]+)@test\.yuanhou\.local$/);
+    if (testMail) lookup = testMail[1];
     var rec = null;
-    for (var i = 0; i < yhDir.length; i++) { var r = yhDir[i]; if (r.login === id || (r.phone && r.phone === id) || (r.email && r.email === id)) { rec = r; break; } }
+    for (var i = 0; i < yhDir.length; i++) { var r = yhDir[i]; if (r.login === id || r.login === lookup || (r.phone && r.phone === id) || (r.email && r.email === id)) { rec = r; break; } }
     if (rec) {
       if (!rec.active) { yhGateMsg("这个账号已被管理员停用，请联系管理员。", "This account has been deactivated by the administrator. Please contact the administrator.", "err"); return; }
       if ((rec.password && pw === rec.password) || (rec.is_test && pw === YH_TEST_PASSWORD)) { yhGateMsg(null); yhStartSession(rec, "test"); return; }
@@ -5627,7 +5713,7 @@ setTimeout(p2Run, 0);
     var el = document.getElementById("role-sees");
     if (el) el.textContent = T("您正在以 ", "You are viewing as ") + yhName(yhSes) + " · " + yhRoleLabel(yhSes.role_code) + T(" 身份查看", "");
   }
-  function yhPostRenderFixups() { yhRenderPreviewBar(); yhFixRoleCard(); yhInjectHomeCards(); }
+  function yhPostRenderFixups() { yhRenderPreviewBar(); yhFixRoleCard(); yhInjectHomeCards(); if (typeof yhApplyReadOnly === "function") yhApplyReadOnly(); if (typeof yhPinOwnPatient === "function") yhPinOwnPatient(); }
 
   /* ---------- applying a session to the site ---------- */
   function yhApplySession() {

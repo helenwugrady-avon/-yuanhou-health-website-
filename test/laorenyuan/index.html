@@ -170,7 +170,8 @@ main{padding-bottom:8rem}
 <nav class="bottom" id="bottom" hidden></nav>
 <div id="overlay"></div>
 <noscript>请开启 JavaScript 以使用本原型。</noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- @supabase/supabase-js 2.120.0, same UMD build as cdn.jsdelivr.net/npm/@supabase/supabase-js@2, kept on this site so it loads in China. -->
+<script src="../vendor/supabase.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1946,7 +1947,7 @@ document.addEventListener("click", function(e){
   var act = b.getAttribute("data-act"), role = getRole();
   if(act==="modalbg"){ if(e.target===b) closeModal(); return; }
   if(act==="close"){ closeModal(); return; }
-  if(act==="login"){ setRole(b.getAttribute("data-role")); go("#/home"); render(); return; }
+  if(act==="login"){ return; /* 点选身份、不要密码，不再是入口 */ }
   if(act==="switch"){ setRole(""); go("#/"); render(); return; }
   if(act==="back"){ go(b.getAttribute("data-to")); return; }
   if(act==="nav"){ var to=b.getAttribute("data-to"); if(to==="home" && typeof lryTabSel!=="undefined"){ Object.keys(lryTabSel).forEach(function(k){ if(k.indexOf(role+"|home")===0) delete lryTabSel[k]; }); } if(to==="report"){ reportModal(); return; } go("#/"+to); return; }
@@ -2350,25 +2351,79 @@ function lrySetVia(v){ try{ if(v) sessionStorage.setItem(LRY_VIA_KEY, JSON.strin
 function lryDemoOpen(){ try{ return sessionStorage.getItem(LRY_DEMO_KEY)==="1"; }catch(e){ return false; } }
 function lrySetDemo(on){ try{ if(on) sessionStorage.setItem(LRY_DEMO_KEY,"1"); else sessionStorage.removeItem(LRY_DEMO_KEY); }catch(e){} }
 
+var lryAuthReady = false;
+var lrySbUser = undefined; /* undefined = not checked yet; null = no Supabase session */
+function lryFromEmail(user){
+  if(!user || !user.email) return null;
+  var login = String(user.email).toLowerCase().split("@")[0];
+  var map = {
+    patient:{role_code:"client", role_key:"patient", name:"方示范"},
+    family1:{role_code:"family", role_key:"family", name:"示例家属甲"},
+    family2:{role_code:"family", role_key:"family", name:"示例家属乙"},
+    family3:{role_code:"family", role_key:"family", name:"示例家属丙"},
+    manager:{role_code:"care_manager", role_key:"manager", name:"示例健康管理师"},
+    nurse:{role_code:"nurse", role_key:"nurse", name:"示例护士"},
+    physician1:{role_code:"physician", role_key:"physician", name:"示例医师"},
+    physician2:{role_code:"physician", role_key:"physician", name:"示例医师"},
+    physician3:{role_code:"physician", role_key:"physician", name:"示例医师"},
+    physician4:{role_code:"physician", role_key:"physician", name:"示例医师"},
+    physician5:{role_code:"physician", role_key:"physician", name:"示例医师"},
+    director:{role_code:"care_director", role_key:"director", name:"示例院长"},
+    supervisor:{role_code:"nursing_supervisor", role_key:"supervisor", name:"示例护理主管"},
+    auditor:{role_code:"auditor", role_key:"auditor", name:"示例审核员"},
+    lead:{role_code:"platform_lead", role_key:"lead", name:"示例管理员"},
+    care_aide:{role_code:"care_aide", role_key:"care_aide", name:"示例护工"},
+    dietitian:{role_code:"dietitian", role_key:"dietitian", name:"示例营养师"},
+    exercise:{role_code:"rehab_therapist", role_key:"exercise", name:"示例运动康复师"},
+    counselor:{role_code:"psychologist", role_key:"counselor", name:"示例心理咨询师"},
+    lifestyle_navigator:{role_code:"lifestyle_navigator", role_key:"lifestyle_navigator", name:"示例生活管家"},
+    clerk:{role_code:"records_clerk", role_key:"clerk", name:"示例档案员"},
+    sales:{role_code:"sales_consultant", role_key:"sales", name:"示例销售顾问"}
+  };
+  var meta = user.user_metadata || {};
+  var row = map[login];
+  if(row) return { name: meta.display_name || row.name, role_code: row.role_code, role_key: row.role_key };
+  return null;
+}
+function lryResolveSession(){
+  var local = lryMainSession();
+  if(!lryAuthReady) return local;
+  if(lrySbUser){
+    var fromEmail = lryFromEmail(lrySbUser);
+    if(fromEmail && local && local.role_key && local.role_key === fromEmail.role_key){
+      return { name: local.name || fromEmail.name, role_code: local.role_code || fromEmail.role_code, role_key: local.role_key };
+    }
+    if(fromEmail) return fromEmail;
+    if(local) return local;
+  }
+  return null;
+}
+function lryShowWaiting(){
+  renderBar({title:"养老院版 · Yuanhou - LaoRenYuan", sub:"正在确认登录", switchRole:false});
+  bottom.hidden = true;
+  app.innerHTML = '<section class="card hero"><h1>正在进入…</h1><p>正在用您已登录的账号进入养老院版。</p></section>';
+}
+function lryGoLogin(){ location.replace("../index.html?next=laorenyuan"); }
 function lryAlignEntry(){
-  if(lryDemoOpen()) return;   /* tester explicitly chose the standalone demo entry */
-  var ses = lryMainSession();
-  var via = lryVia();
-  if(ses){
-    var seat = lrySeatFor(ses);
-    if(!seat){
-      if(getRole()) setRole("");
-      lrySetVia({via:"main", noseat:true, name:ses.name||"", role_code:ses.role_code||"", role_key:ses.role_key||""});
-      return;
-    }
-    if(getRole()!==seat || !via || via.via!=="main" || via.seat!==seat){
-      setRole(seat);
-      lrySetVia({via:"main", name:ses.name||"", role_code:ses.role_code||"", role_key:ses.role_key||"", seat:seat});
-      if(!parseHash().view) go("#/home");
-    }
+  lrySetDemo(false);
+  var ses = lryResolveSession();
+  if(!ses){
+    if(lryAuthReady && getRole()) setRole("");
+    if(lryAuthReady) lrySetVia(null);
     return;
   }
-  if(via && via.via==="main"){ if(getRole()) setRole(""); lrySetVia(null); }
+  var seat = lrySeatFor(ses);
+  if(!seat){
+    if(getRole()) setRole("");
+    lrySetVia({via:"main", noseat:true, name:ses.name||"", role_code:ses.role_code||"", role_key:ses.role_key||""});
+    return;
+  }
+  var via = lryVia();
+  if(getRole()!==seat || !via || via.via!=="main" || via.seat!==seat || via.noseat){
+    setRole(seat);
+    lrySetVia({via:"main", name:ses.name||"", role_code:ses.role_code||"", role_key:ses.role_key||"", seat:seat});
+  }
+  if(!parseHash().view) go("#/home");
 }
 
 function lryViewSigninPrompt(){
@@ -2378,8 +2433,7 @@ function lryViewSigninPrompt(){
     + '<p>养老院版是院后健康主平台里的一个模块，用同一个登录。您还没有在主站登录（或登录已经退出），所以这里先停一下。</p>'
     + '<p><a class="btn pri" href="../index.html?next=laorenyuan" style="display:inline-block;text-decoration:none;padding:.6rem 1.3rem;border-radius:10px;background:#fff;color:#123b3a">去主站登录 →</a></p>'
     + '<p class="small" style="color:#fff">登录后会回到这一页，并按岗位进入：护士看给药，护理主管看全院安排，院长看全院，审核员只复核，健康管理师只查看，护工看自己负责的老人，家属看自己的家人。</p></section>'
-    + '<section class="card small"><b>只是试用这一页？</b><p class="small muted" style="margin:.3rem 0">演示入口不需要主站登录，点一个示例身份就能进入。注意：演示数据会保存到共享的测试数据库（示例数据），其他试用的人也能看到同一份。</p>'
-    + '<p style="margin:.4rem 0 0"><button class="btn sm" data-lryact="demoentry">演示入口（示例身份）</button></p></section>'
+    + '<p class="small">请先在主站登录。登录后会按岗位进入这一页。</p>'
     + '<p class="foot">Yuanhou - LaoRenYuan · 平台对齐版（2026-12-12）</p>';
 }
 function lryViewNoSeat(via){
@@ -2394,16 +2448,17 @@ function lryViewNoSeat(via){
     : "您的岗位（"+roleZh+"）不在养老院里工作，所以养老院模块没有为您准备页面。主站的其他部分照常使用。";
   app.innerHTML = '<section class="card hero"><h1>这个岗位不在养老院工作</h1><p>'+esc(msg)+'</p>'
     + '<p><a class="btn pri" href="../index.html" style="display:inline-block;text-decoration:none;padding:.6rem 1.3rem;border-radius:10px">回主站</a></p></section>'
-    + '<section class="card small"><b>只是试用这一页？</b><p class="small muted" style="margin:.3rem 0">也可以用演示入口，以示例身份进去看看。</p>'
-    + '<p style="margin:.4rem 0 0"><button class="btn sm" data-lryact="demoentry">演示入口（示例身份）</button></p></section>'
+    + '<p class="small">请回主站继续。这一页不再提供免密选身份。</p>'
     + '<p class="foot">Yuanhou - LaoRenYuan · 平台对齐版（2026-12-12）</p>';
 }
-var lryOrigPicker = viewPicker;
 viewPicker = function(){
+  if(!lryAuthReady){ lryShowWaiting(); return; }
+  var ses = lryResolveSession();
+  if(!ses){ lryGoLogin(); return; }
+  lryAlignEntry();
   var via = lryVia();
-  if(via && via.via==="main" && via.noseat && !lryDemoOpen()){ lryViewNoSeat(via); return; }
-  if(!lryMainSession() && !lryDemoOpen() && !getRole()){ lryViewSigninPrompt(); return; }
-  lryOrigPicker();
+  if(via && via.noseat){ lryViewNoSeat(via); return; }
+  if(!parseHash().view && getRole()) go("#/home");
 };
 
 function lryBanner(){
@@ -2584,7 +2639,7 @@ document.addEventListener("click", function(e){
   if(via && via.via==="main" && !lryDemoOpen()){
     if(e.stopPropagation) e.stopPropagation();
     if(e.preventDefault) e.preventDefault();
-    location.href = "../index.html#pick";
+    location.href = "../index.html";
   }
 }, true);
 
@@ -2592,7 +2647,7 @@ document.addEventListener("click", function(e){
   var b = e.target && e.target.closest ? e.target.closest("[data-lryact],[data-act]") : null;
   if(!b) return;
   var la = b.getAttribute("data-lryact"), act = b.getAttribute("data-act"), role = getRole();
-  if(la==="demoentry"){ lrySetDemo(true); lrySetVia(null); if(!parseHash().view) go("#/"); render(); return; }
+  if(la==="demoentry"){ lryGoLogin(); return; }
   if(la==="tab"){
     var i = +b.getAttribute("data-i");
     if(lryCurTabKey) lryTabSel[lryCurTabKey] = i;
@@ -2639,8 +2694,6 @@ document.addEventListener("click", function(e){
   if(act==="rpsave"){ var ws = DB.warnings||[]; var lw = ws[ws.length-1]; if(lw && lw.by===role) lryStamp(lw); }
 });
 
-lryAlignEntry();
-
 var lryRenderPrev = render;
 render = function(){ lryAlignEntry(); lryRenderPrev(); lryAlignAfter(); };
 var _render = render;
@@ -2654,7 +2707,27 @@ render = function(){ _render(); placeVoiceFab(); };
    the wrapped render. Re-register the listener with the wrapped render. */
 if(window.removeEventListener) window.removeEventListener("hashchange", lryRenderPrev);
 if(window.addEventListener) window.addEventListener("hashchange", render);
-render();
+(function lryBootAuth(){
+  lryShowWaiting();
+  var client = sb;
+  if((!client || !client.auth) && window.supabase && typeof window.supabase.createClient==="function"){
+    try { client = window.supabase.createClient(SB_URL, SB_KEY); if(!sb) sb = client; } catch(e){ client = null; }
+  }
+  function finish(user){
+    lrySbUser = user || null;
+    lryAuthReady = true;
+    if(!lryResolveSession()){ lryGoLogin(); return; }
+    render();
+  }
+  if(!client || !client.auth || typeof client.auth.getSession!=="function"){
+    finish(lryMainSession() ? { email: "" } : null);
+    return;
+  }
+  client.auth.getSession().then(function(res){
+    var user = res && res.data && res.data.session && res.data.session.user;
+    finish(user || null);
+  }).catch(function(){ finish(lryMainSession() ? { email: "" } : null); });
+})();
 </script>
 </body>
 </html>
