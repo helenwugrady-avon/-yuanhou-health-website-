@@ -21,7 +21,7 @@
     var ROOMS = [["health", "❤️", "健康"], ["life", "🌱", "生活方式"], ["family", "👪", "家人"], ["ledger", "📒", "账本"], ["affairs", "🗂️", "事务"]];
     var cx = 500, cy = 320, h = "";
     h += '<div class="yhc-head"><p class="yhc-brand">院后健康 · Yuanhou</p><h2 class="yhc-title">生活方式健康城 <span class="yhc-tag">示例</span></h2>'
-      + '<p class="yhc-one">真人在前面：医生给建议，顾问做咨询，照护团队和家人一起陪着。生活方式医学是核心；人和家庭是自己家和自己数据的主人。网站只做三件事：<b>记录、提醒、把建议带回家</b>。</p></div>';
+      + '<p class="yhc-one">医生给建议，顾问做咨询，照护团队和家人一起陪着。生活方式医学是核心；人和家庭是自己家和自己数据的主人。网站只做三件事：<b>记录、提醒、把建议带回家</b>。</p></div>';
     h += '<div class="yhc-mapwrap"><svg class="yhc-map" viewBox="0 0 1000 830" role="img" aria-label="生活方式健康城示例地图：医院、诊所、养老院、小院连到中间的生活方式中心，下面是我的家">';
     h += '<defs><radialGradient id="yhcGlow"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffd36b" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>'
       + '<linearGradient id="yhcGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f6f1"/><stop offset="1" stop-color="#d4ece4"/></linearGradient></defs>';
@@ -65,7 +65,7 @@
     h += '</svg><div class="yhc-tip" aria-live="polite">点任何一个图标就能进去 · 都是示例</div></div>';
     /* fifth room (事务) + loop + three ways, large text */
     h += '<div class="yhc-rooms">我的家五间房：' + ROOMS.map(function (r) { return '<a href="' + LOGIN + '&room=' + r[0] + '">' + r[1] + ' ' + r[2] + '</a>'; }).join("") + '</div>';
-    h += '<div class="yhc-loop"><b>一个循环：</b>' + ["评估", "一起定目标", "行动计划", "记录", "团队反馈 / 医生审阅", "再评估"].map(function (s) { return "<span>" + s + "</span>"; }).join("<i>→</i>") + '</div>';
+    h += '<div class="yhc-loop"><b>一个循环：</b>' + ["评估", "和顾问一起定目标", "行动计划", "记录", "顾问反馈 / 医生审阅", "再评估"].map(function (s) { return "<span>" + s + "</span>"; }).join("<i>→</i>") + '</div>';
     h += '<div class="yhc-ways"><b>三种用法：</b><span>✍️ 自己记</span><span>🧑‍⚕️ 顾问陪</span><span>👩‍⚕️ 医生审阅</span></div>';
     h += '<details class="yhc-list" open><summary>大字列表（点这里也能进去）</summary><ul>'
       + INST.map(function (n) { return '<li><a href="' + n.href + '">' + n.ic + " " + n.t + "</a> <span>" + n.s + "</span></li>"; }).join("")
