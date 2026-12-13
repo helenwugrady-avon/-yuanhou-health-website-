@@ -484,6 +484,7 @@ body:not(.yh-admin) .viewas{display:none!important}
 </style>
 </head>
 <body>
+<script src="city-map.js"></script>
 <header class="appbar">
   <button type="button" class="iconbtn" id="menu-btn" aria-label="Menu" aria-controls="sidenav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6.5 10-8.5"/></svg></span><div class="bt"><b id="hdr-title"></b></div></div>
@@ -1741,7 +1742,8 @@ function currentPerson(){return PEOPLE[VIEW.person]||PEOPLE[4];}
 function currentPersonLabel(){return personLabel(currentPerson());}
 function namedPeopleLabels(){return PEOPLE.filter(function(p){return p.name!=="";}).map(function(p){return personLabel(p);});}
 function enteredByOptions(){
- var opts=[currentPersonLabel()].concat(namedPeopleLabels());
+ /* 第1步：录入人自动是登录的人，不能选别人（后台也强制） */
+ var opts=[currentPersonLabel()];
  var seen={},out=[];
  opts.forEach(function(o){if(!seen[o]){seen[o]=1;out.push(o);}});
  return out.map(function(o){return "<option>"+esc(o)+"</option>";}).join("");
@@ -4326,9 +4328,22 @@ function p2Patient(src) {
 function p2PatientRef(src) { return src === "entry" ? "" : "patient-zero"; }
 
 /* Enable every control in a card (the reference copy ships them disabled). */
+function p2LockRules() {
+  var labs = document.querySelectorAll("#app label");
+  for (var i = 0; i < labs.length; i++) if (/录入人|Entered by/.test(labs[i].textContent)) { var se = labs[i].querySelectorAll("select"); for (var j = 0; j < se.length; j++) se[j].disabled = true; }
+  if (["nurse", "supervisor", "physician"].indexOf(VIEW.role) >= 0) return;
+  var bs = document.querySelectorAll("#app button");
+  for (var k = 0; k < bs.length; k++) if (/加到药单/.test(bs[k].textContent)) {
+    bs[k].disabled = true; var card = bs[k].closest ? bs[k].closest("section") : null;
+    if (card) { var ff = card.querySelectorAll("input, select, textarea"); for (var q = 0; q < ff.length; q++) ff[q].disabled = true;
+      if (!card.querySelector(".p2-medro")) { var m = document.createElement("p"); m.className = "small p2-medro"; m.textContent = T("只有护士、护理主管、医生可以改药单；您可以查看。", "Only a nurse, nursing supervisor or physician can change the medication list; you can view it."); bs[k].parentNode.insertBefore(m, bs[k].nextSibling); } }
+  }
+}
 function p2Enable(scope) {
   var f = scope.querySelectorAll("input, select, textarea");
   for (var i = 0; i < f.length; i++) {
+    var lab = f[i].closest ? f[i].closest("label") : null;
+    if (f[i].tagName === "SELECT" && lab && /录入人|Entered by/.test(lab.textContent)) { f[i].disabled = true; continue; }
     f[i].disabled = false;
     if (f[i].type === "file") f[i].setAttribute("accept", P2_ACCEPT);
     if (f[i].placeholder && /只读|view-only|Read-only/i.test(f[i].placeholder)) f[i].placeholder = "";
@@ -4530,10 +4545,17 @@ function p2WireForm(cfg) {
   var cardEl = p2CardOf(btn);
   if (!cardEl) return;
   if (!sbMode && !(typeof sbPortalUser === "function" && sbPortalUser())) { p2NeedSignIn(btn); return; }
+  if (cfg.kind === "med" && ["nurse", "supervisor", "physician"].indexOf(VIEW.role) < 0) {
+    btn.disabled = true;
+    if (!cardEl.querySelector(".p2-medro")) { var mro = document.createElement("p"); mro.className = "small p2-medro"; mro.textContent = T("只有护士、护理主管、医生可以改药单；您可以查看。", "Only a nurse, nursing supervisor or physician can change the medication list; you can view it."); btn.parentNode.insertBefore(mro, btn.nextSibling); }
+      }
   if (!sbMode && typeof sbPortalUser === "function" && sbPortalUser()) sbMode = true;
   p2Clean(btn);
   p2Enable(cardEl);
   btn.disabled = false;
+  if (cfg.kind === "med" && ["nurse", "supervisor", "physician"].indexOf(VIEW.role) < 0) { /* 药单只读 read-only */
+    btn.disabled = true; var ffm = cardEl.querySelectorAll("input, select, textarea"); for (var qm = 0; qm < ffm.length; qm++) ffm[qm].disabled = true;
+  }
   var msgId = "p2-msg-" + cfg.kind + (cfg.form || "");
   if (!btn._p2) {
     btn._p2 = true;
@@ -4781,6 +4803,7 @@ function p2Run() {
       var nodes = document.querySelectorAll("#app input, #app select, #app textarea, #app button");
       for (var ui = 0; ui < nodes.length; ui++) { nodes[ui].disabled = false; if (nodes[ui].tagName === "BUTTON") p2Clean(nodes[ui]); }
     }
+    p2LockRules(); /* 第1步：录入人锁定；只有护士/护理主管/医生能改药单（后台同样强制） */
     if (sbMode && page === "entry") p2StaffRecent();
     if (page === "meds") p2DoseTicks();
     if (page === "progress") {
@@ -5441,6 +5464,8 @@ setTimeout(p2Run, 0);
     h += '<p class="small">' + T("这里只有示例数据，请不要填写真实姓名和病历。", "Sample data only — please do not enter real names or medical records.") + "</p>";
     h += "</div>";
     gate.innerHTML = h;
+    /* 首页城市图（示例）front-page city map, combined draft v4 */
+    try { if (window.YHCity) { var cm = document.createElement("section"); cm.id = "yh-city-front"; gate.insertBefore(cm, gate.firstChild); YHCity.render(cm, "../"); } } catch (e) { /* map is optional */ }
     var btn = document.getElementById("yh-login-btn"); if (btn) btn.addEventListener("click", yhTryLogin);
     var tapRows = gate.querySelectorAll("tr.yh-tap-row");
     for (var ti = 0; ti < tapRows.length; ti++) (function (row) { row.addEventListener("click", function () { yhTapLogin(row.getAttribute("data-login")); }); })(tapRows[ti]);
@@ -5462,6 +5487,25 @@ setTimeout(p2Run, 0);
   function yhStartSession(rec, kind) {
     yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", profile_id: rec.profile_id || null };
     yhSaveSes(); location.hash = "home"; yhApplySession();
+    /* 第1步 底座：测试账号也登录数据库（账号 = <登录名>@test.yuanhou.local），权限由后台检查 */
+    if ((kind || "test") === "test" && rec.login && typeof sb !== "undefined" && sb && sb.auth) {
+      try {
+        sb.auth.signInWithPassword({ email: rec.login + "@test.yuanhou.local", password: YH_TEST_PASSWORD }).then(function (res) {
+          if (res && res.data && res.data.session && typeof sbApplySession === "function") sbApplySession(res.data.session);
+          yhLoadMyPeople();
+        }).catch(function () { /* page still works with sample data */ });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  /* 家属关联的人：从共享数据库读（人编号），主站和养老院页面用同一个人 */
+  var YH_MY_PEOPLE_KEY = "yuanhou-my-people-v1";
+  function yhLoadMyPeople() {
+    if (typeof sb === "undefined" || !sb) return;
+    try {
+      sb.rpc("yh_my_people").then(function (res) {
+        if (res && !res.error && res.data) { try { localStorage.setItem(YH_MY_PEOPLE_KEY, JSON.stringify(res.data)); } catch (e) { /* ignore */ } }
+      });
+    } catch (e) { /* ignore */ }
   }
   function yhTapLogin(login) {
     var rec = null;
@@ -5518,6 +5562,7 @@ setTimeout(p2Run, 0);
   }
   function yhSignOut() {
     yhSes = null; yhSaveSes();
+    try { localStorage.removeItem("yuanhou-my-people-v1"); } catch (e) { /* ignore */ }
     if (typeof sb !== "undefined" && sb && sb.auth) { try { sb.auth.signOut(); } catch (e) { /* ignore */ } }
     if (typeof VIEW !== "undefined") { VIEW.person = 4; VIEW.role = "lead"; }
     location.hash = "home";
