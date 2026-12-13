@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>即将开放（示例）· 院后健康</title>
+<style>body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef7f3;color:#123b3a;margin:0;padding:24px;font-size:1.2rem;line-height:1.7}
+.card{max-width:640px;margin:0 auto;background:#fff;border-radius:20px;padding:24px;box-shadow:0 6px 24px rgba(18,59,58,.1)}h1{font-size:1.8rem;margin:.2rem 0}
+.tag{background:#ffe9a8;border-radius:8px;padding:.1rem .5rem;font-size:1rem}a.btn{display:inline-block;margin:.5rem .5rem 0 0;padding:.7rem 1.2rem;border-radius:14px;background:#2f9e83;color:#fff;text-decoration:none;font-weight:800;min-height:44px}
+a.ghost{background:#fff;color:#0f5f50;border:2px solid #2f9e83}</style></head>
+<body><div class="card"><p style="margin:0;color:#2f7a6a;font-weight:700">院后健康 · 生活方式健康城（示例）</p>
+<h1 id="t">即将开放</h1><p><span class="tag">即将开放（示例）</span></p><p id="d"></p>
+<p class="small" style="font-size:1rem;color:#4a5f5a">这里是测试版，全部是示例。网站只记录、提醒、把建议带回家；不是 24 小时看护，医生的建议由医生本人给出。</p>
+<a class="btn" href="index.html?next=home">登录，进入我的家</a><a class="btn ghost" href="../index.html">回首页</a></div>
+<script>
+var P={hospital:["🏥 医院","医院的页面还在做。将来：出院小结、复诊和转介记录，带回「我的家」。"],clinic:["🩺 诊所","诊所的页面还在做。将来：家门口医生的复诊、转介和建议卡。"],
+xiaoyuan:["🌿 小院","小院的页面还在做。将来：小院打卡自动进入「生活方式」。"],center:["🌼 生活方式中心","生活方式医学是核心：六根支柱——睡眠、营养、运动、减压、联结、远离有害物质。三种用法：自己记、顾问陪、医生审阅。"],
+"pillar-sleep":["🌙 睡眠","生活方式六根支柱之一。登录后在「我的家 · 生活方式」里记录和看顾问的建议。"],"pillar-food":["🥗 营养","生活方式六根支柱之一。登录后可以记录饮食，营养师的建议会写明是谁给的。"],
+"pillar-move":["🚶 运动","生活方式六根支柱之一。登录后记录活动，顾问每周回看。"],"pillar-stress":["🧘 减压","生活方式六根支柱之一。登录后记录心情和减压练习。"],
+"pillar-connect":["🤝 联结","生活方式六根支柱之一。家人和朋友的陪伴，在「我的家 · 家人」里。"],"pillar-avoid":["🚭 远离有害物质","生活方式六根支柱之一：少烟少酒。登录后记录，顾问陪着定目标。"]};
+var k=new URLSearchParams(location.search).get("p")||"";var v=P[k]||["即将开放","这个页面还在做。"];
+document.getElementById("t").textContent=v[0];document.getElementById("d").textContent=v[1];document.title=v[0]+" · 即将开放（示例）";
+</script></body></html>

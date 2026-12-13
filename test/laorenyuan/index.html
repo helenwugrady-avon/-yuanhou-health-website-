@@ -1119,7 +1119,7 @@ function familyDailySummary(r){
   function taskRow(t){ return '<div class="row"><div class="t">'+esc(t.time)+'</div><div class="c">'+esc(t.title.replace(/\s*·\s*交接班备注/,""))+'</div><div class="a">'+famStatus(t.status==="完成", t.status && t.status!=="完成" ? esc(t.status) : "")+'</div></div>'; }
   var html = '<div class="sec"><h2>🗓 家属每日小结</h2><span class="r">'+esc(DB.date||"今天")+' · 截至 '+esc(protoClock())+'</span></div><section class="card small">';
   html += '<div class="kpis"><div class="kpi"><b>'+md+' / '+meds.length+'</b><span>已服'+(mbad?'（拒服/漏服 '+mbad+'）':'')+'</span></div><div class="kpi"><b>'+td+' / '+ts.length+'</b><span>任务与活动已完成</span></div></div>';
-  html += '<div class="lbl">💊 今天安排的用药</div>' + (meds.length?meds.map(function(m){ return '<div class="row"><div class="t">'+esc(m.time)+'</div><div class="c"><b>'+esc(m.drug)+'</b> · 剂量 '+esc(m.dose||"未记录")+'</div><div class="a">'+medFamPill(m)+'</div></div>'; }).join(""):'<p class="muted">今天没有安排用药。</p>');
+  html += '<div class="lbl">💊 今天安排的用药</div>' + (meds.length?meds.map(function(m){ return '<div class="row"><div class="t">'+esc(m.time)+'</div><div class="c"><b>'+esc(m.drug)+'</b>'+(m.note?'（'+esc(m.note)+'）':'')+' · 剂量 '+esc(m.dose||"未记录")+'</div><div class="a">'+medFamPill(m)+'</div></div>'; }).join(""):'<p class="muted">今天没有安排用药。</p>');
   html += '<div class="lbl">📋 今天安排的任务</div>' + (care.length?care.map(taskRow).join(""):'<p class="muted">今天没有安排任务。</p>');
   html += '<div class="lbl">🎨 今天安排的活动</div>' + (acts.length?acts.map(taskRow).join(""):'<p class="muted">今天没有安排活动。</p>');
   html += '<p class="tiny muted">「未完成」包括还没到时间的安排。小结不显示内部警示、员工姓名和交接班备注。用药列出药名、剂量和状态（已服 / 拒服 / 漏服 / 待服）。</p></section>';
@@ -1141,7 +1141,22 @@ function familyBody(r){
   html += '<section class="card small"><b>满意度问卷</b><p class="muted">二期功能，原型暂未开放。</p></section>';
   return html;
 }
+/* 第1步 底座：家属从主站进来时，关联的人来自共享数据库（人编号），和主站是同一个人。 */
+function lryLinkedPerson(){
+  var ses = lryMainSession(); if(!ses || !(ses.role_code==="family" || ses.role_key==="family")) return null;
+  try{ var raw = localStorage.getItem("yuanhou-my-people-v1"); var a = raw ? JSON.parse(raw) : null; if(a && a.length) return a[0]; }catch(e){}
+  return { person_id:"PER-0001", display_name:"示例客户 · 方示范", lry_resident:null };
+}
 function viewFamily(){
+  var lp = lryLinkedPerson();
+  if(lp && !lp.lry_resident){
+    renderBar({title:"家属端 · 我的家人", sub:"您关联的家人：" + lp.display_name});
+    renderBottom("f1", "home");
+    app.innerHTML = '<section class="card hero"><div style="font-size:1.2rem;font-weight:700">'+esc(lp.display_name)+'</div><div class="small">人编号 '+esc(lp.person_id)+'（和主站是同一个人）</div></section>'
+      + '<section class="card"><p>TA 目前<b>没有在本养老院（示例）入住</b>，所以这里没有 TA 的护理记录。</p><p class="small">家属只能看自己关联的家人；看不到本院其他老人。查看 TA 的健康记录请回主站。</p><p><a href="../index.html">回主站</a></p></section>';
+    return;
+  }
+  if(lp && lp.lry_resident && R(lp.lry_resident)) STAFF.f1.of = lp.lry_resident;
   var r = R(STAFF.f1.of);
   renderBar({title:"家属端 · 我的家人", sub:who("f1")+"（"+STAFF.f1.rel+"）· 只看 "+r.name});
   renderBottom("f1", "home");
