@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>首页 C+A 合并预览 · 生活方式健康城（示例）· 院后健康</title>
+<style>
+:root{--ink:#123b3a;--teal:#2f9e83;--gold:#e0a000;--org:#e08a3c}
+*{box-sizing:border-box}
+body{margin:0;background:#eef7f3;color:var(--ink);font:18px/1.6 system-ui,'PingFang SC','Noto Sans CJK SC','Microsoft YaHei',sans-serif}
+.w{max-width:1160px;margin:0 auto;padding:8px 12px 30px}
+a{color:inherit}
+.pre{background:#fff3c4;border:2px solid #f2b84b;border-radius:14px;padding:.3rem .7rem;font-size:.95rem;margin:0 0 .5rem;line-height:1.45}.pre small{display:block;color:#6b5200;font-size:.9rem}
+.hero{display:grid;gap:4px 24px;margin:0 0 6px}
+.brand{margin:0;font-size:1.05rem;color:#2f7a6a;font-weight:700}
+h1{margin:.1rem 0 .2rem;font-size:1.75rem;line-height:1.3}.tag{font-size:.9rem;background:#ffe9a8;border-radius:8px;padding:.1rem .5rem;vertical-align:middle;margin-left:.3rem;white-space:nowrap}
+.one{font-size:1.1rem;margin:.1rem 0 .4rem}
+.login{display:block;text-align:center;min-height:60px;line-height:60px;border-radius:18px;background:var(--org);color:#fff;font-size:1.4rem;font-weight:800;text-decoration:none;box-shadow:0 3px 10px rgba(122,62,0,.25);margin:.2rem 0}
+.login:hover,.login:focus{background:#c9731f;outline:3px solid #f2a900}
+.jump{display:inline-block;min-height:44px;line-height:40px;padding:0 1rem;border-radius:22px;border:2px solid var(--teal);background:#fff;color:#0f5f50;font-weight:800;text-decoration:none;font-size:1.05rem;margin:.2rem 0}
+.blk{background:#fff;border:2px solid #cfe7df;border-radius:22px;padding:14px;margin:12px 0;min-width:0}
+.blk h2{font-size:1.35rem;margin:0 0 .1rem;line-height:1.35}.sub{font-size:1rem;color:#3b5b55;margin:0 0 .5rem;line-height:1.5}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:700px){.grid{grid-template-columns:330px 1fr}.hero{grid-template-columns:1fr minmax(280px,420px);align-items:center}.hero .l{grid-column:1}.hero .r{grid-column:2;grid-row:1/4}}
+@media (min-width:1100px){.grid{grid-template-columns:320px 1fr 340px}}
+.grid .blk{margin:0}
+@media (min-width:700px) and (max-width:1099px){.grid .core{grid-column:1/3}}
+/* people */
+a.pc{display:flex;align-items:center;gap:12px;min-height:78px;padding:8px 12px;border:3px solid var(--c);border-radius:18px;margin:9px 0;text-decoration:none;background:#fff}
+a.pc:hover,a.pc:focus{background:#fffbea;outline:3px solid #f2a900}
+.av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:30px;animation:bob 3.4s ease-in-out infinite}
+.tx{flex:1;min-width:0;display:block}.tx b{display:block;font-size:1.2rem;line-height:1.3}.tx small{display:block;font-size:.95rem;color:#3b5b55;line-height:1.35}
+.go{font-style:normal;font-size:2rem;color:var(--c,#2f9e83);font-weight:800;flex:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+/* loop */
+.loop{display:block;width:100%;max-width:480px;margin:0 auto;height:auto}
+.lbl{font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#123b3a}
+a.n{cursor:pointer;outline:none}a.n .pop{transform-box:fill-box;transform-origin:center;transition:transform .2s}a.n:hover .pop,a.n:focus .pop{transform:scale(1.06)}
+.rf{fill:none;stroke:transparent;stroke-width:4}a.n:focus .rf,a.n:hover .rf{stroke:#f2a900}
+.fl{fill:none;stroke-linecap:round;stroke-dasharray:2 14;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-32}}
+.breathe{animation:br 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes br{0%,100%{transform:scale(.97)}50%{transform:scale(1.04)}}
+.step{fill:#fff;stroke:#cfa13a;animation:stp 6s ease-in-out infinite}@keyframes stp{0%,3%{fill:#fff}8%,16%{fill:#ffe08a}24%,100%{fill:#fff}}
+.rooms{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+a.rm{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;border:2px solid var(--org);background:#fff8ee;border-radius:16px;text-decoration:none;color:#7a3e00;font-weight:800;font-size:.92rem;line-height:1.3}
+a.rm span{font-size:1.6rem;line-height:1.2}a.rm:hover,a.rm:focus{background:#ffe9a8;outline:3px solid #f2a900}
+.rl{font-size:1rem;margin:.6rem 0 0;font-weight:700}
+/* core */
+.core{background:linear-gradient(#fff9e0,#fff);border:3px solid var(--gold)}
+.flowtip{margin:-4px 0 6px;font-size:1rem;color:#7a5200;font-weight:700;text-align:center}
+a.cc{display:flex;align-items:center;gap:10px;min-height:76px;padding:8px 12px;border-radius:18px;background:#ffe9a8;border:3px solid var(--gold);text-decoration:none}
+a.cc:hover,a.cc:focus{background:#ffe08a;outline:3px solid #f2a900}
+a.cc .av{background:var(--gold);width:52px;height:52px}
+.pils{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+@media (min-width:1100px){.pils{grid-template-columns:repeat(2,1fr)}}
+a.pl{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;padding:6px 4px;border:3px solid var(--c);border-radius:16px;background:#fff;text-decoration:none;font-weight:800;font-size:1rem;text-align:center;line-height:1.25}
+a.pl span{font-size:1.9rem;line-height:1.2}a.pl:hover,a.pl:focus{background:#fffbea;outline:3px solid #f2a900}
+/* 3D / fallback */
+#cv{position:relative;width:100%;height:min(132vw,620px);min-height:420px;border-radius:20px;overflow:hidden;background:linear-gradient(#b9e6f4 0%,#e6f6ee 70%);box-shadow:0 6px 24px rgba(18,59,58,.14)}
+@media (min-width:700px){#cv{height:min(72vh,600px);min-height:460px}}
+#cv .fb{position:absolute;inset:0;width:100%;height:100%}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden;touch-action:pan-y;cursor:grab}
+#cv.live #gl{visibility:visible}#cv.live .fb{display:none}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab a{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;background:rgba(255,255,255,.94);border:2px solid #2f9e83;border-radius:16px;padding:0 .6rem;font-weight:800;font-size:18px;line-height:32px;min-height:36px;color:#123b3a;text-decoration:none;box-shadow:0 2px 8px rgba(18,59,58,.18);will-change:transform}
+#lab a.big{font-size:20px;border-width:3px;line-height:36px;min-height:42px}
+#lab a.pl3{font-size:15px;line-height:26px;min-height:30px;padding:0 .4rem;border-width:2px;display:block;text-align:left;flex-direction:initial;font-weight:800}
+#lab a.ctr{white-space:normal;text-align:center;line-height:20px;font-size:17px;padding:.15rem .5rem;border-color:#e0a000;background:#fff6c8}
+#lab a.hot,#lab a:focus{background:#ffe9a8;outline:3px solid #f2a900}
+#hint{display:none;position:absolute;left:10px;top:8px;font-size:14px;color:#0f4a40;background:rgba(255,255,255,.75);border-radius:10px;padding:2px 8px;pointer-events:none;max-width:calc(100% - 130px)}
+#pp{display:none;position:absolute;right:10px;top:8px;min-width:48px;min-height:48px;border-radius:24px;border:2px solid #2f9e83;background:#fff;color:#0f5f50;font-size:16px;font-weight:800;padding:0 .8rem;cursor:pointer}
+#cv.live #hint,#cv.live #pp{display:block}
+#msg{display:none;margin-top:8px;text-align:center;font-size:1.05rem;background:#fff;border:2px solid var(--teal);border-radius:16px;padding:.4rem .6rem;line-height:1.45}
+#msg.on{display:block}#msg button{min-height:48px;border-radius:24px;border:2px solid var(--teal);background:#2f9e83;color:#fff;font-weight:800;font-size:1.1rem;padding:0 1.2rem;margin-top:.2rem;cursor:pointer}
+/* orgs */
+.orgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:700px){.orgs{grid-template-columns:repeat(4,1fr)}}
+a.oc{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:2px;min-height:130px;padding:10px 8px;border:3px solid var(--teal);border-radius:18px;background:#fff;text-decoration:none}
+a.oc span{font-size:2.4rem;line-height:1.2}a.oc b{font-size:1.25rem}a.oc small{font-size:.92rem;color:#3b5b55;line-height:1.35}
+a.oc:hover,a.oc:focus{background:#fffbea;outline:3px solid #f2a900}
+.use{font-size:1.1rem;line-height:2.1}.use b{margin-right:.3rem}.use span{display:inline-block;background:#fff;border:2px solid #cfe7df;border-radius:14px;padding:.1rem .7rem;margin:.15rem .2rem;line-height:1.7}
+details.lst{font-size:1.15rem}details.lst summary{font-weight:800;cursor:pointer;min-height:48px;line-height:48px}
+details.lst h3{font-size:1.05rem;color:#2f7a6a;margin:.8rem 0 .1rem}details.lst ul{list-style:none;padding:0;margin:0}details.lst li{margin:.2rem 0;line-height:1.7}
+details.lst a{font-weight:800;color:#0f5f50;display:inline-block;min-height:44px;line-height:44px;padding:0 .3rem}details.lst span{color:#3b5b55;font-size:1rem}
+.nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.nav a{display:inline-block;min-height:48px;line-height:44px;padding:0 1.1rem;border-radius:14px;background:#fff;color:#0f5f50;border:2px solid #2f9e83;font-weight:800;text-decoration:none;font-size:1.02rem}
+.note{font-size:1rem;color:#4a5f5a;margin-top:.6rem}
+@media (max-width:600px){#lab a.pl3{display:none}h1{font-size:1.5rem}.w{padding:8px 10px 24px}.blk{padding:12px}}
+@media (prefers-reduced-motion:reduce){.fl,.breathe,.step,.av{animation:none}}
+</style></head><body>
+<div class="w" id="app"><noscript>需要打开 JavaScript 才能看到页面。</noscript></div>
+<script src="common.js"></script>
+<script>
+(function () {
+  var D = YHF.D, esc = YHF.esc, REDUCED = YHF.reduced();
+  var LOGIN = D.home.href;
+  var LOOP = [["评估"], ["和顾问", "一起定目标"], ["行动计划"], ["记录"], ["顾问反馈 /", "医生审阅"], ["再评估"]];
+  var LOOPFULL = ["评估", "和顾问一起定目标", "行动计划", "记录", "顾问反馈 / 医生审阅", "再评估"];
+  var STEPROOM = ["health", "life", "life", "life", "health", "health"];
+  var ROOMHREF = {}; D.rooms.forEach(function (r) { ROOMHREF[r.k] = r.href; });
+  var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
+
+  function people() {
+    return D.team.map(function (x) {
+      return '<a class="pc" data-g="people" data-k="' + x.k + '" href="' + x.href + '" style="--c:' + x.c + '"><span class="av">' + x.ic + '</span><span class="tx"><b>' + x.t + '</b><small>' + x.s + '</small></span><i class="go">›</i></a>';
+    }).join("");
+  }
+  function link(k, href, aria, inner) { return '<a class="n" data-g="loop" data-k="' + k + '" href="' + href + '" aria-label="' + esc(aria) + '"><title>' + esc(aria) + "</title>" + inner + "</a>"; }
+  function loopSvg() {
+    var W = 400, H = 432, cx = 200, cy = 216, rx = 134, ry = 148, pw = 128, ph = 68, hr = 60, h = "";
+    var rp = "M" + (cx - rx) + " " + cy + " a" + rx + " " + ry + " 0 1 1 " + (2 * rx) + " 0 a" + rx + " " + ry + " 0 1 1 " + (-2 * rx) + " 0";
+    h += '<svg class="loop" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="我的家的循环：评估、和顾问一起定目标、行动计划、记录、顾问反馈或医生审阅、再评估，一圈一圈转。每个图标都能点进去。">';
+    h += '<defs><radialGradient id="hg"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#ffd36b" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    h += '<circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="150" fill="url(#hg)"/>';
+    h += '<path d="' + rp + '" fill="none" stroke="#f2c14e" stroke-width="10" opacity=".35"/><path class="fl" stroke="#e0a000" stroke-width="6" d="' + rp + '"/>';
+    if (!REDUCED) h += '<g><circle r="11" fill="#fff" stroke="#e0a000" stroke-width="4"/><circle r="4" fill="#e0a000"/><animateMotion dur="12s" repeatCount="indefinite" path="' + rp + '"/></g>';
+    for (var i = 0; i < 6; i++) {
+      var a = (-90 + i * 60) * Math.PI / 180, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry, ln = LOOP[i];
+      h += link("step" + (i + 1), ROOMHREF[STEPROOM[i]], "循环第 " + (i + 1) + " 步：" + LOOPFULL[i] + "（登录后在「我的家」里）",
+        '<g class="pop"><rect class="step" style="animation-delay:' + i + 's" x="' + (px - pw / 2) + '" y="' + (py - ph / 2) + '" width="' + pw + '" height="' + ph + '" rx="' + (ph / 2.4) + '" stroke-width="4"/>'
+        + ln.map(function (t, j) { return '<text class="lbl" x="' + px + '" y="' + (py + (j - (ln.length - 1) / 2) * 24 + 1) + '" font-size="' + (ln.length > 1 ? 20 : 22) + '">' + t + "</text>"; }).join("")
+        + '<circle cx="' + (px - pw / 2 + 8) + '" cy="' + (py - ph / 2 + 8) + '" r="14" fill="#e0a000"/><text x="' + (px - pw / 2 + 8) + '" y="' + (py - ph / 2 + 9) + '" font-size="17" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="central">' + (i + 1) + "</text></g>");
+    }
+    h += link("home", LOGIN, "我的家：登录后进入自己的首页（人和家庭是自己家和数据的主人）",
+      '<g class="pop"><circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="' + hr + '" fill="#fff" stroke="#e08a3c" stroke-width="6"/><circle class="rf" cx="' + cx + '" cy="' + cy + '" r="' + (hr + 5) + '"/>'
+      + '<text x="' + cx + '" y="' + (cy - 22) + '" font-size="40" text-anchor="middle" dominant-baseline="central">🏠</text><text class="lbl" x="' + cx + '" y="' + (cy + 14) + '" font-size="25" style="fill:#7a3e00">我的家</text>'
+      + '<text x="' + cx + '" y="' + (cy + 40) + '" font-size="19" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#7a3e00">我是主人</text></g>');
+    return h + "</svg>";
+  }
+  function rooms() { return '<p class="rl">我的家五间房（登录后进入）：</p><div class="rooms">' + D.rooms.map(function (r) { return '<a class="rm" data-g="rooms" data-k="' + r.k + '" href="' + r.href + '"><span>' + r.ic + "</span>" + r.t + "</a>"; }).join("") + "</div>"; }
+  function core() {
+    return '<a class="cc" data-g="core" data-k="center" href="' + D.center.href + '"><span class="av">' + D.center.ic + '</span><span class="tx"><b>' + D.center.t + '</b><small>核心服务：六根支柱都在这里</small></span><i class="go" style="--c:#e0a000">›</i></a>'
+      + '<div class="pils">' + D.pil.map(function (p) { return '<a class="pl" data-g="pillars" data-k="' + p.k + '" href="' + p.href + '" style="--c:' + p.c + '"><span>' + p.ic + "</span>" + p.full + "</a>"; }).join("") + "</div>";
+  }
+  /* static 2D city: shown first, and stays if the 3D can't open. Same pages as the 3D. */
+  function fbLink(k, href, aria, x, y, R, ic, label, fs, stroke) {
+    var w = Math.ceil(label.length * fs * 1.0 + fs * 1.2), bx = x - w / 2, by = y + R + 6;
+    return '<a class="n" data-g="fb" data-k="' + k + '" href="' + href + '" aria-label="' + esc(aria) + '"><title>' + esc(aria) + '</title><g class="pop"><circle cx="' + x + '" cy="' + y + '" r="' + (R + 6) + '" fill="transparent"/><circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="' + stroke + '" stroke-width="5"/><circle class="rf" cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '"/>'
+      + '<text x="' + x + '" y="' + (y + 2) + '" font-size="' + R * 1.0 + '" text-anchor="middle" dominant-baseline="central">' + ic + '</text><rect x="' + bx + '" y="' + by + '" width="' + w + '" height="' + (fs * 1.6) + '" rx="' + fs * 0.8 + '" fill="#fff" stroke="' + stroke + '" stroke-width="3"/><text class="lbl" x="' + x + '" y="' + (by + fs * 0.82) + '" font-size="' + fs + '">' + label + "</text></g></a>";
+  }
+  function fallback() {
+    var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：医院、诊所、养老院、小院围着中间的生活方式中心，下面是我的家。">';
+    h += '<ellipse cx="200" cy="240" rx="188" ry="206" fill="#cdeedd"/><ellipse cx="200" cy="240" rx="160" ry="180" fill="#f4fcf6"/><ellipse cx="200" cy="232" rx="120" ry="118" fill="none" stroke="#faf3df" stroke-width="14"/>';
+    var P = { hospital: [88, 100], clinic: [312, 100], lry: [80, 300], xiaoyuan: [320, 300] }, c = [200, 215];
+    ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { h += '<path class="fl" style="animation-delay:' + (-i * 0.4) + 's" stroke="#f2a900" stroke-width="5" opacity=".8" d="M' + P[k][0] + " " + P[k][1] + " Q 200 " + (i < 2 ? 150 : 255) + " " + c[0] + " " + c[1] + '"/>'; });
+    h += '<path class="fl" stroke="#17a2b8" stroke-width="5" opacity=".8" d="M200 270 L200 372"/>';
+    ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { h += fbLink(k, O[k].href, O[k].t + "：" + O[k].s, P[k][0], P[k][1], 34, O[k].ic, O[k].t, 22, "#2f9e83"); });
+    h += '<circle class="breathe" cx="200" cy="215" r="70" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    h += fbLink("center", D.center.href, "生活方式中心：六根支柱都在这里（核心服务）", 200, 205, 40, D.center.ic, "生活方式中心", 20, "#e0a000");
+    h += fbLink("home", LOGIN, "我的家：登录后进入自己的首页", 200, 380, 34, D.home.ic, "我的家", 22, "#e08a3c");
+    return h + "</svg>";
+  }
+  function orgs() {
+    return '<div class="orgs">' + D.orgs.map(function (o) { return '<a class="oc" data-g="orgs" data-k="' + o.k + '" href="' + o.href + '"><span>' + o.ic + "</span><b>" + o.t + "</b><small>" + o.s + "</small></a>"; }).join("") + "</div>";
+  }
+  function biglist() {
+    function li(x) { return '<li><a data-g="list" data-k="' + x.k + '" href="' + x.href + '">' + x.ic + " " + x.t + "</a> <span>" + (x.s || "") + "</span></li>"; }
+    var h = "<h3>陪着你的人</h3><ul>" + D.team.map(li).join("") + "</ul>";
+    h += "<h3>健康机构</h3><ul>" + D.orgs.map(li).join("") + li(D.center) + "</ul>";
+    h += "<h3>生活方式六根支柱（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + "</ul>";
+    h += "<h3>我的家（登录后进入）</h3><ul>" + li(D.home) + D.rooms.map(function (r) { return '<li><a data-g="list" data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
+    return h;
+  }
+  var h = '<p class="pre">预览版，给大家挑选；不会改变网站。<small>Preview for the group to choose from — it does not change the live site.</small></p>'
+    + '<div class="hero"><div class="l"><p class="brand">院后健康 · Yuanhou</p><h1>生活方式健康城（示例）<span class="tag">C + A 合并版</span></h1></div>'
+    + '<div class="r"><a class="login" data-g="top" data-k="login" href="' + LOGIN + '">🔑 登录，进入我的家</a><a class="jump" data-g="top" data-k="jump3d" href="#city">🌆 看 3D 健康城 ↓</a></div>'
+    + '<p class="one l">医生给建议，顾问做咨询，照护团队和家人一起陪着；「我的家」是你自己的，你是主人。</p></div>'
+    + '<div class="grid">'
+    + '<section class="blk" id="people"><h2>👪 陪着你的人</h2><p class="sub">先看到人：点谁都能进去</p>' + people() + "</section>"
+    + '<section class="blk" id="loop"><h2>🏠 我的家 · 我是主人</h2><p class="sub">一个循环，一圈一圈围着你和你的家转</p>' + loopSvg() + rooms() + "</section>"
+    + '<section class="blk core" id="core"><h2>🌼 生活方式中心 · 核心</h2><p class="flowtip">⇢ 循环里每一步，都用到这六根支柱</p>' + core() + "</section>"
+    + "</div>"
+    + '<section class="blk" id="city"><h2>🌆 走进生活方式健康城（示例）</h2><p class="sub">拖一拖，转一转；点建筑或名字，就能进入对应的页面。这是示意图，用的都是示例数据。</p>'
+    + '<div id="cv">' + fallback() + '<canvas id="gl" aria-label="3D 城市示意图：地图和下面的大字入口可以进入同样的页面"></canvas><div id="lab"></div><div id="hint">拖一拖 · 点一点进入</div><button id="pp" type="button" aria-label="暂停或继续转动">⏸ 暂停</button></div><div id="msg" role="status"></div></section>'
+    + '<section class="blk" id="orgs"><h2>🏥 健康机构 · 服务网络</h2><p class="sub">四个地方都围着生活方式中心，结果送回你的家</p>' + orgs() + "</section>"
+    + '<section class="blk"><div class="use"><b>三种用法：</b><span>✍️ 自己记</span><span>🧑‍⚕️ 顾问陪</span><span>👩‍⚕️ 医生审阅</span></div></section>'
+    + '<section class="blk"><details class="lst"><summary>大字列表（点这里也能进去）</summary>' + biglist() + "</details></section>"
+    + '<p class="note">说明：这是预览版，全部是示例数据。每条建议都写明是谁给的、是否已审阅；网站不是 24 小时有人看护，医生的建议由医生本人给出并签名。「生活方式健康城」是暂用名，还没最后定。</p>'
+    + '<div class="nav"><a data-g="nav" data-k="chooser" href="index.html">回到选择页</a><a data-g="nav" data-k="home-live" href="../../index.html">回首页（现在的首页）</a><a data-g="nav" data-k="vA" href="front-A.html">只看 A · 3D</a><a data-g="nav" data-k="vC" href="front-C.html">只看 C · 以人为中心</a></div>';
+  document.getElementById("app").innerHTML = h;
+  window.__yhf = { ready: true, gl: "idle", loop: LOOPFULL };
+})();
+</script>
+<script type="module">
+var D = YHF.D, STILL = YHF.still(), REDUCED = YHF.reduced();
+var cv = document.getElementById("cv"), msg = document.getElementById("msg"), started = false;
+function say(t, btn) { msg.innerHTML = t + (btn ? '<br><button type="button" id="go3d">▶ 打开 3D 城市</button>' : ""); msg.className = t ? "on" : ""; var b = document.getElementById("go3d"); if (b) b.addEventListener("click", init); }
+function fail(why) { console.warn("3D 没能打开，改用平面图：", String(why)); window.__yhf.gl = "fallback"; cv.classList.remove("live"); say("3D 画面没能打开（手机太旧或没联网也会这样）。<br>上面的地图和下面的大字入口，一样能进去。"); }
+function hasGL() { try { var c = document.createElement("canvas"); var g = c.getContext("webgl") || c.getContext("experimental-webgl"); if (!g) return false; var x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return true; } catch (e) { return false; } }
+async function init() {
+  if (started) return; started = true; window.__yhf.gl = "loading"; say("正在打开 3D …");
+  try { if (!hasGL()) throw new Error("no WebGL"); var THREE = await import("../vendor/three.module.min.js"); start(THREE); }
+  catch (e) { fail(e); }
+}
+var weak = (navigator.deviceMemory && navigator.deviceMemory <= 1) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.connection && navigator.connection.saveData);
+if (!hasGL()) fail("no WebGL");
+else if (weak) { window.__yhf.gl = "manual"; say("手机比较旧，没有自动打开 3D，免得变慢。想看的话点这里：", true); }
+else if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); init(); } }, { rootMargin: "300px 0px" }); io.observe(cv); }
+else window.addEventListener("load", function () { setTimeout(init, 800); });
+window.__yhf.init3d = init;
+
+function start(THREE) {
+  var V3 = THREE.Vector3, canvas = document.getElementById("gl"), cv = document.getElementById("cv"), labEl = document.getElementById("lab");
+  var renderer, inView = true, live = false; if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { inView = es[0].isIntersecting; }, { rootMargin: "100px" }).observe(cv);
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+  catch (e) { throw e; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xe4f5ee, 45, 90);
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfeedd, 1.1)); scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(8, 16, 9); scene.add(sun);
+
+  function mat(c, o) { return new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {})); }
+  function bmat(c, op, add) { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); }
+  function put(g, m, x, y, z) { m.position.set(x, y, z); g.add(m); return m; }
+  function bx(g, w, h, d, c, x, y, z) { return put(g, new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)), x, y, z); }
+  function cyl(g, rt, rb, h, c, x, y, z, seg) { return put(g, new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 16), mat(c)), x, y, z); }
+  function cone(g, r, h, c, x, y, z, seg, ry) { var m = put(g, new THREE.Mesh(new THREE.ConeGeometry(r, h, seg || 4), mat(c)), x, y, z); m.rotation.y = ry || 0; return m; }
+  function sph(g, r, c, x, y, z) { return put(g, new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(c)), x, y, z); }
+  function pos(a, r, y) { var t = a * Math.PI / 180; return new V3(r * Math.cos(t), y || 0, -r * Math.sin(t)); }
+  var glowTex = (function () { var c = document.createElement("canvas"); c.width = c.height = 64; var x = c.getContext("2d"); var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,255,255,.4)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+
+  /* ground, roads */
+  var R = 11, RR = 8.0;
+  var ground = new THREE.Mesh(new THREE.CircleGeometry(19, 72), mat(0xcdeedd)); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  var lawn = new THREE.Mesh(new THREE.CircleGeometry(13.6, 72), mat(0xf4fcf6)); lawn.rotation.x = -Math.PI / 2; lawn.position.y = 0.01; scene.add(lawn);
+  var ringRoad = new THREE.Mesh(new THREE.RingGeometry(RR - 0.35, RR + 0.35, 96), mat(0xfaf3df)); ringRoad.rotation.x = -Math.PI / 2; ringRoad.position.y = 0.03; scene.add(ringRoad);
+  var gard = new THREE.Mesh(new THREE.CircleGeometry(5.6, 64), mat(0xfff0b8)); gard.rotation.x = -Math.PI / 2; gard.position.y = 0.04; scene.add(gard);
+
+  var items = {}, pickables = [], labels = [];
+  function addLabel(k, text, cls, wpos, href, aria) {
+    var a = document.createElement("a"); a.href = href; a.setAttribute("data-k", k); a.className = cls || ""; a.textContent = text; a.setAttribute("aria-label", aria || text);
+    labEl.appendChild(a); var L = { el: a, p: wpos, k: k }; labels.push(L);
+    a.addEventListener("mouseenter", function () { setHot(k); }); a.addEventListener("mouseleave", function () { setHot(null); });
+    var dn = null;
+    a.addEventListener("pointerdown", function (e) { dn = { x: e.clientX, y: e.clientY }; });
+    a.addEventListener("click", function (e) {
+      var x = e.clientX, y = e.clientY; if ((!x && !y) && dn) { x = dn.x; y = dn.y; } if (!x && !y) return;
+      if (dn && Math.abs(x - dn.x) + Math.abs(y - dn.y) > 10) return;
+      var under = pick(x, y); if (!under || under === k || SMALL.indexOf(under) < 0 || !items[under]) return;
+      var lr = a.getBoundingClientRect(); if (SMALL.indexOf(k) < 0 && x >= lr.left + 12 && x <= lr.right - 12 && y >= lr.top + 8 && y <= lr.bottom - 8) return;   /* finger really on the tag: the tag wins */   /* only if that object is drawn in front of this tag */
+      e.preventDefault(); location.href = items[under].href;
+    });
+    return L;
+  }
+  function addHit(k, g, r, y) {
+    var h = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    h.position.y = y; h.userData.k = k; g.add(h); pickables.push(h);
+  }
+  var hot = null; function setHot(k) { hot = k; labels.forEach(function (L) { L.el.classList.toggle("hot", L.k === k); }); canvas.style.cursor = k ? "pointer" : "grab"; }
+  function register(k, g, href) { items[k] = { g: g, href: href, s: 1, base: g.scale.x }; }
+  function faceCenter(g) { var p = g.position; g.rotation.y = Math.atan2(-p.x, -p.z); }
+  var cross = function (g, c, x, y, z, s) { bx(g, 0.7 * s, 0.22 * s, 0.06, c, x, y, z); bx(g, 0.22 * s, 0.7 * s, 0.06, c, x, y, z); };
+  function windows(g, n, y, z, w, c) { for (var i = 0; i < n; i++) bx(g, 0.28, 0.28, 0.05, c || 0x8fd3f4, -w + (2 * w) * (i / Math.max(1, n - 1)), y, z); }
+
+  /* five landmarks on a pentagon: hospital, clinic, nursing home, small courtyard, my home */
+  var ANG = { hospital: 126, clinic: 54, lry: 198, xiaoyuan: 342, home: 270 };
+  var tops = {}, smoke = [];
+  function build(k, fn, hitR, labelY, text, cls, href, aria, scale) {
+    var g = new THREE.Group(); g.position.copy(pos(ANG[k], R, 0)); faceCenter(g); g.scale.setScalar(scale || 1.45); fn(g); addHit(k, g, hitR, 1.2);
+    scene.add(g); register(k, g, href);
+    var wp = g.position.clone(); wp.y = labelY * g.scale.x; addLabel(k, text, cls, wp, href, aria); tops[k] = g.position.clone().setY(labelY * g.scale.x * 0.9); return g;
+  }
+  var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
+  build("hospital", function (g) {
+    bx(g, 3.2, 2.0, 2.0, 0xf7fbff, 0, 1.0, 0); bx(g, 1.5, 1.2, 1.6, 0xeaf4fb, 0, 2.6, 0); bx(g, 3.4, 0.2, 2.2, 0x2ab7ca, 0, 2.05, 0); bx(g, 1.7, 0.18, 1.8, 0x2ab7ca, 0, 3.25, 0);
+    cross(g, 0xe5484d, 0, 2.6, 0.82, 1.1); windows(g, 4, 1.3, 1.02, 1.1); bx(g, 0.6, 0.8, 0.06, 0x7fb6d9, 0, 0.4, 1.02);
+  }, 2.1, 4.2, "🏥 " + O.hospital.t, "big", O.hospital.href, "医院：" + O.hospital.s);
+  build("clinic", function (g) {
+    bx(g, 2.4, 1.5, 1.8, 0xeafff4, 0, 0.75, 0); cone(g, 2.0, 1.1, 0x3fbf8f, 0, 2.05, 0, 4, Math.PI / 4); cross(g, 0x2fa56d, 0, 0.95, 0.93, 0.9); bx(g, 0.5, 0.75, 0.06, 0x7fcaa8, 0, 0.38, 0.93); windows(g, 2, 1.1, 0.93, 0.8, 0x9fe0c4);
+  }, 1.8, 3.4, "🩺 " + O.clinic.t, "big", O.clinic.href, "诊所：" + O.clinic.s);
+  build("lry", function (g) {
+    bx(g, 3.2, 1.4, 1.7, 0xfff1dc, 0, 0.7, 0); var r1 = cone(g, 2.3, 1.1, 0xf08a4b, 0, 1.95, 0, 4, Math.PI / 4); r1.scale.set(1.35, 1, 0.8);
+    bx(g, 1.3, 1.0, 1.4, 0xffe6c2, -1.4, 0.5, 1.3); cone(g, 1.1, 0.7, 0xf08a4b, -1.4, 1.3, 1.3, 4, Math.PI / 4); bx(g, 0.35, 0.8, 0.35, 0xb5651d, 1.0, 2.3, -0.3); windows(g, 3, 0.9, 0.88, 1.1, 0xffd36b);
+    for (var i = 0; i < 3; i++) { var s = sph(g, 0.2, 0xffffff, 1.0, 2.9, -0.3); s.material.transparent = true; smoke.push({ m: s, o: i / 3 }); }
+  }, 2.1, 3.7, "🏡 " + O.lry.t, "big", O.lry.href, "养老院：" + O.lry.s);
+  build("xiaoyuan", function (g) {
+    bx(g, 1.8, 1.1, 1.5, 0xf6ffe6, 0, 0.55, 0); cone(g, 1.6, 0.95, 0x6dbb6a, 0, 1.55, 0, 4, Math.PI / 4); bx(g, 0.4, 0.65, 0.06, 0x9fcf8f, 0, 0.33, 0.78);
+    [[-1.7, 1.0], [1.7, 0.9]].forEach(function (t) { cyl(g, 0.12, 0.14, 0.7, 0x8b5a2b, t[0], 0.35, t[1]); sph(g, 0.55, 0x4fae6a, t[0], 1.1, t[1]); });
+    for (var i = 0; i < 5; i++) sph(g, 0.1, [0xff8fa3, 0xffd36b, 0xffffff][i % 3], -0.8 + i * 0.4, 0.12, 1.3);
+  }, 1.8, 3.0, "🌿 " + O.xiaoyuan.t, "big", O.xiaoyuan.href, "小院：" + O.xiaoyuan.s);
+  var roomCubes = [];
+  build("home", function (g) {
+    bx(g, 1.9, 1.3, 1.8, 0xfff6e6, 0, 0.65, 0); cone(g, 1.8, 1.2, 0xe08a3c, 0, 1.9, 0, 4, Math.PI / 4); bx(g, 0.5, 0.8, 0.06, 0xc58a52, 0, 0.4, 0.93); windows(g, 2, 0.9, 0.93, 0.6, 0xffd36b);
+    var rc = [0xef6a6a, 0x4fc97a, 0xe0607e, 0xf2c14e, 0x8a9bb0];
+    D.rooms.forEach(function (r, i) { var a = -80 + i * 40; var cubeG = new THREE.Group(); var px = 2.9 * Math.sin(a * Math.PI / 180), pz = 1.6 + 2.4 * Math.cos(a * Math.PI / 180) * 0.5;
+      cubeG.position.set(px * 1.0, 0.7, -(1.9 + 0.5 * Math.cos(a * Math.PI / 180))); bx(cubeG, 0.8, 0.8, 0.8, rc[i], 0, 0, 0); g.add(cubeG); roomCubes.push(cubeG);
+      var h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); h.userData.k = r.k; cubeG.add(h); pickables.push(h); items[r.k] = { g: cubeG, href: r.href, s: 1, base: 1 }; });
+  }, 2.0, 3.3, "🏠 " + D.home.t, "big", D.home.href, "我的家：登录后进入自己的首页", 1.5);
+
+  /* centre: lifestyle medicine flower + six pillars + loop ring */
+  var centre = new THREE.Group(); scene.add(centre);
+  var petals = new THREE.Group(); centre.add(petals);
+  for (var i = 0; i < 6; i++) { var pe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mat(i % 2 ? 0xffd36b : 0xffc23f)); pe.scale.set(1.15, 0.22, 0.5); var a = i * 60 * Math.PI / 180; pe.position.set(Math.cos(a) * 1.15, 0.55, Math.sin(a) * 1.15); pe.rotation.y = -a; petals.add(pe); }
+  var core = sph(centre, 0.62, 0xffe08a, 0, 0.85, 0); core.material.emissive = new THREE.Color(0xffb800); core.material.emissiveIntensity = 0.55;
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd36b, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); glow.scale.set(5, 5, 1); glow.position.y = 1.0; centre.add(glow);
+  cross(centre, 0xffffff, 0, 2.15, 0, 1.0); centre.children[centre.children.length - 1].material.color.set(0xffffff);
+  addHit("center", centre, 1.9, 1.0); register("center", centre, D.center.href);
+  addLabel("center", "生活方式\n中心", "ctr", new V3(0, 0.6, 0), D.center.href, "生活方式中心：六根支柱都在这里（核心服务）");
+  labels[labels.length - 1].el.innerHTML = "🌼 生活方式<br>中心";
+  var loopBeads = new THREE.Group(); centre.add(loopBeads);
+  var ringT = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 96), bmat(0xe0a000, 0.55)); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.3; centre.add(ringT);
+  for (var j = 0; j < 6; j++) { var b = sph(loopBeads, 0.2, 0xffffff, 3.0 * Math.cos(j * Math.PI / 3), 0.3, 3.0 * Math.sin(j * Math.PI / 3)); b.material.emissive = new THREE.Color(0xffb800); b.material.emissiveIntensity = 0.8; }
+  D.pil.forEach(function (p, i) {
+    var a = (i * 60 + 30) * Math.PI / 180, px = 4.9 * Math.cos(a), pz = 4.9 * Math.sin(a), g = new THREE.Group(); g.position.set(px, 0, pz);
+    cyl(g, 0.3, 0.38, 1.7, new THREE.Color(p.c), 0, 0.85, 0, 20); sph(g, 0.34, new THREE.Color(p.c), 0, 1.85, 0); bx(g, 0.9, 0.12, 0.9, 0xffffff, 0, 0.06, 0);
+    addHit(p.k, g, 1.3, 1.0); scene.add(g); register(p.k, g, p.href);
+    addLabel(p.k, p.ic + " " + p.t, "pl3", new V3(px, 2.45, pz), p.href, p.full + "（生活方式支柱之一）");
+  });
+
+  /* flows: gold = lifestyle services; cyan = results back home; purple = referral/review */
+  var flows = [];
+  function addFlow(p0, p1, lift, color, op, n, speed) {
+    var mid = p0.clone().lerp(p1, 0.5); mid.y += lift; var c = new THREE.QuadraticBezierCurve3(p0.clone(), mid, p1.clone());
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.07, 6, false), bmat(color, op)));
+    var ps = []; for (var i = 0; i < n; i++) { var s = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: color })); scene.add(s); ps.push(s); }
+    flows.push({ c: c, ps: ps, n: n, speed: speed });
+  }
+  var centerTop = new V3(0, 1.2, 0);
+  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { addFlow(tops[k].clone().setY(1.4), centerTop, 2.6, 0xf2a900, 0.5, 3, 0.16 + i * 0.01); });
+  addFlow(centerTop, tops.home.clone().setY(1.6), 2.4, 0xf2a900, 0.5, 3, 0.17);
+  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k) { addFlow(tops[k].clone().setY(1.0), tops.home.clone().setY(1.3), 4.2, 0x17a2b8, 0.28, 2, 0.12); });
+  [["hospital", "clinic"], ["clinic", "xiaoyuan"], ["hospital", "lry"]].forEach(function (e) { addFlow(tops[e[0]].clone().setY(2.0), tops[e[1]].clone().setY(2.0), 2.2, 0x8a63d2, 0.5, 2, 0.14); });
+
+  /* real people walking the ring road */
+  var walkers = [], WC = [0x2f9e83, 0xe08a3c, 0x4a90d9, 0x8a63d2, 0xe0607e, 0x2f9e83, 0x4a90d9];
+  WC.forEach(function (c, i) {
+    var g = new THREE.Group(); put(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), mat(c)), 0, 0.5, 0); sph(g, 0.19, 0xffd9b8, 0, 1.0, 0);
+    scene.add(g); walkers.push({ g: g, a: i * 51.4 * Math.PI / 180, w: (i % 2 ? 1 : -1) * (0.09 + (i % 3) * 0.02), ph: i });
+  });
+  /* trees and clouds */
+  (function () { var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var i = 0; i < 30; i++) { var a = rnd() * 6.283, r = 14 + rnd() * 3.5, g = new THREE.Group(); var s = 0.8 + rnd() * 0.7; cyl(g, 0.1, 0.13, 0.7, 0x8b5a2b, 0, 0.35, 0); sph(g, 0.55, [0x4fae6a, 0x6dbb6a, 0x3f9b5f][i % 3], 0, 1.05, 0); g.scale.setScalar(s * 1.3); g.position.set(r * Math.cos(a), 0, r * Math.sin(a)); scene.add(g); } })();
+  var clouds = []; for (var ci = 0; ci < 5; ci++) { var cg = new THREE.Group(); for (var q = 0; q < 3; q++) { var cs = new THREE.Mesh(new THREE.SphereGeometry(1.4 - q * 0.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 })); cs.position.set(q * 1.4 - 1.4, 0, 0); cs.scale.y = 0.55; cg.add(cs); }
+    cg.position.set(-30 + ci * 14, 16 + (ci % 2) * 3, -14 + ci * 5); scene.add(cg); clouds.push(cg); }
+
+  /* camera and interaction */
+  var az = 0.0, el = 1.0, dist = 36, target = new V3(0, 0.8, 0), idleAt = 0, paused = false, W = 1, H = 1;
+  function layout() {
+    var r = cv.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); renderer.setSize(W, H, false); labels.forEach(function (L) { L.w = 0; }); camera.aspect = W / H;
+    var dh = 14.6 / (0.364 * camera.aspect), dv = 37; dist = Math.max(dh, dv); camera.updateProjectionMatrix();
+  }
+  function place() { camera.position.set(target.x + dist * Math.cos(el) * Math.sin(az), target.y + dist * Math.sin(el), target.z + dist * Math.cos(el) * Math.cos(az)); camera.lookAt(target); }
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(cx, cy) { var r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); var h = ray.intersectObjects(pickables, false); return h.length ? h[0].object.userData.k : null; }
+  var down = null;
+  canvas.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: e.pointerType }; idleAt = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+  canvas.addEventListener("pointermove", function (e) {
+    if (down) { var dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; down.moved += Math.abs(dx) + Math.abs(dy); if (down.moved > 6) { az -= dx * 0.008; if (down.type === "mouse") el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); idleAt = performance.now(); } }
+    else if (e.pointerType === "mouse") setHot(pick(e.clientX, e.clientY));
+  });
+  function end(e, cancel) { if (!down) return; var d = down; down = null; idleAt = performance.now(); if (cancel) return; if (d.moved <= 6 && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) <= 8 && performance.now() - d.t < 700) { var k = pick(e.clientX, e.clientY); if (k && items[k]) location.href = items[k].href; } }
+  canvas.addEventListener("pointerup", function (e) { end(e, false); }); canvas.addEventListener("pointercancel", function (e) { end(e, true); });
+  var pp = document.getElementById("pp");
+  pp.addEventListener("click", function () { paused = !paused; pp.textContent = paused ? "▶ 继续转动" : "⏸ 暂停"; });
+  if (REDUCED || STILL) { paused = true; pp.textContent = "▶ 继续转动"; }
+  if ("ResizeObserver" in window) new ResizeObserver(layout).observe(cv); else window.addEventListener("resize", layout);
+
+  var tmp = new V3(), last = performance.now(), time = 0;
+  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; if (!L.w) { L.w = L.el.offsetWidth || 80; L.h = L.el.offsetHeight || 40; } x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(22, Math.min(H - 22, y)); L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)"; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); L.sx = x; L.sy = y; L.z = tmp.z; }
+  /* Label fix (Dec 12): the 生活方式中心 tag sat on top of the flower and covered the pillars around it, and the 我的家 tag
+     could land on the room cubes (at the sides / back while the city turns). Both tags are now moved to the nearest free spot,
+     and every tag lets taps through to a pillar or room cube that is drawn in front of it. */
+  var PILLARS = ["sleep", "food", "move", "stress", "connect", "avoid"], ROOMS = ["health", "life", "family", "ledger", "affairs"];
+  var SMALL = PILLARS.concat(ROOMS), avoidCache = {}, camKey = "";
+  var DIRS = (function () { var d = []; for (var i = 0; i < 16; i++) { var a = (-90 + i * 22.5) * Math.PI / 180; d.push([Math.cos(a), Math.sin(a)]); } return d; })();
+  function proj(v, ox, oy, oz) { tmp.set(v.x + (ox || 0), v.y + (oy || 0), v.z + (oz || 0)).project(camera); return { x: (tmp.x * 0.5 + 0.5) * W, y: (-tmp.y * 0.5 + 0.5) * H, z: tmp.z }; }
+  var wp = new V3();
+  function boxOf(k) {
+    var it = items[k]; if (!it) return null; it.g.getWorldPosition(wp);
+    var c = proj(wp), rx = 0, ry = 0, small = SMALL.indexOf(k) >= 0;
+    [[small ? 1.3 : 2.0, 0, 0], [0, small ? 1.3 : 2.2, 0], [0, 0, small ? 1.3 : 2.0]].forEach(function (o) { var q = proj(wp, o[0], o[1], o[2]); rx = Math.max(rx, Math.abs(q.x - c.x)); ry = Math.max(ry, Math.abs(q.y - c.y)); });
+    if (small) { rx = Math.max(rx, 12); ry = Math.max(ry, 12); }
+    return { k: k, x0: c.x - rx, x1: c.x + rx, y0: c.y - ry, y1: c.y + ry, z: c.z, cx: c.x, cy: c.y };
+  }
+  function hit(a, b, pad) { return a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.y0 - pad < b.y1 && a.y1 + pad > b.y0; }
+  function rectOf(L, x, y) { return { x0: x - L.w / 2, x1: x + L.w / 2, y0: y - L.h / 2, y1: y + L.h / 2 }; }
+  function placeAll() {
+    var key = az.toFixed(3) + "|" + el.toFixed(3) + "|" + W + "x" + H + "|" + dist.toFixed(1); if (key !== camKey) { camKey = key; avoidCache = {}; }
+    labels.forEach(project);
+    var boxes = {}; Object.keys(items).forEach(function (k) { boxes[k] = boxOf(k); });
+    var smallBoxes = SMALL.map(function (k) { return boxes[k]; }).filter(Boolean);
+    var order = labels.filter(function (L) { return L.k !== "center" && L.k !== "home"; }).concat(labels.filter(function (L) { return L.k === "center" || L.k === "home"; }));
+    var placed = [];
+    order.forEach(function (L) {
+      if (getComputedStyle(L.el).display === "none") return;
+      var x = L.sx, y = L.sy, moved = false;
+      if (L.k === "center" || L.k === "home") {
+        var avoid = smallBoxes.concat(Object.keys(boxes).filter(function (k) { return k !== L.k && SMALL.indexOf(k) < 0; }).map(function (k) { return boxes[k]; }));
+        var others = placed;
+        var bad = function (xx, yy) { var r = rectOf(L, xx, yy); if (r.x0 < 3 || r.x1 > W - 3 || r.y0 < 3 || r.y1 > H - 3) return true; if (avoid.some(function (b) { return hit(r, b, 5); })) return true; return others.some(function (o) { return hit(r, o, 3); }); };
+        var anchor = boxes[L.k] || { cx: x, cy: y };
+        var cands = [[x, y]];
+        if (L.k === "center") { cands.push([anchor.cx, anchor.cy - (anchor.cy - (boxes.center ? boxes.center.y0 : anchor.cy)) - L.h / 2 - 8]); cands.push([anchor.cx, anchor.cy]); }
+        else { var dx = anchor.cx - W / 2, dy = anchor.cy - H / 2, n = Math.hypot(dx, dy) || 1; cands.push([anchor.cx + dx / n * 60, anchor.cy + dy / n * 60]); }
+        var best = null;
+        for (var ci = 0; ci < cands.length && !best; ci++) if (!bad(cands[ci][0], cands[ci][1])) best = cands[ci];
+        for (var rad = 12; !best && rad <= 260; rad += 8) { for (var di = 0; di < DIRS.length; di++) { var xx = cands[0][0] + DIRS[di][0] * rad, yy = cands[0][1] + DIRS[di][1] * rad * 0.8; if (!bad(xx, yy)) { best = [xx, yy]; break; } } }
+        if (best) { x = Math.max(L.w / 2 + 3, Math.min(W - L.w / 2 - 3, best[0])); y = Math.max(L.h / 2 + 3, Math.min(H - L.h / 2 - 3, best[1])); }
+        if (Math.abs(x - L.sx) > 1 || Math.abs(y - L.sy) > 1) moved = true;
+        L.sx = x; L.sy = y;
+        L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
+      }
+      placed.push(rectOf(L, L.sx, L.sy));
+      L.rect = rectOf(L, L.sx, L.sy);
+    });
+    /* taps: a tag must not steal a tap meant for a pillar / room cube drawn in front of it */
+    var cvr = cv.getBoundingClientRect();
+    labels.forEach(function (L) {
+      if (!L.rect || getComputedStyle(L.el).display === "none") return;
+      var pass = false;
+      for (var i = 0; i < smallBoxes.length && !pass; i++) { var b = smallBoxes[i]; if (b.k === L.k || b.z >= L.z || !hit(L.rect, b, 0)) continue;
+        for (var yy = Math.max(L.rect.y0, b.y0); yy <= Math.min(L.rect.y1, b.y1) && !pass; yy += 4) for (var xx = Math.max(L.rect.x0, b.x0); xx <= Math.min(L.rect.x1, b.x1); xx += 4) { if (pick(cvr.left + xx, cvr.top + yy) === b.k) { pass = true; break; } } }
+      L.el.style.pointerEvents = pass ? "none" : "";
+    });
+  }
+  function frame(now) { if (!inView || document.hidden) { last = now; requestAnimationFrame(frame); return; }
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    if (!paused && !down && now - idleAt > 2500) az += dt * 0.12;
+    place();
+    petals.rotation.y += dt * 0.25; loopBeads.rotation.y -= dt * 0.5; glow.scale.setScalar(4.6 + Math.sin(time * 2) * 0.5); core.scale.setScalar(1 + Math.sin(time * 2) * 0.06);
+    roomCubes.forEach(function (c, i) { c.position.y = 0.7 + Math.sin(time * 1.6 + i) * 0.08; c.rotation.y += dt * 0.5; });
+    flows.forEach(function (f) { for (var i = 0; i < f.n; i++) { var t = (time * f.speed + i / f.n) % 1; f.ps[i].position.copy(f.c.getPoint(t)); f.ps[i].scale.setScalar(0.6 + Math.sin(t * Math.PI) * 0.7); } });
+    walkers.forEach(function (w) { w.a += w.w * dt; var x = RR * Math.cos(w.a), z = RR * Math.sin(w.a); w.g.position.set(x, Math.abs(Math.sin(time * 6 + w.ph)) * 0.08, z); w.g.rotation.y = -w.a + (w.w > 0 ? Math.PI : 0); });
+    smoke.forEach(function (s) { var t = (time * 0.3 + s.o) % 1; s.m.position.y = 2.9 + t * 1.8; s.m.scale.setScalar(0.6 + t); s.m.material.opacity = 0.7 * (1 - t); });
+    clouds.forEach(function (c, i) { c.position.x += dt * (0.6 + i * 0.1); if (c.position.x > 40) c.position.x = -40; });
+    Object.keys(items).forEach(function (k) { var it = items[k], goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s); });
+    camera.updateMatrixWorld(); placeAll();
+    renderer.render(scene, camera); if (!live) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; } requestAnimationFrame(frame);
+  }
+  function sample() { renderer.render(scene, camera); var g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4), seen = {}, n = 0, tot = 0; for (var i = 1; i < 24; i++) for (var j = 1; j < 24; j++) { g.readPixels(Math.floor(w * i / 24), Math.floor(h * j / 24), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); tot++; if (px[3] > 0) { n++; seen[px[0] + "," + px[1] + "," + px[2]] = 1; } } return { drawn: n, total: tot, colors: Object.keys(seen).length }; }
+  layout(); place(); requestAnimationFrame(frame);
+  Object.assign(window.__yhf, { labels: labels.length, sample: sample, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
+}
+</script></body></html>

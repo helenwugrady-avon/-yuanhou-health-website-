@@ -2,7 +2,7 @@
    Shared data + page frame for the three front-page preview versions (A 3D / B 2D map / C person-centred).
    Preview only: does not change the live site. Sample data only. No keys. */
 (function () {
-  var T = "../";                       /* test/previews/ -> test/ */
+  var T = /\/test\/previews\//.test(location.pathname) ? "../" : "test/";   /* test/previews/ -> test/ ; site root -> test/ */
   var LOGIN = T + "index.html?next=home";
   function soon(p) { return T + "soon.html?p=" + p; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
