@@ -32,7 +32,7 @@
   var STEPAR = ["评估", "一起定目标", "行动计划", "记录", "团队反馈 / 医生审阅", "再评估"];
   var STEPLN = [["评估"], ["一起定目标"], ["行动计划"], ["记录"], ["团队反馈", "医生审阅"], ["再评估"]];
   var ROOMHREF = {}; D.rooms.forEach(function (r) { ROOMHREF[r.k] = r.href; });
-  var LABELS = { lifedoc: ["生活方式医生"], coach: ["顾问 ·", "健康管理师"], nurse: ["护士和护工"], doctor: ["诊所和医院", "的医生"], family: ["家人"] };
+  var LABELS = { lifedoc: ["生活方式医生"], coach: ["顾问 ·", "健康管理师"], nurse: ["护士"], doctor: ["诊所和医院", "的医生"], family: ["家人"] };
   var uid = 0;
   function link(k, href, aria, inner) { return '<a class="yc-n" data-k="' + k + '" href="' + href + '" aria-label="' + YHF.esc(aria) + '"><title>' + YHF.esc(aria) + "</title>" + inner + "</a>"; }
   function labelBox(x, y, lines, fs, stroke) {
@@ -98,7 +98,7 @@
       + '<text x="' + cx + '" y="' + (cy - homeR * 0.22) + '" font-size="' + homeR * 0.7 + '" text-anchor="middle" dominant-baseline="central">🏠</text><text class="lbl" x="' + cx + '" y="' + (cy + homeR * 0.42) + '" font-size="' + fsH + '" style="fill:#7a3e00">我的家</text>'
       + '<text x="' + cx + '" y="' + (cy + homeR * 0.75) + '" font-size="' + (narrow ? 16 : 18) + '" text-anchor="middle" dominant-baseline="central" fill="#7a3e00">我是主人</text></g>');
     /* people and organisations */
-    D.team.forEach(function (t, i) { h += avatar(t, teamPos[i][0], teamPos[i][1], R, fsL, i); });
+    D.team.filter(function (t) { return LABELS[t.k]; }).forEach(function (t, i) { if (teamPos[i]) h += avatar(t, teamPos[i][0], teamPos[i][1], R, fsL, i); });
     orgs.forEach(function (o, i) { h += orgIcon(o, orgPos[i][0], orgPos[i][1], R, fsL, i, o.k === "center" ? ["生活方式中心"] : null, o.k === "center" ? "#e0a000" : "#2f9e83"); });
     h += "</svg>"; return h;
   }
