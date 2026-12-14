@@ -474,10 +474,14 @@ function start(THREE) {
     if (minX > maxX) x = W / 2; else x = Math.max(minX, Math.min(maxX, x));
     if (minY > maxY) { minY = L.h / 2 + 4; maxY = H - L.h / 2 - 4; }
     if (minY > maxY) y = H / 2; else y = Math.max(minY, Math.min(maxY, y));
-    L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
-    L.sx = x; L.sy = y;
+    var nx = Math.round(x), ny = Math.round(y);
+    var tr = "translate(" + nx + "px," + ny + "px) translate(-50%,-50%)";
+    var zi = String(Math.round((1 - (L.z || 0)) * 1000));
+    if (L.el.style.transform !== tr) L.el.style.transform = tr;
+    if (L.el.style.zIndex !== zi) L.el.style.zIndex = zi;
+    L.sx = nx; L.sy = ny;
   }
-  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; L.z = tmp.z; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); clampLabel(L, x, y); }
+  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; L.z = tmp.z; clampLabel(L, x, y); }
   /* Label fix (Dec 12): the 生活方式中心 tag sat on top of the flower and covered the pillars around it, and the 我的家 tag
      could land on the room cubes (at the sides / back while the city turns). Both tags are now moved to the nearest free spot,
      and every tag lets taps through to a pillar or room cube that is drawn in front of it. */
@@ -504,22 +508,7 @@ function start(THREE) {
     var placed = [];
     order.forEach(function (L) {
       if (getComputedStyle(L.el).display === "none") return;
-      var x = L.sx, y = L.sy, moved = false;
-      if (L.k === "center" || L.k === "home") {
-        var avoid = smallBoxes.concat(Object.keys(boxes).filter(function (k) { return k !== L.k && SMALL.indexOf(k) < 0; }).map(function (k) { return boxes[k]; }));
-        var others = placed;
-        var bad = function (xx, yy) { var r = rectOf(L, xx, yy); if (r.x0 < 3 || r.x1 > W - 3 || r.y0 < 3 || r.y1 > H - 3) return true; if (avoid.some(function (b) { return hit(r, b, 5); })) return true; return others.some(function (o) { return hit(r, o, 3); }); };
-        var anchor = boxes[L.k] || { cx: x, cy: y };
-        var cands = [[x, y]];
-        if (L.k === "center") { cands.push([anchor.cx, anchor.cy - (anchor.cy - (boxes.center ? boxes.center.y0 : anchor.cy)) - L.h / 2 - 8]); cands.push([anchor.cx, anchor.cy]); }
-        else { var dx = anchor.cx - W / 2, dy = anchor.cy - H / 2, n = Math.hypot(dx, dy) || 1; cands.push([anchor.cx + dx / n * 60, anchor.cy + dy / n * 60]); }
-        var best = null;
-        for (var ci = 0; ci < cands.length && !best; ci++) if (!bad(cands[ci][0], cands[ci][1])) best = cands[ci];
-        for (var rad = 12; !best && rad <= 260; rad += 8) { for (var di = 0; di < DIRS.length; di++) { var xx = cands[0][0] + DIRS[di][0] * rad, yy = cands[0][1] + DIRS[di][1] * rad * 0.8; if (!bad(xx, yy)) { best = [xx, yy]; break; } } }
-        if (best) { x = best[0]; y = best[1]; }
-        if (Math.abs(x - L.sx) > 1 || Math.abs(y - L.sy) > 1) moved = true;
-        clampLabel(L, x, y);
-      }
+      /* 我的家 stays on its projected point. A free-spot search jumped the label around while the city turned. */
       placed.push(rectOf(L, L.sx, L.sy));
       L.rect = rectOf(L, L.sx, L.sy);
     });
