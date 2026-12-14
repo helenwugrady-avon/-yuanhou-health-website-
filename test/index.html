@@ -5617,18 +5617,26 @@ setTimeout(p2Run, 0);
   }
 
   /* ---------- sign-in ---------- */
+  function yhGoNextModule() {
+    var search = location.search || "";
+    if (/(?:^|[?&])next=yizhan(?:&|$)/.test(search)) { location.replace("yizhan/index.html"); return true; }
+    if (/(?:^|[?&])next=laorenyuan(?:&|$)/.test(search)) { location.replace("laorenyuan/index.html"); return true; }
+    return false;
+  }
   function yhStartSession(rec, kind) {
-    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", profile_id: rec.profile_id || null };
-    yhSaveSes(); location.hash = "home"; yhApplySession();
-    /* 第1步 底座：测试账号也登录数据库（账号 = <登录名>@test.yuanhou.local），权限由后台检查 */
+    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", login: rec.login || "", profile_id: rec.profile_id || null };
+    yhSaveSes();
+    /* Sign in before any redirect, so the station page can see the same account. */
     if ((kind || "test") === "test" && rec.login && typeof sb !== "undefined" && sb && sb.auth) {
       try {
         sb.auth.signInWithPassword({ email: rec.login + "@test.yuanhou.local", password: YH_TEST_PASSWORD }).then(function (res) {
           if (res && res.data && res.data.session && typeof sbApplySession === "function") sbApplySession(res.data.session);
-          yhLoadMyPeople();
+          if (typeof yhLoadMyPeople === "function") yhLoadMyPeople();
         }).catch(function () { /* page still works with sample data */ });
       } catch (e) { /* ignore */ }
     }
+    if (yhGoNextModule()) return;
+    location.hash = "home"; yhApplySession();
   }
   /* 家属关联的人：从共享数据库读（人编号），主站和养老院页面用同一个人 */
   var YH_MY_PEOPLE_KEY = "yuanhou-my-people-v1";
@@ -5772,10 +5780,7 @@ setTimeout(p2Run, 0);
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
     }
     var gate = document.getElementById("yh-gate");
-    if (yhSes && /(?:\?|&)next=(?:laorenyuan|yizhan)(?:&|$)/.test(location.search || "")) {
-      location.replace(/[?&]next=yizhan(?:&|$)/.test(location.search || "") ? "yizhan/index.html" : "laorenyuan/index.html");
-      return;
-    }
+    if (yhSes && yhGoNextModule()) return;
     if (!yhSes) {
       document.body.classList.add("yh-locked"); document.body.classList.remove("yh-admin");
       yhRenderGate(); yhRenderSessionCard(); yhRenderPreviewBar();
