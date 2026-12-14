@@ -18,8 +18,8 @@ var PERM_ZH = { see_patients: "看名单", see_records: "看档案", write_care:
 var ROLE_ZH = { yuanzhang: "院长", zhanzhang: "站长", xiaoyuan_lead: "小院负责人", nurse: "护士", care_aide: "护工", assessor: "康护评估师", supervisor: "护理主管", physician: "医师", admin: "前台", other: "其他" };
 var ITEM_ZH = { family_contacts: "家人联系方式", album: "家族相册和故事", prior_records: "以前房子的照护记录", stories: "故事", profile: "基本资料", health: "健康" };
 var SHARE_KEYS = [["profile", "基本资料"], ["health", "健康"], ["album", "相册"], ["stories", "故事"], ["history", "服务历史"]];
-var NAMES = { patient: "方示范", family1: "示例·王丽", family2: "示例·方强", director: "示例院长", nurse: "示例护士", care_aide: "示例护工", manager: "示例负责人", lead: "示例平台负责人", webteam: "网站技术团队" };
-var TAPS = [["manager", "站长／小院负责人", "驿站是站长，小院是负责人"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"]];
+var NAMES = { patient: "方示范", family1: "示例·王丽", family2: "示例·方强", director: "示例院长", nurse: "示例护士", care_aide: "示例护工", manager: "示例负责人", lead: "示例平台负责人", webteam: "网站技术团队", supervisor: "示例护理主管", family3: "示例·老伴" };
+var TAPS = [["manager", "站长／小院负责人", "驿站是站长，小院是负责人"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"], ["supervisor", "护理主管", "养老院和驿站"], ["family3", "老伴", "我的家 · 其他家人（不是子女）"]];
 var PCOLS = "id,yh_no,display_name,sex,birth_year,contact_phone,institution_id,claimed_by,extra";
 var ZH = {
   not_signed_in: "请先登录，再保存。",
@@ -35,6 +35,11 @@ var ZH = {
   nothing_selected: "请至少勾一项。",
   pick_contacts: "请勾选要分享的家人。",
   name_required: "请填写姓名。",
+  confirm_name_mismatch: "姓名和已有记录对不上，没有连。",
+  confirm_phone_required: "请填写本人说的电话。",
+  confirm_phone_mismatch: "电话和已有记录对不上，没有连。",
+  consent_by_required: "请选择是谁同意的。",
+  dose_only_by_give_dose: "发药只能用「发这一剂」记下。",
   dose_already_given_today: "这种药今天已经发过了。要再发一次，请再确认一次。",
   revoke_self_agent_or_child_only: "这份同意只能由本人、本人登记的代理人或子女撤回。",
   override_self_or_agent_only: "只有本人或本人登记的代理人能不同意这次签名。",
@@ -218,6 +223,8 @@ function whoZh() {
   if (login === "family2") return "儿子";
   if (login === "patient") return "本人";
   if (login === "clerk") return "前台";
+  if (login === "supervisor") return "护理主管";
+  if (login === "family3") return "家人";
   return "已登录";
 }
 function currentSite() {
@@ -299,7 +306,8 @@ async function refreshIdentity() {
   S.webteam = (got[3].data || []).some(function (r) { return r.user_id === S.uid && r.platform_role === "webteam"; });
   S.orgIds = (got[4].data || []).map(function (r) { return r.org_id; });
   S.lead = login === "lead";
-  S.familySide = login === "patient" || login === "family1" || login === "family2";
+  S.familySide = login === "patient" || login === "family1" || login === "family2" || login === "family3" ||
+    (!S.webteam && !S.lead && !(S.roles || []).length && (S.access || []).length > 0 && ["family", "patient"].indexOf((S.accountRole || "")) >= 0);
   S.aide = login === "care_aide";
 }
 async function myPeople() {
@@ -773,7 +781,7 @@ function uploadBox(site, pid, bucket) {
     extra = '<label>这位病人<select id="up-pid">' + S._uploadChoices + "</select></label>";
     pid = "";
   }
-  return '<label>选择文件<input id="up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime"></label><label>说明<input id="up-cap" placeholder="示意图"></label><p>' + btn("upload", "上传", ' data-site="' + esc(site || "") + '" data-person="' + esc(pid || "") + '" data-bucket="' + bucket + '"') + "</p>" + note("只能是 jpeg、png、webp、heic、mp4，并且不超过 25 MB。传不了会写出原因。");
+  return '<label>选择文件<input id="up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime"></label><label>说明<input id="up-cap" placeholder="示意图"></label><p>' + btn("upload", "上传", ' data-site="' + esc(site || "") + '" data-person="' + esc(pid || "") + '" data-bucket="' + bucket + '"') + "</p>" + note("可以传照片（jpeg、png、webp、heic）、视频（mp4、mov）或 PDF 文件，每个不超过 25 MB。传不了会写出原因。");
 }
 async function signed(bucket, path) {
   var res = await sb.storage.from(bucket).createSignedUrl(path, 3600);
@@ -927,8 +935,8 @@ async function houseHome(site, onlyPeople) {
   var actions = "";
   if (!onlyPeople && !ro()) {
     if (perm(site, "register")) actions += '<a class="big" href="#/h/' + site + '/reg">登记一位新人<small>记下姓名和出生年，得到认领口令</small></a>';
-    if (!desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">传一张图<small>只传示意图</small></a>';
-    if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">传一张图<small>前台可以传图，不看健康记录</small></a>';
+    if (!desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>只传示意图</small></a>';
+    if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>前台可以传图，不看健康记录</small></a>';
     if (isHouseLead(site)) actions += '<a class="big" href="#/h/' + site + '/access">谁能看什么<small>给同事打开或关上</small></a>';
   }
   return hero + (actions ? card("先做哪一件", actions) : "") + card(desk ? "今天的人" : "今天的人", readNote + (buttons || note(empty)));
@@ -939,7 +947,7 @@ async function regPage(site) {
   var saved = "";
   if (S.lastReg) {
     var st = S.lastReg.status || "";
-    var line = st === "linked" ? "已连到已有的一份记录，没有新建第二份。" : (st === "already_here" ? "这位已经在这里。" : (st === "needs_check" ? "交给负责人核对，没有新建第二份。" : "已记下这一位。"));
+    var line = st === "waiting_consent" ? "本人还没有同意。已经请本人同意，同意之前不连到这家房子。" : st === "linked" ? "已连到已有的一份记录，没有新建第二份。" : (st === "already_here" ? "这位已经在这里。" : (st === "needs_check" ? "交给负责人核对，没有新建第二份。" : "已记下这一位。"));
     saved = card(line, "<p>编号 <b>" + esc(S.lastReg.yh_no || "") + "</b></p>" + (S.lastReg.claim_token ? "<p>认领口令 <b>" + esc(S.lastReg.claim_token) + "</b></p>" : "") + note("人的记录只有一份。城市只用来找房子，不把人分成城市。"));
   }
   var match = (S.match && S.match.site === site) ? matchCard(S.match) : "";
@@ -1017,7 +1025,7 @@ async function patientPage(site, id, section) {
   if (isFrontDesk(site)) {
     if (section && section !== "photos") return head + gate("前台只看名单和基本资料，不看健康记录。");
     if (section === "photos") return head + await carePhotos(site, person);
-    return head + card("前台可以做", '<a class="big" href="#/h/' + site + "/p/" + id + '/photos">传一张图<small>测试期只传示意图，不传本人照片</small></a>');
+    return head + card("前台可以做", '<a class="big" href="#/h/' + site + "/p/" + id + '/photos">上传照片、视频或文件<small>测试期只传示意图，不传本人照片</small></a>');
   }
   if (section === "care") return head + await careSection(site, person, svc);
   if (section === "meds") return head + await medsSection(site, person);
@@ -1038,7 +1046,7 @@ async function patientPage(site, id, section) {
   if (!ro() && perm(site, "assess")) bigLink("#/h/" + site + "/assess/" + id, "做一次评估", "按营养、运动、睡眠等来选");
   else if (ro()) bigLink("#/h/" + site + "/assess/" + id, "看评估", "只看结果，不能新写");
   if (ro()) bigLink("#/h/" + site + "/p/" + id + "/photos", "看照片", "只能看");
-  else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "传一张图", "测试期只传示意图，不传本人照片");
+  else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "上传照片、视频或文件", "测试期只传示意图，不传本人照片");
   bigLink("#/h/" + site + "/p/" + id + "/contacts", "家人电话", "只有家人同意过的才会出现");
   bigLink("#/h/" + site + "/p/" + id + "/prior", "以前在别的房子", "要家人同意才看得到");
   var end = "";
@@ -1297,8 +1305,12 @@ async function actDo(act, el) {
   if (act === "revoke") return revoke(el.getAttribute("data-id"));
   if (act === "consent-yes") return giveConsent(el);
   if (act === "register") return doRegister(el.getAttribute("data-site"));
-  if (act === "match-yes") {
-    S.pendingReg = Object.assign({}, S.pendingReg, { site: el.getAttribute("data-site"), link_person_id: el.getAttribute("data-person"), not_same: false });
+  if (act === "match-yes" || act === "match-wait") {
+    var cb = document.getElementById("mc-consent");
+    S.pendingReg = Object.assign({}, S.pendingReg, { site: el.getAttribute("data-site"), link_person_id: el.getAttribute("data-person"), not_same: false,
+      confirm_name: val("mc-name"), confirm_phone: val("mc-phone"),
+      consent_given: act === "match-yes" && (!cb || cb.checked), consent_by: val("mc-consent-by") || "本人", from_match: true });
+    if (act === "match-wait") S.pendingReg.consent_given = false;
     return doRegister(el.getAttribute("data-site"));
   }
   if (act === "match-no") {
@@ -1433,9 +1445,20 @@ async function giveConsent(el) {
 }
 function matchCard(m) {
   var people = (m.candidates || []).map(function (c) {
-    return '<button type="button" class="big" data-act="match-yes" data-person="' + c.person_id + '" data-site="' + m.site + '">是这个人<small>编号 ' + esc(c.yh_no || "") + (c.birth_year ? " · " + esc(c.birth_year) + " 年" : "") + "</small></button>";
+    return '<div class="row"><b>编号 ' + esc(c.yh_no || "") + "</b>" + (c.birth_year ? " · " + esc(c.birth_year) + " 年" : "") +
+      (c.consent_on_file ? "<br>本人已经同意这家房子。" : "") + "</div>" +
+      '<div class="row"><p><b>第 1 步：工作人员核对姓名和电话</b></p>' +
+      '<label>本人说的姓名<input id="mc-name" autocomplete="off"></label>' +
+      '<label>本人说的电话<input id="mc-phone" inputmode="tel" autocomplete="off"></label>' +
+      note("和已有记录对不上就不能连。") +
+      '<p><b>第 2 步：本人同意</b></p>' +
+      (c.consent_on_file ? note("记录里已有本人对这家房子的同意。") :
+        '<label class="chk"><input type="checkbox" id="mc-consent">本人（或代理人、子女）当面同意连到这家房子</label>' +
+        '<label>谁同意的<select id="mc-consent-by"><option value="本人">本人</option><option value="代理人">代理人</option><option value="子女">子女</option></select></label>') +
+      '<p>' + btn("match-yes", "核对好了，连到这一份", ' data-person="' + c.person_id + '" data-site="' + m.site + '"') + " " +
+      btnG("match-wait", "本人还没同意，先不连", ' data-person="' + c.person_id + '" data-site="' + m.site + '"') + "</p></div>";
   }).join("");
-  return card("这个人已经有记录", note("全库只有一份。请确认是不是同一位。不是的话，也不会按城市另建一份。") + people + btn("match-no", "不是同一个人", ' data-site="' + m.site + '"'));
+  return card("这个人已经有记录", note("全库只有一份。请确认是不是同一位。连之前要：工作人员核对姓名和电话，本人同意。不会自动合并，也不会按城市另建一份。") + people + btn("match-no", "不是同一个人", ' data-site="' + m.site + '"'));
 }
 async function doRegister(site) {
   var base = S.pendingReg && S.pendingReg.site === site ? S.pendingReg : null;
@@ -1445,7 +1468,13 @@ async function doRegister(site) {
     birth_year: parseInt(val("rg-year") || (base && base.birth_year) || "", 10) || null,
     contact_phone: val("rg-phone") || (base && base.contact_phone) || ""
   };
-  if (base && base.link_person_id) payload.link_person_id = base.link_person_id;
+  if (base && base.link_person_id) {
+    payload.link_person_id = base.link_person_id;
+    payload.confirm_name = base.confirm_name || "";
+    payload.confirm_phone = base.confirm_phone || "";
+    payload.consent_given = !!base.consent_given;
+    payload.consent_by = base.consent_by || "本人";
+  }
   if (base && base.not_same) payload.not_same = true;
   if (!payload.display_name) return fail("请填写姓名。");
   try {
@@ -1453,6 +1482,12 @@ async function doRegister(site) {
     S.pendingReg = Object.assign({ site: site }, payload);
     delete S.pendingReg.link_person_id;
     delete S.pendingReg.not_same;
+    if (data && data.status === "waiting_consent") {
+      S.match = null; S.lastReg = data; S.pendingReg = null;
+      ok("已请本人同意，同意之前不连到这家房子");
+      render();
+      return;
+    }
     if (data && data.status === "match_found") {
       S.match = data;
       S.match.site = site;
@@ -1464,7 +1499,10 @@ async function doRegister(site) {
     S.lastReg = data;
     ok(data && data.status === "linked" ? "已连到已有的一份记录" : "已保存");
     render();
-  } catch (e) { fail(e, "登记"); }
+  } catch (e) {
+    if (base && base.from_match) { delete S.pendingReg.link_person_id; delete S.pendingReg.from_match; }
+    fail(e, "登记");
+  }
 }
 async function saveNews(site) {
   var body = val("news-body");
@@ -1510,10 +1548,12 @@ async function giveDose(id) {
   var warn = data.already_given
     ? '<section class="card errline"><h2>请注意</h2><p>这种药今天已经发过 ' + esc(data.given_today) + ' 次（用法：' + esc(data.schedule || "每日一次") + '）。不要重复发。只有确实需要再发一次时，才点「今天再发一次」。</p></section>'
     : "";
+  var nums = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
+  var slotLine = S.aide ? "<p><b>第" + (nums[(data.slot_no || 1) - 1] || data.slot_no) + "剂</b>" + (data.schedule ? " · " + esc(data.schedule) : "") + "</p>" : "";
   var confirmBtn = data.already_given
     ? btn("dose-confirm-again", "今天再发一次", ' data-id="' + esc(id) + '"')
     : btn("dose-confirm", "确认已发", ' data-id="' + esc(id) + '"');
-  openModal(data.already_given ? "今天已经发过这一剂" : "发这一剂之前，先核对", warn + "<p>药名：<b>" + esc(data.drug_name) + "</b></p><p>剂量：<b>" + esc(data.dose) + "</b></p>" + (data.schedule ? "<p>用法：" + esc(data.schedule) + "</p>" : "") +
+  openModal(data.already_given ? "今天已经发过这一剂" : "发这一剂之前，先核对", slotLine + warn + "<p>药名：<b>" + esc(data.drug_name) + "</b></p><p>剂量：<b>" + esc(data.dose) + "</b></p>" + (data.schedule ? "<p>用法：" + esc(data.schedule) + "</p>" : "") +
     note("还没有记下。真的发到本人手里之后，再点确认。") + "<p>" + confirmBtn + " " + btnG("close-modal", data.already_given ? "不再发，关掉" : "还没发，关掉") + "</p>");
 }
 async function confirmDose(id, again) {
