@@ -1,0 +1,277 @@
+/* v4 backbone. Existing pages read this. It does not add a page or a menu.
+   Sample data only. Screener questions and mood scores are not in here. */
+(function () {
+  "use strict";
+  var STORE = "yuanhou-v4-backbone-v1";
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function seed() {
+    return {
+      v: 1,
+      person: "方示范",
+      place: "home",
+      official: { level: "轻度失能（示例）", form: "政府评估表（名称待补）", version: "占位", region: "占位", org: "示例评估机构", date: "2026-11-02" },
+      own: {
+        lifestyle: "自报作息和饮食。筛查未上线。",
+        function: "有示例记录。这里不算分。",
+        mood: "自报：这周心情平稳。这不是筛查分，也不是诊断。",
+        home: "住在自己家里。示例女儿已授权查看。"
+      },
+      clinical: "示例：医生记录「血压偏高」（2026-10-01）。全面健康风险以客户自己的医生为准。",
+      grades: {
+        risk: { level: "黄", sentence: "需要关注。照护上有几件事要留意。", next: "在家里完成这一周的活动。", basis: "示例：居家防跌倒和作息被标成需要关注。复核人：示例康护评估师，2026-11-03。" },
+        ability: { level: "L2", sentence: "大部分事情自己能做，有几项需要人帮一下。", next: "能自己做的留给本人。", family: "L2 不和官方失能等级相加。" },
+        frailty: { level: "衰弱前期（示例称呼）", sentence: "还能在家里生活。", next: "做适合自己的活动，累了就停。" }
+      },
+      suggestions: [
+        { id: "s1", pillar: "运动", text: "在本人家里，每周三次室内慢走。示例建议，不是自动计分。", status: "待审核", reviewer: "" },
+        { id: "s2", pillar: "营养", text: "正餐里安排蔬菜。脑食物不单列。示例建议。", status: "待审核", reviewer: "" }
+      ],
+      visit: { reason: "示例：血压记录有起伏，建议去本人自己的医生那里看看。这不是平台的诊断。", prep: "带上用药清单（示例）。", went: false, wentDate: "", wentWhere: "", advice: "", nextStep: "", returnWhen: "", closed: false, closeHow: "" },
+      links: [],
+      messages: [{ from: "示例女儿", text: "今天早餐吃完了。", at: "2026-12-14" }]
+    };
+  }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (d && d.v === 1 && d.grades && d.visit) return d;
+    } catch (e) { /* sample */ }
+    var s = seed();
+    try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e2) { /* private mode */ }
+    return s;
+  }
+  var state = load();
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+
+  var six = [
+    { t: "评估", d: "把已经分开记下的结果看一遍。" },
+    { t: "和顾问一起定目标", d: "顾问和本人、家人一起写一个做得到的目标。" },
+    { t: "与团队制定行动计划", d: "不同岗位一起看，再和本人定计划。" },
+    { t: "记录与陪伴", d: "当天做了什么，当场记下。" },
+    { t: "顾问反馈 / 医生与团队审阅", d: "顾问回看。医生留在明处。" },
+    { t: "再评估", d: "看个人目标有什么变化，不只看一个指标。" }
+  ];
+  var nine = [
+    ["1 综合评估", "基线记录", "对外第 1 步"],
+    ["2 需求识别", "需求清单", "六步没有单列"],
+    ["3 共同制定目标", "个人目标", "对外第 2 步"],
+    ["4 个性化服务计划", "行动计划", "对外第 3 步"],
+    ["5 资源与责任匹配", "谁做、何时、何地", "六步没有单列"],
+    ["6 服务执行", "服务记录", "对外第 4 步"],
+    ["7 监测与反馈", "反馈和异常处理", "对外第 5 步"],
+    ["8 效果评价", "目标做到哪一步", "对外第 6 步前半"],
+    ["9 再评估与调整", "新版本计划", "对外第 6 步后半"]
+  ];
+  var pillars = [
+    { id: "nutrition", num: "01", name: "营养", plain: "多样均衡", note: "脑食物写在这一柱。" },
+    { id: "move", num: "02", name: "运动", plain: "选适合自己的活动", note: "健脑运动链到认知，不另做一套课。" },
+    { id: "sleep", num: "03", name: "睡眠", plain: "规律作息", note: "和减压互链。" },
+    { id: "stress", num: "04", name: "减压", plain: "学会放松，需要时找人帮忙", note: "心理健康内容在这里。不显示题目和分数。" },
+    { id: "connect", num: "05", name: "联结", plain: "常和家人朋友联系", note: "亲属在家脉，照护关系另记。" },
+    { id: "avoid", num: "06", name: "远离有害", plain: "不吸烟、少喝酒、避开有害暴露", note: "需要医生判断时走就医协助。" },
+    { id: "cognition", num: "07c", name: "认知·脑健康", plain: "健脑活动", note: "第七支柱。脑食物不在这里重复。疾病走就医协助。" }
+  ];
+  var placeholders = {
+    "00a_1": "政府规定的评估表（全套）。题目和切点只在有出处并经同意后放进来。",
+    "00a_2": "官方等级对应的服务。收费不上对外页面。",
+    "00b_1": "生活方式筛查在取得使用许可前不显示题目和计分。",
+    "00b_2": "ADL/IADL 和衰弱工具待补。这里不自定切点。",
+    "00b_3": "情绪和认知筛查不等于诊断。计分在许可前不显示。",
+    "00b_7": "康护风险四色由康护评估师评定。这里的颜色是示例。",
+    "00c_1": "诊断、全面健康风险和用药来自客户自己的医生。",
+    "00d": "以后要加的小格，不用改 00a、00b、00c。",
+    "01_1": "营养资源。脑食物写在营养，并链到认知·脑健康。",
+    "01a": "营养下还可以加的小格。",
+    "04_1": "减压里的心情科普。不放量表。",
+    "07c_1": "认知·脑健康。槽位暂用 07c，日常照护仍是 07。",
+    "SV_2": "服务建议须专业人员审核，不是医疗处方。",
+    "OUT_2": "就医协助三步。去看了不等于问题解决了。",
+    "FU_1": "生活方式随访默认上门，和医生复诊、康护复评分开。",
+    "RS_1": "私人资源只给本人、经授权的家人和相关团队。"
+  };
+  var pubs = [
+    { id: "r01", slot: "01", title: "正餐里怎么把蔬菜放进去（示例）" },
+    { id: "r04", slot: "04", title: "觉得紧的时候可以先做的一件事（示例，不是测验）" },
+    { id: "r07c", slot: "07c", title: "翻一翻相册（示例活动）" }
+  ];
+
+  window.YHBackbone = {
+    esc: esc, six: six, nine: nine, pillars: pillars, placeholders: placeholders, pubs: pubs,
+    state: function () { return state; }, save: save,
+    places: { home: "本人家里", xiaoyuan: "社区小院", station: "健康驿站", lry: "养老院" }
+  };
+})();
+
+(function () {
+  "use strict";
+  if (typeof RENDER === "undefined" || typeof card !== "function") return;
+  var B = window.YHBackbone;
+  var TEAM = { director: 1, supervisor: 1, auditor: 1, lead: 1, manager: 1, nurse: 1, physician: 1, care_aide: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, clerk: 1, sales: 1 };
+  function role() { return (typeof VIEW !== "undefined" && VIEW.role) || ""; }
+  function team() { return !!TEAM[role()]; }
+  function patient() { return role() === "patient"; }
+  function family() { return role() === "family"; }
+  function readOnly() { return role() === "auditor" || role() === "sales"; }
+  function clinical() {
+    return { lead: 1, manager: 1, nurse: 1, physician: 1, dietitian: 1, exercise: 1, counselor: 1, clerk: 1, director: 1, supervisor: 1 }[role()];
+  }
+  function who() { return (typeof currentPersonLabel === "function") ? currentPersonLabel() : role(); }
+  function btn(act, label, extra) {
+    if (readOnly()) return "";
+    return '<button type="button" class="btn" data-v4="' + act + '"' + (extra || "") + ">" + label + "</button>";
+  }
+  function ph(id, open) {
+    var text = B.placeholders[id] || "";
+    return '<details class="regbox"' + (open ? " open" : "") + ' id="ph-' + id + '"><summary>○ ' + B.esc(id) + '</summary><p class="small">' + B.esc(text) + "</p></details>";
+  }
+  function gradesCard() {
+    var s = B.state();
+    var g = s.grades;
+    var big = patient() ? "font-size:1.15rem;" : "";
+    var risk = '<div class="legend-cell" style="background:var(--amber-bg)"><p style="margin:0;font-weight:700;' + big + '"><span class="dot" style="background:#b8860b"></span> 康护风险 · ' + B.esc(g.risk.level) + '</p><p style="' + big + '">' + B.esc(g.risk.sentence) + '</p><p><strong>下一步：</strong>' + B.esc(g.risk.next) + "</p>";
+    if (family()) risk += '<p class="small">给家人：黄是康护上的关注，不是医生说的全面健康风险。</p>';
+    if (team() && role() !== "sales" && !patient() && !family()) risk += '<p class="small">' + B.esc(g.risk.basis) + "</p>";
+    risk += "</div>";
+    var ab = '<div class="legend-cell" style="background:var(--surface-alt)"><p style="margin:0;font-weight:700;' + big + '">能力 · ' + B.esc(g.ability.level) + '</p><p style="' + big + '">' + B.esc(g.ability.sentence) + '</p><p><strong>下一步：</strong>' + B.esc(g.ability.next) + "</p>" + (family() ? '<p class="small">给家人：' + B.esc(g.ability.family) + "</p>" : "") + "</div>";
+    var fr = '<div class="legend-cell" style="background:var(--surface-alt)"><p style="margin:0;font-weight:700;' + big + '">衰弱 · ' + B.esc(g.frailty.level) + '</p><p style="' + big + '">' + B.esc(g.frailty.sentence) + '</p><p><strong>下一步：</strong>' + B.esc(g.frailty.next) + "</p></div>";
+    var off = '<div class="legend-cell" style="background:var(--orange-bg)"><p style="margin:0;font-weight:700">00a 官方等级</p><p>' + B.esc(s.official.level) + '</p><p class="small">和上面三套分开记，不加在一起。' + (clinical() ? B.esc(s.official.form) + " · " + B.esc(s.official.org) + " · " + B.esc(s.official.date) : "") + "</p></div>";
+    return card(patient() ? "我的情况" : "方示范的分级", '<p class="small">示例。四套各记各的。</p><div class="legend-grid">' + risk + ab + fr + off + "</div>");
+  }
+  function layersCard() {
+    var s = B.state();
+    return card("底座（分开记）", '<div class="grid2"><div><p><strong>00a 官方评估</strong></p><p>' + B.esc(s.official.level) + "</p>" + ph("00a_1", true) + ph("00a_2") + '</div><div><p><strong>00b 自有评估</strong></p><ul class="tight"><li>生活方式：' + B.esc(s.own.lifestyle) + "</li><li>功能与衰弱：" + B.esc(s.own.function) + "</li><li>情绪与认知：" + B.esc(s.own.mood) + "</li><li>居家与支持：" + B.esc(s.own.home) + "</li></ul>" + ph("00b_1") + ph("00b_3") + "</div></div><p><strong>00c 临床健康信息</strong></p><p>" + (clinical() ? B.esc(s.clinical) : "诊断来自本人的医生，这里不对家人展开原文。") + "</p>" + ph("00c_1") + ph("00d"));
+  }
+  function nineDetails() {
+    if (!team()) return "";
+    var rows = B.nine.map(function (r) { return "<tr><td>" + B.esc(r[0]) + "</td><td>" + B.esc(r[1]) + "</td><td>" + B.esc(r[2]) + "</td></tr>"; }).join("");
+    return '<details class="regbox"><summary>' + T("对内九步（只在团队端）", "Nine steps (team only)") + '</summary><p class="small">' + T("不并进对外六步。", "Kept apart from the six public steps.") + '</p><div class="tblwrap"><table class="stack"><thead><tr><th>九步</th><th>产出</th><th>和六步</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>";
+  }
+  function visitCard(full) {
+    var v = B.state().visit;
+    var body = "<p>" + B.esc(v.reason) + "</p><p class=\"small\">" + B.esc(v.prep) + "</p><ol class=\"tight\"><li>建议去，并帮忙准备。</li><li>确认去了没有。" + (v.went ? "已去 · " + B.esc(v.wentDate) + " " + B.esc(v.wentWhere) + "。去了仍不算办完。" : "还没有确认。") + "</li><li>记下医生的意见。" + (v.advice ? B.esc(v.advice) : "还没有。") + "</li></ol>";
+    if (v.closed) body += '<div class="okbox">' + B.esc(v.closeHow) + "</div>";
+    else body += '<p class="small">还没办完。去看了不等于问题解决了。</p>';
+    if (full && !readOnly()) {
+      var canWent = { family: 1, patient: 1, nurse: 1, manager: 1, lead: 1 }[role()];
+      var canAdvice = { physician: 1, nurse: 1, clerk: 1, lead: 1 }[role()];
+      if (!v.went && canWent) body += '<p>' + btn("went", "确认去了") + "</p>";
+      if (canAdvice) body += '<label class="fl">医生怎么说<textarea class="inp" id="v4-advice" rows="2">' + B.esc(v.advice) + '</textarea></label><p>' + btn("advice", "记下意见") + (v.advice ? " " + btn("close-advice", "意见已记下，办完") : "") + "</p>";
+    }
+    body += '<p class="small">生活方式随访、康护复评、医生复诊是三件事。随访默认上门。复诊只提醒和记录。</p>' + ph("OUT_2");
+    return card("就医协助", body);
+  }
+  function resourceExtra() {
+    var s = B.state();
+    var list = B.pubs.map(function (r) { return "<li><span class=\"tag\">" + B.esc(r.slot) + "</span> " + B.esc(r.title) + "</li>"; }).join("");
+    var linked = s.links.map(function (l) {
+      var title = l.resourceId;
+      B.pubs.forEach(function (r) { if (r.id === l.resourceId) title = r.title; });
+      return "<li>链给方示范：" + B.esc(title) + "。原因：" + B.esc(l.why) + "</li>";
+    }).join("");
+    var cog = B.pillars[6];
+    var h = card("第七支柱 · " + cog.name, "<p>" + B.esc(cog.plain) + "。" + B.esc(cog.note) + "</p><p class=\"small\">标准六支柱仍在上面的分栏里。心理健康内容在减压，不在这一柱。</p>" + ph("07c_1"));
+    h += card("公开教育资源", "<p class=\"small\">谁都能看，不含个人信息。</p><ul class=\"tight\">" + list + "</ul>" + ph("01_1") + ph("04_1"));
+    h += card("私人资源", "<p class=\"small\">只给方示范、经授权的家人和相关团队。</p><ul class=\"tight\"><li>个人计划（示例）：这周在家里慢走三次。</li>" + linked + "</ul>" + ph("RS_1"));
+    if (!readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
+      h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text"></label><p>' + btn("link", "链上") + "</p>");
+    }
+    return h;
+  }
+  function serviceLine() {
+    var s = B.state();
+    var sug = s.suggestions.map(function (x) {
+      return "<li><strong>" + B.esc(x.pillar) + "。</strong> " + B.esc(x.text) + " — " + (x.status === "已审核" ? "已审核 · " + B.esc(x.reviewer) : "待专业人员审核") + (role() === "physician" || role() === "lead" || role() === "director" || role() === "supervisor" ? " " + btn("approve", "审核通过", ' data-id="' + x.id + '"') : "") + "</li>";
+    }).join("");
+    return card("生活方式服务（跟着人走）", "<ol class=\"tight\"><li>评估在底座，00a 和 00b 分开。</li><li>七支柱服务建议，须专业人员审核，不是医疗处方。</li><li>服务可以在本人家里、小院、驿站或养老院做，不必搬进去。</li><li>生活方式随访默认上门。然后复评。</li></ol><ul class=\"tight\">" + sug + "</ul>" + ph("SV_2") + ph("FU_1"));
+  }
+
+  function homeWithBackbone() {
+    var html = (RENDER.home.__v4orig || RENDER.home)();
+    var bits = "";
+    var seesRecord = { physician: 1, lead: 1, clerk: 1, manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, patient: 1 }[role()];
+    if (family() || patient() || (team() && !seesRecord)) bits += gradesCard();
+    if (patient() || family()) bits += visitCard(false);
+    if (family() || patient()) {
+      var msgs = B.state().messages.map(function (m) { return "<li><strong>" + B.esc(m.from) + "</strong> " + B.esc(m.text) + "</li>"; }).join("");
+      var form = (!readOnly() && (family() || patient())) ? '<label class="fl">写给团队<textarea class="inp" id="v4-msg" rows="2"></textarea></label><p>' + btn("message", "发出") + "</p>" : "";
+      bits += card("家人", '<p class="small">家脉是亲属关系。示例女儿已授权查看方示范。</p><ul class="tight">' + msgs + "</ul>" + form);
+    }
+    if (team()) bits += nineDetails();
+    return html + bits;
+  }
+  function wrapHome() {
+    if (!RENDER.home || RENDER.home.__v4) return;
+    var inner = RENDER.home;
+    function home() {
+      if (inner.__v4orig) return homeWithBackbone();
+      RENDER.home.__v4orig = inner;
+      return homeWithBackbone();
+    }
+    home.__v4 = true;
+    home.__v4orig = inner;
+    RENDER.home = home;
+    if (!document.body.classList.contains("yh-locked") && ((location.hash || "#home") === "#home" || location.hash === "") && typeof render === "function") render();
+  }
+  function wrapHomeLater() { setTimeout(wrapHome, 0); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wrapHomeLater);
+  else wrapHomeLater();
+  var origRecord = RENDER.record;
+  RENDER.record = function () {
+    var html = origRecord();
+    if (role() === "sales") return html;
+    return html + layersCard() + (patient() || family() || team() ? gradesCard() : "") + serviceLine();
+  };
+  var origResources = RENDER.resources;
+  RENDER.resources = function () { return origResources() + resourceExtra(); };
+  var origToday = RENDER.today;
+  RENDER.today = function () {
+    var place = B.places[B.state().place] || "本人家里";
+    var switches = ["home", "xiaoyuan", "station", "lry"].map(function (id) {
+      if (readOnly() || !{ care_aide: 1, nurse: 1, lifestyle_navigator: 1, manager: 1, lead: 1, director: 1, supervisor: 1, patient: 1, family: 1 }[role()]) return "";
+      return '<button type="button" class="btn-ghost" data-v4="place" data-place="' + id + '">' + B.esc(B.places[id]) + "</button>";
+    }).join(" ");
+    return card("清单跟着人", '<p class="small">方示范的今日清单不因为换地方而换一份。现在：<strong>' + B.esc(place) + "</strong>。小院不用搬进去。</p><p>" + switches + "</p>") + origToday();
+  };
+  var origConsult = RENDER.consult;
+  if (origConsult) RENDER.consult = function () { return origConsult() + visitCard(true); };
+  var origExercise = RENDER.exercise;
+  if (origExercise) RENDER.exercise = function () {
+    return origExercise() + card("认知·脑健康", "<p>这是第七支柱，和这一页的运动连在一起。脑食物在「资源」的营养里，不在这里再写一套。</p>" + ph("07c_1"));
+  };
+  var origPost = postRender;
+  postRender = function (cur) {
+    if (origPost) origPost(cur);
+    var el = document.getElementById("hdr-pillars");
+    if (el && !el.getAttribute("data-v4")) {
+      el.setAttribute("data-v4", "1");
+      el.insertAdjacentHTML("beforeend", '<figure><span style="width:2.1rem;height:2.1rem;border-radius:9px;background:var(--teal);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700">认知</span><figcaption>' + T("认知·脑健康", "Brain health") + "</figcaption></figure>");
+      var lab = document.getElementById("hdr-pillars-label");
+      if (lab) lab.textContent = T("生活方式医学支柱，另加认知·脑健康", "Lifestyle medicine pillars, plus brain health");
+    }
+  };
+
+  function val(id) { var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; }
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest && e.target.closest("[data-v4]");
+    if (!el || readOnly()) return;
+    var act = el.getAttribute("data-v4");
+    var s = B.state();
+    if (act === "place") { s.place = el.getAttribute("data-place"); B.save(); render(); return; }
+    if (act === "link") {
+      var why = val("v4-link-why"); if (!why) return;
+      s.links.push({ resourceId: val("v4-link-id"), why: why, by: who() }); B.save(); render(); return;
+    }
+    if (act === "approve") {
+      s.suggestions.forEach(function (x) { if (x.id === el.getAttribute("data-id")) { x.status = "已审核"; x.reviewer = who(); } });
+      B.save(); render(); return;
+    }
+    if (act === "went") { s.visit.went = true; s.visit.wentDate = "2026-12-14"; s.visit.wentWhere = "示例诊所"; s.visit.closed = false; B.save(); render(); return; }
+    if (act === "advice") { s.visit.advice = val("v4-advice"); B.save(); render(); return; }
+    if (act === "close-advice" && s.visit.advice) { s.visit.closed = true; s.visit.closeHow = "已记下医生意见"; B.save(); render(); return; }
+    if (act === "message") { var m = val("v4-msg"); if (!m) return; s.messages.push({ from: who(), text: m, at: "2026-12-14" }); B.save(); render(); }
+  });
+})();

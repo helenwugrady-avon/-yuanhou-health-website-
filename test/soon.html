@@ -1,20 +1,173 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>即将开放（示例）· 院后健康</title>
-<style>body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef7f3;color:#123b3a;margin:0;padding:24px;font-size:1.2rem;line-height:1.7}
-.card{max-width:640px;margin:0 auto;background:#fff;border-radius:20px;padding:24px;box-shadow:0 6px 24px rgba(18,59,58,.1)}h1{font-size:1.8rem;margin:.2rem 0}
-.tag{background:#ffe9a8;border-radius:8px;padding:.1rem .5rem;font-size:1rem}a.btn{display:inline-block;margin:.5rem .5rem 0 0;padding:.7rem 1.2rem;border-radius:14px;background:#2f9e83;color:#fff;text-decoration:none;font-weight:800;min-height:44px}
-a.ghost{background:#fff;color:#0f5f50;border:2px solid #2f9e83}</style></head>
-<body><div class="card"><p style="margin:0;color:#2f7a6a;font-weight:700">院后健康 · 生活方式健康城（示例）</p>
-<h1 id="t">即将开放</h1><p><span class="tag">即将开放（示例）</span></p><p id="d"></p>
-<p class="small" style="font-size:1rem;color:#4a5f5a">这里是测试版，全部是示例。网站只记录、提醒、把建议带回家；不是 24 小时看护，医生的建议由医生本人给出。</p>
-<a class="btn" href="index.html?next=home">登录，进入我的家</a><a class="btn ghost" href="../index.html">回首页</a></div>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>院后健康</title>
+<style>
+html{overflow-x:hidden}
+body{margin:0;padding:16px;background:#eef7f3;color:#123b3a;font:18px/1.65 system-ui,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+main{max-width:40rem;margin:0 auto;background:#fff;border-radius:20px;padding:18px 16px 22px;box-shadow:0 6px 24px rgba(18,59,58,.08);overflow-wrap:anywhere}
+.brand{margin:0;color:#2f7a6a;font-weight:700}
+h1{font-size:1.55rem;line-height:1.35;margin:.35rem 0 .4rem}
+.tag{display:inline-block;background:#ffe9a8;border-radius:8px;padding:.1rem .5rem;font-size:.95rem;font-weight:800;color:#6b5200}
+p{margin:.55rem 0}
+ul{margin:.3rem 0 .6rem;padding-left:1.2rem}
+li{margin:.25rem 0}
+.note{font-size:1rem;color:#4a5f5a}
+a.btn,a.ghost{display:inline-block;margin:.55rem .45rem 0 0;padding:.7rem 1.05rem;border-radius:14px;font-weight:800;text-decoration:none;min-height:48px;line-height:1.3}
+a.btn{background:#e08a3c;color:#fff}
+a.ghost{background:#fff;color:#0f5f50;border:2px solid #2f9e83}
+</style></head>
+<body><main>
+<p class="brand">院后健康 · 生活方式健康城（示例）</p>
+<h1 id="t">这一页</h1>
+<p><span class="tag" id="tag">示例</span></p>
+<div id="d"></div>
+<p class="note">说明：全部是示例数据。每条建议都写明是谁给的、是否已审阅；网站不是 24 小时有人看护，医生的建议由医生本人给出并签名。</p>
+<p><a class="btn" href="index.html?next=home">开始体验</a><a class="ghost" href="../index.html">回首页</a><a class="ghost" id="more" hidden href="laorenyuan/index.html">进入养老院版</a></p>
+</main>
 <script>
-var P={hospital:["🏥 医院","医院的页面还在做。将来：出院小结、复诊和转介记录，带回「我的家」。"],clinic:["🩺 诊所","诊所的页面还在做。将来：家门口医生的复诊、转介和建议卡。"],
-xiaoyuan:["🌿 小院","小院的页面还在做。将来：小院打卡自动进入「生活方式」。"],center:["🌼 生活方式中心","生活方式医学是核心：六根支柱——睡眠、营养、运动、减压、联结、远离有害物质。三种用法：自己记、顾问陪、医生审阅。"],
-"pillar-sleep":["🌙 睡眠","生活方式六根支柱之一。登录后在「我的家 · 生活方式」里记录和看顾问的建议。"],"pillar-food":["🥗 营养","生活方式六根支柱之一。登录后可以记录饮食，营养师的建议会写明是谁给的。"],
-"pillar-move":["🚶 运动","生活方式六根支柱之一。登录后记录活动，顾问每周回看。"],"pillar-stress":["🧘 减压","生活方式六根支柱之一。登录后记录心情和减压练习。"],
-"pillar-connect":["🤝 联结","生活方式六根支柱之一。家人和朋友的陪伴，在「我的家 · 家人」里。"],"pillar-avoid":["🚭 远离有害物质","生活方式六根支柱之一：戒烟、限酒、不碰毒品。登录后记录，顾问陪着定目标。"]};
-var k=new URLSearchParams(location.search).get("p")||"";var v=P[k]||["即将开放","这个页面还在做。"];
-document.getElementById("t").textContent=v[0];document.getElementById("d").textContent=v[1];document.title=v[0]+" · 即将开放（示例）";
+var MORE = { "role-nurse": 1, "role-aide": 1, lry: 1 };
+var P = {
+  hospital: ["医院", "机构线", [
+    "医院负责看病和检查。出院以后，和生活方式有关的安排可以带回社区、带回「我的家」。",
+    "医院保留在服务地图上。医院医生做诊疗。这和生活方式医生的「医学安全把关」是两件事，分开写。",
+    "具体的出院记录怎样流回家里，还在规划中。不默认把所有数据收成一堆。"
+  ]],
+  clinic: ["诊所", "机构线", [
+    "诊所是家门口的医生：复诊、就医协助，也做风险研判。诊所保留，不拿健康驿站代替诊所。",
+    "诊所和医院的医生做诊疗。生活方式医生只做医学安全把关，不代替这里看病、开药。",
+    "在线预约还在规划中。这一页不放真名、照片和电话。"
+  ]],
+  xiaoyuan: ["社区养老小院", "可进入（示例）", [
+    "社区小院是服务可以发生的一个地方。人可以住在自己家里，不必搬进来。",
+    "今日照护、排程、家人联系、资源和六步，在小院原型里可以试用。都是示例数据。",
+    "<a href=\"index.html#today\">今日照护在原来的网站里（登录后）</a>"
+  ]],
+  station: ["健康驿站", "居家线 · 非医疗", [
+    "健康驿站是居家线的入口，和「我的家」放在一起。它做社区健康教育、健康指导、居家养老协调和就医协助。",
+    "这里不做诊疗，不开药，也不代替诊所和医院。诊所医生的风险研判仍然留在诊所。",
+    "在线预约、和家里记录对接，还在规划中。"
+  ]],
+  center: ["生活方式中心", "核心服务", [
+    "生活方式中心是一扇门。标准六根支柱不变，第七支柱是认知·脑健康，彼此用链接相连，不把同一个模块做两遍。",
+    "睡眠：规律作息。营养：多样均衡，脑食物写在营养。运动：选适合自己的活动。减压：学会放松，心理健康内容也在这里。联结：常和家人朋友联系。远离有害：不吸烟、少喝酒、避开有害暴露。",
+    "认知·脑健康做健脑活动。阿尔茨海默等疾病走就医协助。",
+    "<a href=\"index.html#resources\">资源页在原来的网站里（登录后）</a>",
+    "三种用法：自己记，顾问陪，医生审阅。日常实践、顾问建议、目标、反馈和复评，都要能回头对上。",
+    "第3步是与团队制定行动计划。多学科团队（MDT）就是不同岗位的人一起看你的情况，再和你定计划。第5步写顾问反馈 / 医生与团队审阅，医生留在明处。第6步再评估，要看个人目标有什么变化，不只看指标。"
+  ]],
+  "pillar-sleep": ["睡眠", "规律作息", [
+    "睡眠这根支柱，说的是规律作息：尽量在相近的时间睡、相近的时间起。",
+    "顾问可以陪你看一周的记录，建议要写明是谁给的、有没有经过审阅。",
+    "日常实践、建议、目标、反馈和复评，都要能回头对上。还没接成一条时间线的部分，标规划中。"
+  ]],
+  "pillar-food": ["营养", "多样均衡", [
+    "营养这根支柱，说的是多样均衡：粮食、蔬菜、水果和蛋白质都有一点，按你自己的情况来。",
+    "不拿一种吃法和所有人比，也不说某种食物一定更管用。有不适请就医。",
+    "营养方面的建议要写明是谁给的。药师在外圈，不设平台岗位。用药仍由护士核对、由医生把关。"
+  ]],
+  "pillar-move": ["运动", "选适合自己的活动", [
+    "运动这根支柱，说的是选适合自己的活动。能走的人走路，需要坐着做的人坐着做，以安全为前提。",
+    "训练教练还在规划中，等资质、权限和操作卡定了再开通。现在由顾问陪你定一个做得到的目标。",
+    "做之前如果身体不舒服，就休息，并告诉顾问或医生。这不是诊断。"
+  ]],
+  "pillar-stress": ["减压", "学会放松、需要时找人帮忙", [
+    "减压这根支柱，说的是学会放松，需要的时候找人帮忙。",
+    "动脑练习是额外的扩展，不拿它代替减压。",
+    "心情和放松的记录、顾问的反馈，都要能回头对上。紧急的心理危机不在这一页处理，有不适请就医。"
+  ]],
+  "pillar-connect": ["联结", "常和家人朋友联系", [
+    "联结这根支柱，说的是常和家人、朋友联系。",
+    "家人参与可以支持目标执行。它不保证一定做得更好，只是多一个人帮忙记得、帮忙陪。",
+    "动脑不代替联结。谁能看家里的记录，要单独授权，这一项还在规划中，不默认全家互看。"
+  ]],
+  "pillar-avoid": ["远离有害", "不吸烟、少喝酒、避开有害暴露", [
+    "远离有害这根支柱，说的是不吸烟、少喝酒、避开有害暴露。按你现在的情况，和顾问一起定一个做得到的目标。",
+    "不把这句话说成所有人都必须同一天做到。需要医生判断的情况，请就医。",
+    "记录、目标和复评要能回头对上。复评看的是个人目标有什么变化，不只看一个数字。"
+  ]],
+  "role-lifedoc": ["生活方式医生", "已开通（示例）", [
+    "职责：医学安全把关。看方案安不安全，建议由医生本人签名。",
+    "所属机构：生活方式中心（示例）。",
+    "这和诊所、医院医生的诊疗不是同一件事。生活方式医生不代替看病、开药。",
+    "怎么联系或预约：规划中。这一页是示例岗位，不放真名、照片和电话。不是每位客户都配全套团队。"
+  ]],
+  "role-doctor": ["诊所和医院的医生", "已开通（示例）", [
+    "职责：诊疗，以及风险研判。诊所医生的风险研判保留。",
+    "所属机构：诊所 / 医院（示例）。",
+    "和生活方式医生的「医学安全把关」分开写。医生留在服务里，第5步是顾问反馈 / 医生与团队审阅。",
+    "怎么联系或预约：规划中。不放真名、照片和电话。不是每位客户都配全套团队。"
+  ]],
+  "role-coach": ["顾问 · 健康管理师", "已开通（示例）", [
+    "职责：陪你定目标，做记录与陪伴，每周回看，并把复评说清楚。",
+    "所属机构：生活方式中心（示例）。",
+    "第3步「与团队制定行动计划」里，顾问和多学科团队（MDT）一起看你的情况。MDT 就是不同岗位的人共同商量，不是把决定藏起来。",
+    "怎么联系或预约：规划中。不放真名、照片和电话。不是每位客户都配全套团队。"
+  ]],
+  "role-nurse": ["护士", "已开通（示例）", [
+    "职责：核对体征、用药和记录。护士的工作和护工的工作不并在一起。",
+    "所属机构：养老院（示例）。养老院版可以进入，用示例账号试用。",
+    "用药建议由客户自己的医生把关。药师在外圈，不设平台岗位。",
+    "怎么联系或预约：规划中。不放真名、照片和电话。"
+  ]],
+  "role-aide": ["护工", "已开通（示例）", [
+    "职责：按照护计划做日常照护，当场记下。护工不承担护士的体征核对和用药核对。",
+    "所属机构：养老院（示例）。养老院版可以进入。",
+    "怎么联系或预约：规划中。不放真名、照片和电话。不是每位客户都配全套团队。"
+  ]],
+  "role-family": ["家人", "已开通（示例）", [
+    "家人可以陪你记、陪你做。家人参与可以支持目标执行，不承诺一定更有效。",
+    "谁能看什么：每位成员单独授权，也可以撤回，不默认全家互看。子女要收到老人的提醒，也要先得到授权。账本和健康记录的权限分开。这些还在规划中。",
+    "所属：我的家。不放真名、照片和电话。"
+  ]],
+  "role-pharmacist": ["药师", "规划中", [
+    "药师放在外圈，是外部伙伴，不设平台岗位。",
+    "机构里发药多由护士做。用药仍由客户自己的医生决定、由护士核对。这一页不提供用药建议。",
+    "不放真名、照片和电话。不是每位客户都配全套团队。"
+  ]],
+  "role-sleep": ["睡眠管理师", "规划中", [
+    "睡眠管理师现在标规划中，等资质、权限和操作卡定了再开通。",
+    "睡眠这根支柱现在先由顾问陪你看规律作息。有不适请就医。",
+    "不放真名、照片和电话。"
+  ]],
+  "role-trainer": ["训练教练", "规划中", [
+    "训练教练现在标规划中，等资质、权限和操作卡定了再开通。",
+    "运动先选适合自己的活动，由顾问陪你定目标。身体不舒服就休息。",
+    "不放真名、照片和电话。"
+  ]],
+  "room-health": ["健康", "我的家 · 一间房", [
+    "健康这间房用来看评估、顾问反馈 / 医生与团队审阅，以及再评估。",
+    "再评估要告诉你：个人目标有什么变化，不只报指标。",
+    "异常提醒还在规划中。以后会分成临床风险和记录缺失两类，写明谁收到、怎么回应、怎么收尾。不是 24 小时监护。",
+    "不是诊断，有不适请就医。"
+  ]],
+  "room-life": ["生活方式", "我的家 · 一间房", [
+    "生活方式这间房用来：和顾问一起定目标、与团队制定行动计划、记录与陪伴。",
+    "多学科团队（MDT）是不同岗位的人一起看你的情况，再和你定计划。",
+    "六根支柱的日常实践、顾问建议、目标、反馈和复评，都要能回头对上。动脑是扩展，不代替减压，也不代替联结。",
+    "登录后可以开始记。还没接上的协同和提醒，标规划中。"
+  ]],
+  "room-family": ["家人", "规划中 · 授权", [
+    "家人这间房是给一起生活的人用的。家人参与可以支持目标执行，不承诺效果。",
+    "授权规划中：每位成员单独授权，也可以撤回，不默认全家互看。子女收到老人的提醒，也要先授权。",
+    "账本和健康记录的权限分开，不因为是家人就自动都能看。"
+  ]],
+  "room-ledger": ["账本", "规划中", [
+    "账本这间房用来记和费用、物资、约定有关的事。它和健康记录的权限分开。",
+    "谁能看账本，要单独授权，不跟着健康记录一起放开。这一项规划中。",
+    "现在没有真实账单。请不要在这里填写真实的金额和姓名。"
+  ]],
+  "room-affairs": ["事务", "我的家 · 一间房", [
+    "事务这间房用来放要办的事：预约、就医协助、该交给哪个机构。",
+    "在线预约和跨机构协同还在规划中。健康驿站可以做居家养老协调和就医协助，但不做诊疗。",
+    "A 档里还没做的授权协同，也标规划中。"
+  ]]
+};
+var k = new URLSearchParams(location.search).get("p") || "";
+var v = P[k] || ["即将补充", "示例", ["这个入口还没有对应的说明。请回首页，从服务图上的名字进去。"]];
+document.getElementById("t").textContent = v[0];
+document.getElementById("tag").textContent = v[1];
+document.title = v[0] + " · 院后健康";
+document.getElementById("d").innerHTML = v[2].map(function (p) { return "<p>" + p + "</p>"; }).join("");
+if (MORE[k]) document.getElementById("more").hidden = false;
 </script></body></html>

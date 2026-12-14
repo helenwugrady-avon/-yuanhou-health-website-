@@ -97,6 +97,7 @@ h2 svg.ico{width:1.2em;height:1.2em;color:#2f7a6a}
 #lab a svg.ico{width:.95em;height:.95em;vertical-align:-0.15em}
 </style></head><body>
 <div class="w" id="app"><noscript>需要打开 JavaScript 才能看到页面。</noscript></div>
+<script src="test/v4.js"></script>
 <script src="test/previews/common.js"></script>
 <script>
 window.YHI = (function () {
@@ -149,8 +150,12 @@ window.YHI = (function () {
 (function () {
   var D = YHF.D, esc = YHF.esc, REDUCED = YHF.reduced();
   var LOGIN = D.home.href;
-  var LOOP = [["评估"], ["和顾问", "一起定目标"], ["行动计划"], ["记录"], ["顾问反馈 /", "医生审阅"], ["再评估"]];
-  var LOOPFULL = ["评估", "和顾问一起定目标", "行动计划", "记录", "顾问反馈 / 医生审阅", "再评估"];
+  var MAIN_LOOP = ["评估", "和顾问一起定目标", "行动计划", "记录", "顾问反馈 / 医生审阅", "再评估"];
+  var MAIN_LINES = [["评估"], ["和顾问", "一起定目标"], ["行动计划"], ["记录"], ["顾问反馈 /", "医生审阅"], ["再评估"]];
+  var bbSix = window.YHBackbone && YHBackbone.six ? YHBackbone.six.map(function (s) { return s.t; }) : null;
+  var sixSame = bbSix && bbSix.length === 6 && bbSix.every(function (t, i) { return t === MAIN_LOOP[i]; });
+  var LOOP = sixSame ? bbSix.map(function (t) { return [t]; }) : MAIN_LINES;
+  var LOOPFULL = sixSame ? bbSix : MAIN_LOOP.slice();
   var STEPROOM = ["health", "life", "life", "life", "health", "health"];
   var ROOMHREF = {}; D.rooms.forEach(function (r) { ROOMHREF[r.k] = r.href; });
   var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
@@ -184,8 +189,10 @@ window.YHI = (function () {
   }
   function rooms() { return '<p class="rl">我的家五间房（登录后进入）：</p><div class="rooms">' + D.rooms.map(function (r) { return '<a class="rm" data-g="rooms" data-k="' + r.k + '" href="' + r.href + '"><span>' + r.ic + "</span>" + r.t + "</a>"; }).join("") + "</div>"; }
   function core() {
+    var tiles = D.pil.map(function (p) { return '<a class="pl" data-g="pillars" data-k="' + p.k + '" href="' + p.href + '" style="--c:' + p.c + '"><span>' + p.ic + "</span>" + p.full + "</a>"; }).join("");
+    if (D.seventh) tiles += '<a class="pl" data-g="pillars" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '" style="--c:' + D.seventh.c + '"><span>' + D.seventh.ic + "</span>" + D.seventh.t + "</a>";
     return '<a class="cc" data-g="core" data-k="center" href="' + D.center.href + '"><span class="av">' + D.center.ic + '</span><span class="tx"><b>' + D.center.t + '</b><small>核心服务：六根支柱都在这里</small></span><i class="go" style="--c:#e0a000">›</i></a>'
-      + '<div class="pils">' + D.pil.map(function (p) { return '<a class="pl" data-g="pillars" data-k="' + p.k + '" href="' + p.href + '" style="--c:' + p.c + '"><span>' + p.ic + "</span>" + p.full + "</a>"; }).join("") + "</div>";
+      + '<div class="pils">' + tiles + "</div>";
   }
   /* static 2D city: shown first, and stays if the 3D can't open. Same pages as the 3D. */
   function fbLink(k, href, aria, x, y, R, ic, label, fs, stroke) {
@@ -212,7 +219,7 @@ window.YHI = (function () {
     function li(x) { return '<li><a data-g="list" data-k="' + x.k + '" href="' + x.href + '">' + x.ic + " " + x.t + "</a> <span>" + (x.s || "") + "</span></li>"; }
     var h = "<h3>陪着你的人</h3><ul>" + D.team.map(li).join("") + "</ul>";
     h += "<h3>健康机构</h3><ul>" + D.orgs.map(li).join("") + li(D.center) + "</ul>";
-    h += "<h3>生活方式六根支柱（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + "</ul>";
+    h += "<h3>生活方式六根支柱（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-g="list" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + "</a></li>" : "") + "</ul>";
     h += "<h3>我的家（登录后进入）</h3><ul>" + li(D.home) + D.rooms.map(function (r) { return '<li><a data-g="list" data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
     return h;
   }
