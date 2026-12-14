@@ -46,6 +46,9 @@
   }
   function ready(s) {
     if (!s.stationOrder) s.stationOrder = { item: "E2", name: "定期探访", step: 0 };
+    if (!s.stationPicks) {
+      s.stationPicks = [{ code: "E2", name: "定期探访", what: "按约定的日子上门看看。", often: "每周一次", who: "生活管家", note: "示例", step: s.stationOrder.step || 0 }];
+    }
     if (s.visit && s.visit.wentWhere === "\u793a\u4f8b\u8bca\u6240") s.visit.wentWhere = "示例医院";
     return s;
   }
@@ -242,6 +245,7 @@
   }
 
   var stationOpen = "";
+  var stationForm = "";
   var ST_STEPS = ["派单", "到岗", "履约记录", "待复核"];
   var ST_B1 = [
     ["C2", "运动处方", "示例：在本人家里，每周三次室内慢走。"],
@@ -266,7 +270,7 @@
     ["H2", "居家安全筛查", "示例：看过道、灯光和卫生间。施工由有资质的一方做。"],
     ["I6", "子女端健康报告分享", "示例：已授权的家人能看一份简报。"],
     ["A4", "助行", "示例：陪同外出采购，需要时搀扶或用轮椅转运。陪同去医院只是护送，不做诊疗，看病仍走就医协助。"],
-    ["E3", "兴趣指导", "示例：教一次书法、棋牌，或在家里做简易健身。这不是治疗。"]
+    ["E3", "兴趣指导", "示例：每周一次书法或唱歌小组，在家里或社区养老小院。"]
   ];
   var ST_B2 = [
     ["A1", "助餐"], ["A3", "助浴"], ["A6", "起居"], ["A7", "翻身"], ["A8", "喘息"], ["A9", "陪诊"],
@@ -289,15 +293,7 @@
     var level = showSample
       ? "<p><strong>上门服务资格</strong> L2 慢病半自理</p><p class=\"small\">这一档只决定能安排哪一批上门服务。它不是康护风险的颜色，不是能力分级里的 L2，也不和衰弱加在一起。</p>"
       : "<p class=\"small\">这一位还没有示例上门服务资格。</p>" + ph("00b_2");
-    var order = B.state().stationOrder || { item: "E2", name: "定期探访", step: 0 };
-    var steps = ST_STEPS.map(function (name, i) {
-      return "<li" + (i === order.step ? ' style="font-weight:700"' : "") + ">" + (i < order.step ? "已过 · " : (i === order.step ? "现在 · " : "")) + name + "</li>";
-    }).join("");
-    var orderHtml = showSample
-      ? "<p><strong>示例派单</strong> " + B.esc(order.item) + " " + B.esc(order.name) + " · " + who + "</p><ol class=\"tight\">" + steps + "</ol>"
-        + (order.step < 3 && !readOnly() ? "<p>" + btn("station-step", "记下下一步") + "</p>" : "<p class=\"small\">待复核。去看了、做了，都不等于问题解决了。</p>")
-        + "<p class=\"small\">" + TEST_NOTE + " 这条派单只留在这台浏览器里。</p>"
-      : "<p class=\"small\">这一位还没有示例派单。</p>" + ph("FU_1");
+    var canPick = !!{ manager: 1, lead: 1, nurse: 1, supervisor: 1 }[role()];
     var report = "";
     if (sub === "family" && own) {
       report = "<p><strong>子女端健康报告（示例）</strong> 方示范本周在家里慢走，血压记录有起伏。这不是诊断，也不承诺疗效。</p>";
@@ -306,19 +302,85 @@
     } else if (sub === "team") {
       report = "<p><strong>子女端健康报告（示例）</strong> 给已授权的家人看方示范的近况。这不是诊断。</p>";
     }
-    var items = ST_B1.map(function (row) {
-      var open = stationOpen === row[0] + row[1];
-      return "<li><button type=\"button\" class=\"btn-ghost\" data-v4=\"station-open\" data-id=\"" + row[0] + row[1] + "\">" + row[0] + " " + row[1] + "</button>"
-        + (open ? "<p class=\"small\">" + B.esc(row[2]) + " 规划稿，待拍板。</p>" : "") + "</li>";
+    var byCode = {};
+    ST_B1.forEach(function (r) { byCode[r[0]] = { code: r[0], name: r[1], sample: r[2] || "", b1: true, b2: false, b2name: "" }; });
+    ST_B2.forEach(function (r) {
+      if (byCode[r[0]]) { byCode[r[0]].b2 = true; byCode[r[0]].b2name = r[1]; }
+      else byCode[r[0]] = { code: r[0], name: r[1], sample: "", b1: false, b2: true, b2name: "" };
+    });
+    var groups = [
+      ["A", "A 生活照料"],
+      ["B", "B 健康监测与用药管理"],
+      ["D", "D 康复维持"],
+      ["C", "C 六大生活方式"],
+      ["E", "E 精神慰藉与认知关怀"],
+      ["F", "F 应急安全"],
+      ["G", "G 就医辅助"],
+      ["H", "H 适老化改造"],
+      ["I", "I 增值保障"]
+    ];
+    var near = {
+      A: ["A1", "A2", "A3", "A6", "A7", "A8", "A4", "A9", "A5"],
+      B: ["B1", "B2", "B8", "B3", "B4", "B5", "B6", "B7"],
+      D: ["D1", "D2", "D3", "D4"],
+      C: ["C1", "C2", "C7", "C4", "C3", "C5", "C6"],
+      E: ["E1", "E2", "E5", "E3", "E4"],
+      F: ["F1", "F3", "F2", "F6", "F4", "F5"],
+      G: ["G2", "G1", "G3", "G4"],
+      H: ["H2", "H1", "H3", "H5", "H4"],
+      I: ["I1", "I2", "I3", "I5", "I6", "I4"]
+    };
+    var picks = B.state().stationPicks || [];
+    function pickOf(code) { var found = null; picks.forEach(function (p) { if (p.code === code) found = p; }); return found; }
+    var chosen = picks.map(function (p) {
+      var steps = ST_STEPS.map(function (name, i) {
+        return "<li" + (i === p.step ? ' style="font-weight:700"' : "") + ">" + (i < p.step ? "已过 · " : (i === p.step ? "现在 · " : "")) + name + "</li>";
+      }).join("");
+      var next = (canPick && p.step < 3) ? '<p><button type="button" class="btn" data-v4="station-step" data-code="' + B.esc(p.code) + '">记下下一步</button></p>' : (p.step >= 3 ? '<p class="small">待复核。</p>' : "");
+      return "<li><strong>" + B.esc(p.code) + " " + B.esc(p.name) + "</strong>"
+        + (p.what ? '<p class="small">做什么：' + B.esc(p.what) + "</p>" : "")
+        + (p.often ? '<p class="small">多久一次：' + B.esc(p.often) + "</p>" : "")
+        + (p.who ? '<p class="small">谁来做：' + B.esc(p.who) + "</p>" : "")
+        + (p.note ? '<p class="small">备注：' + B.esc(p.note) + "</p>" : "")
+        + '<ol class="tight">' + steps + "</ol>" + next + "</li>";
     }).join("");
-    var later = ST_B2.map(function (row) {
-      var name = row[1] ? row[0] + " " + row[1] : row[0];
-      return "<li>○ " + B.esc(name) + " <span class=\"small\">规划稿，待拍板</span></li>";
+    var chosenHtml = "<p><strong>" + (sub === "self" ? "我的已选服务" : "方示范的已选服务") + "</strong></p>"
+      + (chosen ? '<ul class="tight">' + chosen + "</ul>" : '<p class="small">还没有选上的服务。</p>')
+      + '<p class="small">' + TEST_NOTE + " 只留在这台浏览器里。</p>";
+    var grouped = groups.map(function (g) {
+      var rows = (near[g[0]] || []).filter(function (code) { return byCode[code]; });
+      var lis = rows.map(function (code) {
+        var row = byCode[code];
+        var label = row.code + " " + row.name + (row.b2name ? " / " + row.b2name : "");
+        var tags = (row.b1 ? '<span class="tag">第一批</span> ' : "") + (row.b2 ? '<span class="tag">第二批 · 规划稿，待拍板</span>' : "");
+        var open = stationOpen === row.code;
+        var head = row.b1
+          ? '<button type="button" class="btn-ghost" data-v4="station-open" data-id="' + B.esc(row.code) + '">' + B.esc(label) + "</button> " + tags
+          : "○ " + B.esc(label) + " " + tags;
+        var sample = (row.b1 && open && row.sample) ? '<p class="small">' + B.esc(row.sample) + " 规划稿，待拍板。</p>" : "";
+        var saved = pickOf(row.code);
+        var form = "";
+        if (row.b1 && canPick && (stationForm === row.code || saved)) {
+          var on = stationForm === row.code;
+          form = '<p><label><input type="checkbox" data-v4="station-check" data-code="' + B.esc(row.code) + '"' + (saved || on ? " checked" : "") + '> 为方示范选这一项</label></p>';
+          if (on) {
+            form += '<label class="fl">做什么<input class="inp" id="st-what" value="' + B.esc(saved ? saved.what : "") + '"></label>'
+              + '<label class="fl">多久一次<input class="inp" id="st-often" value="' + B.esc(saved ? saved.often : "") + '"></label>'
+              + '<label class="fl">谁来做<input class="inp" id="st-who" value="' + B.esc(saved ? saved.who : "") + '"></label>'
+              + '<label class="fl">备注<input class="inp" id="st-note" value="' + B.esc(saved ? saved.note : "") + '"></label>'
+              + '<p class="small">' + TEST_NOTE + " 只留在这台浏览器里。</p>"
+              + '<p><button type="button" class="btn" data-v4="station-save" data-code="' + B.esc(row.code) + '">保存</button></p>';
+          }
+        } else if (row.b1 && canPick) {
+          form = '<p><label><input type="checkbox" data-v4="station-check" data-code="' + B.esc(row.code) + '"> 为方示范选这一项</label></p>';
+        }
+        return "<li>" + head + sample + form + "</li>";
+      }).join("");
+      return "<p><strong>" + g[1] + "</strong></p><ul class=\"tight\">" + lis + "</ul>";
     }).join("");
     var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只做就医协助</li>"; }).join("");
-    return card(title, "<p class=\"small\">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>" + level + orderHtml + report
-      + "<p><strong>第一批（L1、L2）· " + ST_B1.length + " 项</strong></p><ul class=\"tight\">" + items + "</ul>"
-      + "<p><strong>第二批（L3、L4）· " + ST_B2.length + " 项</strong></p><ul class=\"tight\">" + later + "</ul>"
+    return card(title, "<p class=\"small\">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>" + level + chosenHtml + report
+      + "<p><strong>第一批 " + ST_B1.length + " 项 · 第二批 " + ST_B2.length + " 项</strong></p>" + grouped
       + "<p><strong>这里不提供</strong></p><ul class=\"tight\">" + refs + "</ul>"
       + "<p class=\"small\">依据：GB/T 43153-2023《居家养老上门服务基本规范》；GB/T 42195-2022《老年人能力评估规范》；MZ/T 217、218、219-2024；MZ/T 207、237。这里不另出题目。</p>");
   }
@@ -438,9 +500,39 @@
     }
     if (act === "went") { s.visit.went = true; s.visit.wentDate = "2026-12-14"; s.visit.wentWhere = "示例医院"; s.visit.closed = false; B.save(); render(); return; }
     if (act === "station-open") { stationOpen = el.getAttribute("data-id") || ""; render(); return; }
+    if (act === "station-check") {
+      if (!{ manager: 1, lead: 1, nurse: 1, supervisor: 1 }[role()]) return;
+      var code = el.getAttribute("data-code");
+      var box = el.querySelector ? (el.querySelector("input") || el) : el;
+      if (box.checked) stationForm = code;
+      else {
+        if (stationForm === code) stationForm = "";
+        s.stationPicks = (s.stationPicks || []).filter(function (p) { return p.code !== code; });
+        B.save();
+      }
+      render();
+      return;
+    }
+    if (act === "station-save") {
+      if (!{ manager: 1, lead: 1, nurse: 1, supervisor: 1 }[role()]) return;
+      var saveCode = el.getAttribute("data-code");
+      var saveName = saveCode;
+      ST_B1.forEach(function (r) { if (r[0] === saveCode) saveName = r[1]; });
+      var prev = null;
+      (s.stationPicks || []).forEach(function (p) { if (p.code === saveCode) prev = p; });
+      var savedItem = { code: saveCode, name: saveName, what: val("st-what"), often: val("st-often"), who: val("st-who"), note: val("st-note"), step: prev ? prev.step : 0 };
+      s.stationPicks = prev ? s.stationPicks.map(function (p) { return p.code === saveCode ? savedItem : p; }) : (s.stationPicks || []).concat([savedItem]);
+      stationForm = "";
+      B.save();
+      render();
+      return;
+    }
     if (act === "station-step") {
-      var order = s.stationOrder;
-      if (order && order.step < 3 && (sampleHere() || subject() === "team")) { order.step += 1; B.save(); render(); }
+      if (!{ manager: 1, lead: 1, nurse: 1, supervisor: 1 }[role()]) return;
+      var stepCode = el.getAttribute("data-code");
+      (s.stationPicks || []).forEach(function (p) { if (p.code === stepCode && p.step < 3) p.step += 1; });
+      B.save();
+      render();
       return;
     }
     if (act === "advice") { s.visit.advice = val("v4-advice"); B.save(); render(); return; }
