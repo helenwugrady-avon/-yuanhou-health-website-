@@ -2403,7 +2403,35 @@ function lryShowWaiting(){
   bottom.hidden = true;
   app.innerHTML = '<section class="card hero"><h1>正在进入…</h1><p>正在用您已登录的账号进入养老院版。</p></section>';
 }
-function lryGoLogin(){ location.replace("../index.html?next=laorenyuan"); }
+function lryGoLogin(){
+  lryAuthReady = true;
+  renderBar({title:"养老院版 · 一点进入", sub:"试用账号 · 密码 Demo1234", switchRole:false});
+  if(bottom) bottom.hidden = true;
+  var taps = [["nurse","护士"],["director","院长"],["supervisor","护理主管"],["care_aide","护工"],["family1","家属"],["auditor","审核员"],["manager","健康管理师"]];
+  app.innerHTML = '<section class="card hero"><h1>养老院 · 一点进入</h1><p>密码都是 Demo1234。点一个身份，就进入这座房子里这个岗位的首页。</p>'
+    + '<p><a class="btn" href="../../index.html" style="display:inline-block;text-decoration:none;padding:.6rem 1rem;border-radius:10px;background:#fff;color:#123b3a;font-weight:800">回到健康城（首页）</a></p></section>'
+    + '<section class="card">' + taps.map(function(t){
+      return '<p><button type="button" class="btn pri" data-lryact="tap" data-login="'+t[0]+'">'+t[1]+' · '+t[0]+'@test.yuanhou.local</button></p>';
+    }).join("") + '<p id="lry-tap-msg" class="small"></p></section>';
+}
+function lryTapLogin(login){
+  var msg = document.getElementById("lry-tap-msg");
+  if(msg) msg.textContent = "正在进入…";
+  var client = sb;
+  if((!client || !client.auth) && window.supabase && typeof window.supabase.createClient==="function"){
+    try { client = window.supabase.createClient(SB_URL, SB_KEY); if(!sb) sb = client; } catch(e){ client = null; }
+  }
+  if(!client || !client.auth){ if(msg) msg.textContent = "登录组件没有准备好。"; return; }
+  client.auth.signInWithPassword({ email: login+"@test.yuanhou.local", password: "Demo1234" }).then(function(res){
+    var user = res && res.data && res.data.user;
+    if(!user){ if(msg) msg.textContent = (res && res.error && res.error.message) || "没有进入。"; return; }
+    lrySbUser = user;
+    lryAuthReady = true;
+    var ses = lryFromEmail(user);
+    if(ses){ try { localStorage.setItem(LRY_MAIN_SES_KEY, JSON.stringify({ name: ses.name, role_code: ses.role_code, role_key: ses.role_key, login: login, kind: "test" })); } catch(e){} }
+    render();
+  }).catch(function(){ if(msg) msg.textContent = "没有进入。请再点一次。"; });
+}
 function lryAlignEntry(){
   lrySetDemo(false);
   var ses = lryResolveSession();
@@ -2471,7 +2499,7 @@ function lryBanner(){
   if(seat==="au1") note = " · 只复核";
   if(seat==="f1") note = "";
   if(seat==="cg1" || seat==="cg2") note = "";
-  return '<div class="lry-banner">已登录：'+esc(via.name||"")+'（'+esc(LRY_ROLE_ZH[via.role_code]||st.role||"")+'） · <a href="../index.html">回主站</a>'+note+'</div>';
+  return '<div class="lry-banner">已登录：'+esc(via.name||"")+'（'+esc(LRY_ROLE_ZH[via.role_code]||st.role||"")+'） · <a href="../../index.html">回到健康城（首页）</a> · <a href="../index.html">回主站</a>'+note+'</div>';
 }
 function nightIsOn(){
   var n = DB && DB.nightMode;
@@ -2647,6 +2675,7 @@ document.addEventListener("click", function(e){
   var b = e.target && e.target.closest ? e.target.closest("[data-lryact],[data-act]") : null;
   if(!b) return;
   var la = b.getAttribute("data-lryact"), act = b.getAttribute("data-act"), role = getRole();
+  if(la==="tap"){ lryTapLogin(b.getAttribute("data-login")); return; }
   if(la==="demoentry"){ lryGoLogin(); return; }
   if(la==="tab"){
     var i = +b.getAttribute("data-i");
