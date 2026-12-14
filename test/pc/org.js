@@ -33,7 +33,8 @@ async function loadHouseMeta(id) {
   var palette = {
     yizhan: ["#1f8a72", "#0f5f50", "#e7f6f1"],
     xiaoyuan: ["#3d7a3a", "#245024", "#eef6ea"],
-    yanglaoyuan: ["#1d6762", "#123b3a", "#f3f6f4"]
+    yanglaoyuan: ["#1d6762", "#123b3a", "#f3f6f4"],
+    hezuo: ["#6b3f6b", "#3d2348", "#f7f0f6"]
   };
   var c = palette[s.house_type] || palette.yizhan;
   HOUSE[id] = { id: id, type: s.house_type || "yizhan", name: s.display_name || id, short: s.display_name || id, org: s.org_id || "", color: c[0], deep: c[1], bg: c[2] };
@@ -52,7 +53,8 @@ paint = function () {
     ["#/h/INS-0005", "我的家", on === "home"],
     ["#/find/yizhan", "驿站", on === "yizhan"],
     ["#/find/xiaoyuan", "小院", on === "xiaoyuan"],
-    ["#/find/yanglaoyuan", "养老院", on === "yanglaoyuan"]
+    ["#/find/yanglaoyuan", "养老院", on === "yanglaoyuan"],
+    ["#/h/INS-0019", "合作医院", on === "hezuo"]
   ];
   document.getElementById("houses").innerHTML = items.map(function (it) {
     return '<a' + (it[2] ? ' class="on"' : "") + ' href="' + it[0] + '">' + it[1] + "</a>";

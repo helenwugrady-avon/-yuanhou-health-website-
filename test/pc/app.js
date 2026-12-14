@@ -1,5 +1,5 @@
 "use strict";
-/* 以人为中心的测试页。只使用页面上的公开 anon key。不改数据库。 */
+/* 以人为中心的测试页。只使用页面上的公开 anon key。 */
 var SB_URL = "https://irnienajeojeuorimafh.supabase.co";
 var SB_KEY = "sb_publishable_0LNhU4J_kEWdpSyolmxVtQ_rHcRbu3f";
 var sb = null;
@@ -8,9 +8,10 @@ var HOUSE = {
   "INS-0004": { id: "INS-0004", type: "yizhan", name: "示例驿站（示例店）", short: "驿站", org: "ORG-0002", color: "#1f8a72", deep: "#0f5f50", bg: "#e7f6f1" },
   "INS-0003": { id: "INS-0003", type: "xiaoyuan", name: "示例小院", short: "小院", org: "ORG-0003", color: "#3d7a3a", deep: "#245024", bg: "#eef6ea" },
   "INS-0002": { id: "INS-0002", type: "yanglaoyuan", name: "德善居（德阳店）", short: "德阳", org: "ORG-0001", color: "#1d6762", deep: "#123b3a", bg: "#f3f6f4" },
-  "INS-0006": { id: "INS-0006", type: "yanglaoyuan", name: "德善居（绵阳店）", short: "绵阳", org: "ORG-0001", color: "#3d5a80", deep: "#1e334d", bg: "#f2f5f8" }
+  "INS-0006": { id: "INS-0006", type: "yanglaoyuan", name: "德善居（绵阳店）", short: "绵阳", org: "ORG-0001", color: "#3d5a80", deep: "#1e334d", bg: "#f2f5f8" },
+  "INS-0019": { id: "INS-0019", type: "hezuo", name: "示例·合作医院老年科", short: "合作医院", org: "ORG-0013", color: "#6b3f6b", deep: "#3d2348", bg: "#f7f0f6" }
 };
-var HOUSE_ORDER = ["INS-0005", "INS-0004", "INS-0003", "INS-0002", "INS-0006"];
+var HOUSE_ORDER = ["INS-0005", "INS-0004", "INS-0003", "INS-0002", "INS-0006", "INS-0019"];
 var PILLARS = [["nutrition", "营养"], ["movement", "运动"], ["sleep", "睡眠"], ["stress", "减压"], ["connection", "联结"], ["avoid_risk", "避免危害"], ["cognition", "认知·脑健康"], ["other", "其他"]];
 var PERMS = ["see_patients", "see_records", "write_care", "see_dose", "edit_meds", "register", "assess", "upload_media", "see_summary", "send_resource"];
 var PERM_ZH = { see_patients: "看名单", see_records: "看档案", write_care: "录照护", see_dose: "看剂量", edit_meds: "改用药", register: "代登记", assess: "做评估", upload_media: "上传", see_summary: "看汇总", send_resource: "发资料" };
@@ -291,7 +292,7 @@ function homeHash() {
 }
 function workSites() {
   var ids = [];
-  ["INS-0004", "INS-0003", "INS-0002", "INS-0006"].forEach(function (id) {
+  ["INS-0004", "INS-0003", "INS-0002", "INS-0006", "INS-0019"].forEach(function (id) {
     if (roleRow(id)) ids.push(id);
   });
   return ids;
@@ -470,6 +471,7 @@ async function homeRouter(r) {
   if (section === "notices") return noticesPage();
   if (section === "consents") return consentsPage(person);
   if (section === "health") return healthPage(person, "", "#/home/" + person.id + "/health");
+  if (section === "caremgmt") return carePage(person, "", "#/home/" + person.id + "/caremgmt");
   return profilePage(person, self);
 }
 
@@ -481,11 +483,12 @@ async function profilePage(person, self) {
   var fields = canEdit
     ? '<label>姓名<input id="pf-name" value="' + esc(person.display_name) + '"></label><label>性别<select id="pf-sex"><option value="">未填</option><option value="f"' + (person.sex === "f" ? " selected" : "") + '>女</option><option value="m"' + (person.sex === "m" ? " selected" : "") + '>男</option></select></label><label>出生年份<input id="pf-year" inputmode="numeric" value="' + esc(person.birth_year || "") + '"></label><label>联系电话<input id="pf-phone" value="' + esc(person.contact_phone || "") + '"></label><label>一句近况<textarea id="pf-note">' + esc((person.extra && person.extra.note) || "") + "</textarea></label><p>" + btn("save-profile", "保存", ' data-id="' + person.id + '"') + "</p>"
     : "<p>" + esc(person.display_name) + " · " + esc(person.yh_no || "") + " · " + sexZh(person.sex) + (person.birth_year ? " · " + esc(person.birth_year) + " 年" : "") + "</p>" + (person.contact_phone ? note(esc(person.contact_phone)) : "");
-  var links = '<a class="big" href="#/home/' + person.id + '/health">健康记录<small>同一份记录，我的家和每座房子看的是这一份</small></a>' + ["circle", "stories", "album", "history", "share", "notices", "consents"].map(function (k) {
+  var links = '<a class="big" href="#/home/' + person.id + '/health">健康记录<small>同一份记录，我的家和每座房子看的是这一份</small></a>' +
+    '<a class="big" href="#/home/' + person.id + '/caremgmt">照护管理<small>一人一份。规划稿，待拍板</small></a>' + ["circle", "stories", "album", "history", "share", "notices", "consents"].map(function (k) {
     var zh = { circle: "家人圈", stories: "故事", album: "相册", history: "服务历史", share: "分享给家人", notices: "房子的请求", consents: "已给出的同意" }[k];
     return '<a class="big" href="#/home/' + person.id + "/" + k + '">' + zh + "</a>";
   }).join("");
-  var shareHouses = ["INS-0004", "INS-0003"].map(function (id) {
+  var shareHouses = ["INS-0004", "INS-0003", "INS-0019"].map(function (id) {
     return '<a class="big" href="#/consent/' + person.id + "/" + id + '">分享给' + HOUSE[id].short + "<small>健康记录仍只做就医协助</small></a>";
   }).join("");
   return card(esc(person.display_name), note((person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + (person.claimed_by ? "已认领" : "待认领")) + fields) + card("接下来", links) + card("分享给服务房子", shareHouses);
@@ -667,7 +670,7 @@ async function houseHome(site, onlyPeople) {
   var buttons = pack.people.map(function (p) {
     return '<a class="big" href="#/h/' + site + "/p/" + p.id + '"><span>' + personLine(p, svcOf(pack, p.id)) + "</span></a>";
   }).join("");
-  var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : ""));
+  var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : (h.type === "hezuo" ? "这是合作医院老年科。只做就医协助。" : "")));
   var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.short) + "</h1><p>" + esc(h.name) + " · " + esc(whoZh()) + "</p><p>" + place + " 只做就医协助。请只写虚构资料。</p></div>";
   var readNote = ro() ? note("您只能看，不能写、不能传图、不能改药。") : "";
   var desk = isFrontDesk(site);
@@ -774,9 +777,11 @@ async function patientPage(site, id, section) {
   if (section === "sent") return head + await sentSection(site, person);
   if (section === "assess") return head + await assessSection(site, person, false);
   if (section === "health") return healthPage(person, site, "#/h/" + site + "/p/" + id + "/health");
+  if (section === "caremgmt") return head + await carePage(person, site, "#/h/" + site + "/p/" + id + "/caremgmt");
   var links = "";
   function bigLink(href, title, sub) { links += '<a class="big" href="' + href + '">' + title + "<small>" + sub + "</small></a>"; }
   bigLink("#/h/" + site + "/p/" + id + "/health", "健康记录", "同一份记录，点开看身体图和各支柱");
+  bigLink("#/h/" + site + "/p/" + id + "/caremgmt", "照护管理", "一人一份。会议、任务和上传都挂在这个人身上");
   if (ro()) bigLink("#/h/" + site + "/p/" + id + "/care", "看照护记录", "只能看，不能写");
   else if (perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/care", "今天做了什么", "点一句就保存");
   if (ro() || perm(site, "see_dose") || perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/meds", "吃药提醒", (ro() || perm(site, "see_dose")) ? "看药名和剂量" : "平时只提醒，发药时才看这一剂");
