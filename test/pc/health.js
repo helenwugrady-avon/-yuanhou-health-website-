@@ -116,14 +116,20 @@ async function healthPage(person, site, base) {
   var holo = pack.holo;
   var sub = rest[0] || "";
   if (sub === "sys") return healthSys(holo, base, decodeURIComponent(rest[1] || ""));
-  if (sub === "pillar") return healthPillar(pack.pillars, base, decodeURIComponent(rest[1] || ""));
+  if (sub === "pillar") { await loadHealthFiles(id); return healthPillar(pack.pillars, base, decodeURIComponent(rest[1] || "")); }
   if (sub === "add" || sub === "upload") return healthAdd(person, site, base, sub, rest[1] || "");
   var hidden = holo.has_hidden ? card("部分记录未授权", note("还有一些记录，当前这个身份看不到。")) : "";
   var bodyBtns = (holo.systems || []).filter(function (s) { return s.on_body && (s.items || []).some(function (it) { return !healthHideMed(it); }); }).map(function (s) {
     return '<a class="big" href="' + base + "/sys/" + encodeURIComponent(s.system) + '">' + esc(s.show || s.system) + "<small>" + esc(s.label || "") + "</small></a>";
   }).join("");
   var other = (holo.systems || []).filter(function (s) { return !s.on_body; }).map(function (s) {
-    return '<a class="big" href="' + base + "/sys/" + encodeURIComponent(s.system) + '">' + esc(s.show || s.system) + "<small>" + esc(s.label || "暂无记录") + "</small></a>";
+    var lab = s.label || "暂无记录";
+    var href = base + "/sys/" + encodeURIComponent(s.system);
+    if (!(s.items || []).length) {
+      var pil = pillarForSystem(pack.pillars, s);
+      if (pil && pil.n) { lab = pil.n + " 条（在「" + pil.name + "」里）"; href = base + "/pillar/" + encodeURIComponent(pil.code); }
+    }
+    return '<a class="big" href="' + href + '">' + esc(s.show || s.system) + "<small>" + esc(lab) + "</small></a>";
   }).join("");
   var pillars = (pack.pillars.pillars || []).map(function (p) {
     var n = (p.records || []).filter(function (r) { return !healthHideMed(r); }).length;
@@ -133,6 +139,17 @@ async function healthPage(person, site, base) {
   if (S.lastHealthId) add += btnG("health-hide", "收起我刚加的这一条", ' data-id="' + S.lastHealthId + '"');
   return hidden + card("健康记录", note(esc(holo.label || "筛查提示，不是诊断；只做就医协助")) + note("我的家和每座房子看的是同一份。") + holoHtml(base, holo.systems || [])) +
     card("点一个系统", bodyBtns + other) + card("按支柱看", pillars || note("还没有。")) + (add ? card("记一条", add) : "");
+}
+
+function pillarForSystem(block, s) {
+  var hit = null;
+  ((block && block.pillars) || []).forEach(function (p) {
+    if (hit) return;
+    if (p.name === s.system || p.name === s.show || (s.system === "心理与情绪" && p.pillar === "stress")) {
+      hit = { code: p.pillar, name: p.name, n: (p.records || []).filter(function (r) { return !healthHideMed(r); }).length };
+    }
+  });
+  return hit;
 }
 
 function healthSys(holo, base, name) {
@@ -148,12 +165,28 @@ function healthSys(holo, base, name) {
   return card(esc(sys.show || sys.system), '<div class="holo-say">' + esc(holoSayText(sys)) + "</div>" + src + (rows || note("这里还没有记录。")) + '<a class="big" href="' + base + '">返回健康记录</a>');
 }
 
+async function loadHealthFiles(personId) {
+  S.healthFiles = {};
+  var recs = [];
+  try { recs = await rows("yz_health_records", { select: "id,media_id", eq: [["person_id", personId]], nulls: ["deleted_at"] }); } catch (e) { recs = []; }
+  var ids = recs.filter(function (r) { return r.media_id; }).map(function (r) { return r.media_id; });
+  if (!ids.length) return;
+  var media = [];
+  try { media = await rows("yz_media", { select: "id,storage_path,mime", in: ["id", ids], nulls: ["deleted_at"] }); } catch (e) { media = []; }
+  var byId = {};
+  for (var i = 0; i < media.length; i++) byId[media[i].id] = await signed("yz-test-media", media[i].storage_path);
+  recs.forEach(function (r) { if (r.media_id && byId[r.media_id]) S.healthFiles[r.id] = byId[r.media_id]; });
+}
+
 function healthPillar(block, base, code) {
   var pillar = null;
   ((block && block.pillars) || []).forEach(function (p) { if (p.pillar === code) pillar = p; });
   if (!pillar) return card("支柱", note("没有这一项。") + '<a class="big" href="' + base + '">返回健康记录</a>');
   var rows = (pillar.records || []).filter(function (r) { return !healthHideMed(r); }).map(function (r) {
-    return '<div class="row"><b>' + esc(r.name) + "</b> " + esc(r.value || "") + esc(r.unit || "") + note(esc(r.label || "") + (r.source_label ? " · " + r.source_label : "") + (r.date ? " · " + r.date : "")) + "</div>";
+    var file = (S.healthFiles && S.healthFiles[r.id]) ? S.healthFiles[r.id] : "";
+    var open = file ? '<p><a class="btn g" target="_blank" rel="noopener" href="' + esc(file) + '">打开这份文件</a></p>'
+      : ((r.type === "upload" || r.type === "hospital_doc") ? note("这份文件现在打不开。") : "");
+    return '<div class="row"><b>' + esc(r.name) + "</b> " + esc(r.value || "") + esc(r.unit || "") + note(esc(r.label || "") + (r.source_label ? " · " + r.source_label : "") + (r.date ? " · " + r.date : "")) + open + "</div>";
   }).join("");
   return card(esc(pillar.name), note("筛查提示，不是诊断；只做就医协助。") + (rows || note("这一支柱还没有记录。")) + '<a class="big" href="' + base + '">返回健康记录</a>');
 }
