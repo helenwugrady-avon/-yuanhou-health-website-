@@ -611,18 +611,18 @@ function mk(base,w,h,s,d){var o={};for(var k in base)o[k]=base[k];o.weightKg=w;o
    shown is still the numbers-rule level. The moment a count is recorded, the
    floor applies automatically in every display and count below. */
 var PATIENTS=[
- {id:"P001",sex:"女",age:42,source:"医生转诊",stage:"第24周",followUp:"2026-11-20",goal:"维持",status:"绿",diseaseCount:null,checkinDays:6,measures:P001L},
+ {id:"P001",sex:"女",age:42,source:"医生建议就诊",stage:"第24周",followUp:"2026-11-20",goal:"维持",status:"绿",diseaseCount:null,checkinDays:6,measures:P001L},
  {id:"P002",sex:"女",age:38,source:"小程序",stage:"第24周",followUp:"2026-11-18",goal:"维持",status:"黄",diseaseCount:null,checkinDays:5,measures:mk({bodyFatPct:32.1,visceralFat:7,skeletalMuscleKg:23.1,waistCm:82,bmrKcal:1320,overallScore:70,autonomicBalance:66,fastingGlucose:6.0,ldl:3.5,triglycerides:2.1,gripKg:26,walk6m:530,fmsTotal:14,phq9:6,gad7:4,psqi:6},68.4,5.9,138,82)},
- {id:"P003",sex:"女",age:51,source:"医生转诊",stage:"第12周",followUp:"2026-11-17",goal:"减重",status:"黄",diseaseCount:null,checkinDays:3,measures:mk({bodyFatPct:38.2,visceralFat:11,skeletalMuscleKg:25.0,waistCm:94,bmrKcal:1410,overallScore:64,autonomicBalance:61,fastingGlucose:6.3,ldl:4.0,triglycerides:2.9,gripKg:24,walk6m:498,fmsTotal:13,phq9:8,gad7:6,psqi:8},81.5,6.1,145,88)},
+ {id:"P003",sex:"女",age:51,source:"医生建议就诊",stage:"第12周",followUp:"2026-11-17",goal:"减重",status:"黄",diseaseCount:null,checkinDays:3,measures:mk({bodyFatPct:38.2,visceralFat:11,skeletalMuscleKg:25.0,waistCm:94,bmrKcal:1410,overallScore:64,autonomicBalance:61,fastingGlucose:6.3,ldl:4.0,triglycerides:2.9,gripKg:24,walk6m:498,fmsTotal:13,phq9:8,gad7:6,psqi:8},81.5,6.1,145,88)},
  {id:"P004",sex:"男",age:45,source:"小程序",stage:"第24周",followUp:"2026-11-19",goal:"维持",status:"绿",diseaseCount:null,checkinDays:6,measures:mk({bodyFatPct:27.4,visceralFat:10,skeletalMuscleKg:30.2,waistCm:92,bmrKcal:1650,overallScore:74,autonomicBalance:70,fastingGlucose:5.9,ldl:3.6,triglycerides:2.2,gripKg:36,walk6m:560,fmsTotal:16,phq9:5,gad7:3,psqi:5},82.1,5.7,135,80)},
- {id:"P005",sex:"男",age:47,source:"医生转诊",stage:"第12周",followUp:"2026-11-15",goal:"减重",status:"红",diseaseCount:null,checkinDays:2,measures:mk({bodyFatPct:30.8,visceralFat:13,skeletalMuscleKg:31.5,waistCm:101,bmrKcal:1720,overallScore:61,autonomicBalance:58,fastingGlucose:6.9,ldl:4.3,triglycerides:3.4,gripKg:34,walk6m:487,fmsTotal:12,phq9:10,gad7:7,psqi:8},89.3,6.4,152,92)},
+ {id:"P005",sex:"男",age:47,source:"医生建议就诊",stage:"第12周",followUp:"2026-11-15",goal:"减重",status:"红",diseaseCount:null,checkinDays:2,measures:mk({bodyFatPct:30.8,visceralFat:13,skeletalMuscleKg:31.5,waistCm:101,bmrKcal:1720,overallScore:61,autonomicBalance:58,fastingGlucose:6.9,ldl:4.3,triglycerides:3.4,gripKg:34,walk6m:487,fmsTotal:12,phq9:10,gad7:7,psqi:8},89.3,6.4,152,92)},
  {id:"P006",sex:"男",age:52,source:"社区筛查",stage:"第12周",followUp:"2026-11-16",goal:"减重",status:"黄",diseaseCount:null,checkinDays:4,measures:mk({bodyFatPct:31.5,visceralFat:14,skeletalMuscleKg:32.0,waistCm:104,bmrKcal:1745,overallScore:62,autonomicBalance:60,fastingGlucose:6.6,ldl:4.2,triglycerides:3.1,gripKg:33,walk6m:476,fmsTotal:12,phq9:8,gad7:6,psqi:7},92.7,6.2,148,90)},
  {id:"P007",sex:"女",age:35,source:"小程序",stage:"第24周",followUp:"2026-11-21",goal:"维持",status:"绿",diseaseCount:null,checkinDays:7,measures:mk({bodyFatPct:29.6,visceralFat:6,skeletalMuscleKg:22.4,waistCm:78,bmrKcal:1290,overallScore:78,autonomicBalance:74,fastingGlucose:5.5,ldl:3.1,triglycerides:1.6,gripKg:27,walk6m:575,fmsTotal:17,phq9:4,gad7:3,psqi:5},63.8,5.4,128,78)},
  {id:"P008",sex:"男",age:58,source:"社区筛查",stage:"第24周",followUp:"2026-11-20",goal:"维持",status:"绿",diseaseCount:null,checkinDays:6,measures:mk({bodyFatPct:28.9,visceralFat:12,skeletalMuscleKg:29.8,waistCm:97,bmrKcal:1620,overallScore:68,autonomicBalance:64,fastingGlucose:6.0,ldl:3.9,triglycerides:2.6,gripKg:32,walk6m:512,fmsTotal:14,phq9:6,gad7:4,psqi:7},85.6,5.8,139,84)},
- {id:"P009",sex:"女",age:44,source:"医生转诊",stage:"第12周",followUp:"2026-11-18",goal:"减重",status:"黄",diseaseCount:null,checkinDays:5,measures:mk({bodyFatPct:35.8,visceralFat:10,skeletalMuscleKg:24.8,waistCm:90,bmrKcal:1395,overallScore:66,autonomicBalance:63,fastingGlucose:6.2,ldl:3.9,triglycerides:2.7,gripKg:25,walk6m:505,fmsTotal:13,phq9:7,gad7:5,psqi:7},76.9,6.0,142,86)},
+ {id:"P009",sex:"女",age:44,source:"医生建议就诊",stage:"第12周",followUp:"2026-11-18",goal:"减重",status:"黄",diseaseCount:null,checkinDays:5,measures:mk({bodyFatPct:35.8,visceralFat:10,skeletalMuscleKg:24.8,waistCm:90,bmrKcal:1395,overallScore:66,autonomicBalance:63,fastingGlucose:6.2,ldl:3.9,triglycerides:2.7,gripKg:25,walk6m:505,fmsTotal:13,phq9:7,gad7:5,psqi:7},76.9,6.0,142,86)},
  {id:"P010",sex:"男",age:49,source:"小程序",stage:"第24周",followUp:"2026-11-19",goal:"维持",status:"黄",diseaseCount:null,checkinDays:4,measures:mk({bodyFatPct:29.7,visceralFat:13,skeletalMuscleKg:31.0,waistCm:100,bmrKcal:1705,overallScore:63,autonomicBalance:59,fastingGlucose:6.7,ldl:4.4,triglycerides:3.3,gripKg:35,walk6m:490,fmsTotal:13,phq9:9,gad7:6,psqi:8},88.2,6.3,150,91)},
  {id:"P011",sex:"女",age:40,source:"小程序",stage:"第24周",followUp:"2026-11-21",goal:"维持",status:"绿",diseaseCount:null,checkinDays:6,measures:mk({bodyFatPct:31.2,visceralFat:7,skeletalMuscleKg:23.6,waistCm:81,bmrKcal:1335,overallScore:73,autonomicBalance:69,fastingGlucose:5.7,ldl:3.4,triglycerides:1.9,gripKg:27,walk6m:548,fmsTotal:16,phq9:5,gad7:4,psqi:9},66.5,5.6,131,79)},
- {id:"P012",sex:"男",age:55,source:"医生转诊",stage:"第12周",followUp:"2026-11-14",goal:"减重",status:"红",diseaseCount:null,checkinDays:1,measures:mk({bodyFatPct:32.6,visceralFat:15,skeletalMuscleKg:32.4,waistCm:107,bmrKcal:1760,overallScore:58,autonomicBalance:55,fastingGlucose:7.4,ldl:4.6,triglycerides:3.8,gripKg:31,walk6m:462,fmsTotal:11,phq9:9,gad7:8,psqi:9},94.8,6.8,158,96)},
+ {id:"P012",sex:"男",age:55,source:"医生建议就诊",stage:"第12周",followUp:"2026-11-14",goal:"减重",status:"红",diseaseCount:null,checkinDays:1,measures:mk({bodyFatPct:32.6,visceralFat:15,skeletalMuscleKg:32.4,waistCm:107,bmrKcal:1760,overallScore:58,autonomicBalance:55,fastingGlucose:7.4,ldl:4.6,triglycerides:3.8,gripKg:31,walk6m:462,fmsTotal:11,phq9:9,gad7:8,psqi:9},94.8,6.8,158,96)},
  {id:"P013",sex:"女",age:37,source:"小程序",stage:"第24周",followUp:"2026-11-20",goal:"维持",status:"绿",diseaseCount:null,checkinDays:7,measures:mk({bodyFatPct:30.1,visceralFat:6,skeletalMuscleKg:22.9,waistCm:79,bmrKcal:1305,overallScore:76,autonomicBalance:72,fastingGlucose:5.6,ldl:3.2,triglycerides:1.7,gripKg:26,walk6m:566,fmsTotal:17,phq9:4,gad7:3,psqi:5},64.2,5.5,129,77)},
  {id:"P014",sex:"男",age:61,source:"社区筛查",stage:"第12周",followUp:"2026-11-17",goal:"减重",status:"橙",diseaseCount:null,checkinDays:3,measures:mk({bodyFatPct:30.2,visceralFat:14,skeletalMuscleKg:30.6,waistCm:102,bmrKcal:1680,overallScore:60,autonomicBalance:57,fastingGlucose:7.0,ldl:4.5,triglycerides:3.5,gripKg:30,walk6m:455,fmsTotal:11,phq9:10,gad7:7,psqi:8},90.4,6.5,151,93)}
 ];
@@ -653,9 +653,10 @@ var MEASURE_ROWS=[
  ["systolic","收缩压","Systolic BP","mmHg"],["diastolic","舒张压","Diastolic BP","mmHg"],["gripKg","握力","Grip strength","kg"],
  ["walk6m","6分钟步行","6-min walk","m"],["fmsTotal","FMS总分","FMS total","/21"],["psqi","PSQI","Sleep quality PSQI","分"]
 ];
+var PSQI_CITE="Buysse DJ, Reynolds CF, Monk TH, Berman SR, Kupfer DJ. The Pittsburgh Sleep Quality Index. Psychiatry Research, 1989";
 var STATUS_EN={"绿":"Green","黄":"Amber","橙":"Orange","红":"Red"};
 var SEX_EN={"女":"Female","男":"Male"};
-var SOURCE_EN={"医生转诊":"Physician referral","小程序":"Mini program","社区筛查":"Community screening"};
+var SOURCE_EN={"医生建议就诊":"Physician advised a visit","小程序":"Mini program","社区筛查":"Community screening"};
 var GOAL_EN={"维持":"Maintain","减重":"Lose weight","增肌":"Gain muscle"};
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function pill(st){var c=st==="绿"?"g":st==="黄"?"a":st==="橙"?"o":"r";return '<span class="pill '+c+'">'+T(st,STATUS_EN[st])+"</span>";}
@@ -823,7 +824,7 @@ function whyPanel(p){
  var rs=statusReasons(p),hide=!canClinical();
  var vis=hide?rs.filter(function(r,i){return i===3}):rs;
  var sorted=vis.slice().sort(function(a,b){return(a[0]==="bad"?0:a[0]==="warn"?1:2)-(b[0]==="bad"?0:b[0]==="warn"?1:2)});
- var lvl=patientLevel(p);var advice=lvl==="红"?T("建议下一步：优先联系这位患者，请医生复核血压和血糖，必要时转诊；先处理风险，不要只催打卡。","Next step: contact this patient first and get a physician review."):lvl==="橙"?T("建议下一步：健康管理师本周内联系这位患者，复查越线的那一项，请医生看一眼是否需要调整方案。","Next step: the health manager contacts this patient this week, re-checks the measure that crossed the line, and asks a physician to take a look."):lvl==="黄"?T("建议下一步：由教练提醒一次，复查偏高的那一项，看看打卡或目标哪里卡住了。","Next step: a coach reminder and a re-check of the high measure."):T("建议下一步：继续当前计划，保持打卡，下次随访时复查。","Next step: keep the current plan and re-check at the next follow-up.");
+ var lvl=patientLevel(p);var advice=lvl==="红"?T("建议下一步：优先联系这位患者，请医生复核血压和血糖，必要时请医生建议就诊；先处理风险，不要只催打卡。","Next step: contact this patient first and get a physician review."):lvl==="橙"?T("建议下一步：健康管理师本周内联系这位患者，复查越线的那一项，请医生看一眼是否需要调整方案。","Next step: the health manager contacts this patient this week, re-checks the measure that crossed the line, and asks a physician to take a look."):lvl==="黄"?T("建议下一步：由教练提醒一次，复查偏高的那一项，看看打卡或目标哪里卡住了。","Next step: a coach reminder and a re-check of the high measure."):T("建议下一步：继续当前计划，保持打卡，下次复诊时复查。","Next step: keep the current plan and re-check at the next return visit.");
  var body=(hide?'<p style="font-size:.92rem">'+T("这个身份不显示临床数值原因，下面只显示打卡情况。","For this role, clinical reasons are hidden on a need-to-know basis.")+"</p>":"")
   +'<ul style="list-style:none;margin:.4rem 0;padding:0">'+sorted.map(function(r){var c=r[0]==="bad"?"var(--red)":r[0]==="warn"?"#b8860b":"var(--green)";return '<li style="margin:.35rem 0;font-size:.92rem"><span class="dot" style="background:'+c+'"></span> '+(r[0]==="good"?"✓ ":r[0]==="bad"?T("需处理：","Act: "):T("需关注：","Watch: "))+esc(T(r[1],r[2]))+"</li>";}).join("")+"</ul>"
   +'<p style="background:var(--surface-alt);border-radius:8px;padding:.6rem .8rem;font-size:.9rem;margin:.5rem 0 0"><strong>'+advice+"</strong></p>";
@@ -858,7 +859,7 @@ function roleTasks(roleKey){
  if(roleKey==="patient")return PATIENT_TASKS;
  if(roleKey==="dietitian")return[[1,"P001","饮食点评 Food review","加餐照片待点评（主食 95%）Snack photo waiting for review","2026-11-23"],[2,"P009","饮食点评 Food review","一张饮食照片待点评 One food photo waiting for review","2026-11-23"],[2,"P003","营养复查 Nutrition check","复查饮食记录与主食量 Review food log and staple portions","2026-11-24"],[3,"P006","目标 Goals","减重目标：主食减量进度 Weight-loss goal: staple reduction","2026-11-25"]];
  if(roleKey==="exercise")return[[2,"P001","运动 Activity","快走 238 分钟/周，下周试 35 分钟 Brisk walking 238 min this week","2026-11-23"],[2,"P012","运动评估 Fitness","6分钟步行 462m，复测安排 6-min walk retest","2026-11-24"],[3,"P014","运动评估 Fitness","FMS 11/21，安排复测 FMS retest","2026-11-25"]];
- if(roleKey==="counselor")return[[2,"P011","睡眠 Sleep","PSQI 9 分，睡眠复评 Sleep re-assessment","2026-11-23"],[2,"P005","量表 Scales","心情事项不在这里显示计分 Mood item, score hidden","2026-11-24"],[3,"P014","量表 Scales","心情复评不显示计分 Mood re-assessment, score hidden","2026-11-25"]];
+ if(roleKey==="counselor")return[[2,"P011","睡眠 Sleep","PSQI 9 分，睡眠复评 Sleep re-assessment. "+PSQI_CITE,"2026-11-23"],[2,"P005","量表 Scales","心情事项不在这里显示计分 Mood item, score hidden","2026-11-24"],[3,"P014","量表 Scales","心情复评不显示计分 Mood re-assessment, score hidden","2026-11-25"]];
  return[];
 }
 /* Each MDT post's duties, from the org chart (YH-PLAT-ORG-001 §三) — shown
@@ -961,7 +962,7 @@ function renderDashboard(){
   h+=filterBar(f,"dash");
   h+='<p class="small">状态 = 最近一次评分综合状态。绿/黄/橙/红用于内部提醒。Status is the latest combined score, for internal alerts. 上面的数字会随筛选变化，并始终与患者行一致。Counts always come from the patient rows below.</p>';
   h+='<div class="grid2">'+card("状态分布 Status mix",donut(c.g,c.a,c.o,c.r))
-   +card("来源分布 Referral sources",[["医生转诊 Physician referral",5],["小程序 Mini program",6],["社区筛查 Community screening",3]].map(function(s){return progRow(s[0],s[1],14)}).join("")+'<p class="small">医生转诊 5 · 小程序 6 · 社区筛查 3，共 14 人。Referral sources add up to all 14 patients.</p>')+"</div>";
+   +card("来源分布 Referral sources",[["医生建议就诊 Physician referral",5],["小程序 Mini program",6],["社区筛查 Community screening",3]].map(function(s){return progRow(s[0],s[1],14)}).join("")+'<p class="small">医生建议就诊 5 · 小程序 6 · 社区筛查 3，共 14 人。Referral sources add up to all 14 patients.</p>')+"</div>";
   h+=card("居家监测预警 Home-monitoring alerts",'<div style="background:var(--red-bg);border:2px solid var(--red);border-radius:10px;padding:.7rem .9rem;margin-bottom:.7rem"><p style="margin:0;font-size:.92rem"><strong style="color:var(--red)">'+T("判红规则：","Red-status rule: ")+"</strong>"+T("患者状态判红后，平台总负责人当日通知健康管理师，健康管理师必须在 48 小时内完成初判并组织 MDT 复评（医学指标由合作会诊医师复核），72 小时内改案并由家属联络人向家属说明。","Once a patient turns red, the platform lead notifies the health manager the same day; the health manager must complete a first review and hold an MDT re-assessment within 48 hours (medical measures are rechecked by the consulting physician), the plan is revised within 72 hours, and the family contact explains the change to the family the same day.")+"</p></div>"
    +'<p class="small" style="margin:0 0 .5rem">'+T("阈值（由医生设定）：血糖 <3.9 或 ≥13.9 红色；血压 ≥180/110 红色，≥160/100 黄色，≥140/90 黄色。","Thresholds set by the clinic's physicians: glucose <3.9 or ≥13.9 red; BP ≥180/110 red, ≥160/100 amber, ≥140/90 amber.")+"</p>"
    +'<div class="tblwrap"><table><thead><tr><th>患者 Patient</th><th>级别 Level</th><th>内容 Alert</th></tr></thead><tbody>'
@@ -969,7 +970,7 @@ function renderDashboard(){
   var reds=filtered.filter(function(p){return patientLevel(p)==="红"}),oranges=filtered.filter(function(p){return patientLevel(p)==="橙"}),ambers=filtered.filter(function(p){return patientLevel(p)==="黄"});
   h+=card("需要关注 Needs attention",
    '<p style="font-size:.95rem">红灯 '+reds.length+" 人 ("+reds.map(function(p){return p.id}).join(", ")+") · 橙灯 "+oranges.length+" 人 ("+oranges.map(function(p){return p.id}).join(", ")+") · 黄灯 "+ambers.length+" 人 ("+ambers.map(function(p){return p.id}).join(", ")+")</p>"
-   +'<p style="font-size:.92rem"><strong>'+T("优先处理：P012 医生转诊（内科/心理），目标与打卡先停一停。判红后 48 小时内必须完成 MDT 复评。","Priority: P012 physician referral (internal medicine / mental health); pause goals and check-ins. A red status must get its MDT review within 48 hours.")+"</strong></p>"
+   +'<p style="font-size:.92rem"><strong>'+T("优先处理：P012 医生建议就诊（内科/心理），目标与打卡先停一停。判红后 48 小时内必须完成 MDT 复评。","Priority: P012 physician referral (internal medicine / mental health); pause goals and check-ins. A red status must get its MDT review within 48 hours.")+"</strong></p>"
    +'<p style="font-size:.92rem">最久未联系 Longest since follow-up：'+PATIENTS.slice().sort(function(a,b){return daysSince(b)-daysSince(a)}).slice(0,2).map(function(p){return p.id+"（"+followShort(p.followUp)+"，"+daysSince(p)+" 天前 "+daysSince(p)+" days ago）"}).join("、")+"。</p>"
    +'<p style="font-size:.92rem">打卡最少 Fewest check-ins：P012（1/7）、P005（2/7）。目标未完成 Goals missed：P005、P014。</p>'
    +'<p style="font-size:.92rem">近14天有联系 Contacted within 14 days：'+contacted+'% · 居家打卡率 Home check-in rate：'+homeRate+"%（"+checkSum+"/98）。</p>");
@@ -985,7 +986,7 @@ function renderDashboard(){
    +(canClinical()?filtered:PATIENTS).map(function(p){var m=p.measures;return "<tr><td data-l=\"患者\"><button type=\"button\" class=\"linkbtn\" data-gorecord=\""+p.id+'">'+p.id+"</button> "+T(p.sex+" "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</td><td data-l=\"状态\">"+pill(patientLevel(p))+"</td><td data-l=\"指标\">"+(canClinical()?T("体重 ","Weight ")+m.weightKg+"kg · HbA1c "+m.hba1cPct+"% · "+T("血压 ","BP ")+m.systolic+"/"+m.diastolic:T("—（这个身份不显示临床数值）","— (clinical values hidden for this role)"))+'</td><td data-l="为什么" style="font-size:.85rem">'+(canClinical()?esc(whyShort(p)):T("为什么：临床原因已隐藏","Why: clinical reasons hidden for this role"))+"</td></tr>";}).join("")+"</tbody></table></div>");
  }
  if(VIEW.dashSub==="trends"){
-  h+=card("指标变化：基线 → 最近一次 Change, baseline → latest",CHANGE_BARS.map(function(b){return barRow(T(b[0],b[1]),b[2],b[2]<0?"var(--green)":"var(--teal)")}).join(""));
+  h+=card("指标变化：基线 → 最近一次 Change, baseline → latest",CHANGE_BARS.map(function(b){return barRow(T(b[0],b[1]),b[2],b[2]<0?"var(--green)":"var(--teal)")}).join("")+'<p class="small">PSQI：'+PSQI_CITE+"</p>");
   h+='<div class="grid2">'
    +card("体重、血糖与血压：三个患者 · 最近14天 Weight, glucose and BP: 3 patients, last 14 days",lineChart([{label:"P001 体重 Weight",color:"#1d6762",points:[77,76.8,76.6,76.4,76.2,76,75.8,75.6,75.4,75.2,75,74.8,74.5,74.2]},{label:"P006 体重 Weight",color:"#b8860b",points:[95,94.8,94.7,94.5,94.4,94.2,94,93.9,93.7,93.5,93.3,93.1,92.9,92.7]},{label:"P012 体重 Weight",color:"#a63d32",points:[97,96.9,96.7,96.6,96.4,96.2,96,95.9,95.7,95.5,95.3,95.1,95,94.8]}],60,100,"14天前 14 days ago","今天 Today")+'<p class="small">示意线图：三位患者最近14天体重走势（由基线到最近一次的示例轨迹）。Illustrative lines from each patient\'s own baseline to latest weight.</p>')
    +card("趋势：过去12周的指标均值（14名患者） 12-week average trend (14 patients)",lineChart([{label:"体重 Weight (×10 kg)",color:"#1d6762",points:[8.1,8.05,8.0,7.98,7.95,7.93,7.91,7.9,7.89,7.88,7.87,7.86]},{label:"空腹血糖 Fasting glucose",color:"#2e7a4f",points:[6.6,6.5,6.45,6.4,6.35,6.3,6.28,6.25,6.22,6.2,6.18,6.15]},{label:"收缩压 Systolic BP (÷20)",color:"#a63d32",points:[7.4,7.35,7.3,7.28,7.25,7.22,7.2,7.18,7.15,7.12,7.1,7.08]}],5.5,8.5,"第1周 Week 1","第12周 Week 12"))+"</div>";
@@ -1016,7 +1017,7 @@ function renderPatients(){
  h+=statusLegend();
  h+=subtabs("Patient list sections",[["all","全部患者","All patients",filtered.length],["attention","需关注","Needs attention",filtered.filter(needsAtt).length],["ontrack","绿灯 · 基本达标","On track",c.g],["team","团队成员","Team members"]],VIEW.patSub,"patsub");
  if(VIEW.patSub==="team"){h+=teamMembersHTML();return h;}
- h+='<details class="regbox"'+(VIEW.regOpen?' open':'')+'><summary>＋ '+T("登记新患者","New patient")+'</summary>'+card("登记新患者 Register a new patient（销售顾问 Sales consultant）",'<p style="font-size:.92rem">'+T("链条第一步：前台登记 + 确认同意 → 建档 → 在「团队成员」分角色和人 → 「团队录入」做第一次评估。","Step 1 of the chain: front-desk registration + consent → patient file → roles &amp; people under Team members → first assessment in Staff entry.")+'</p><div class="fgrid"><label class="fl">性别 Sex<select class="inp" disabled><option>女 Female</option><option>男 Male</option></select></label><label class="fl">年龄 Age<input class="inp" type="number" disabled></label><label class="fl">来源 Referral source<select class="inp" disabled><option>医生转诊 Physician referral</option><option>小程序 Mini program</option><option>社区筛查 Community screening</option></select></label><label class="fl">目标 Goal<select class="inp" disabled><option>维持 Maintain</option><option>减重 Lose weight</option><option>增肌 Gain muscle</option></select></label><label class="fl">第一次随访日期 First follow-up date<input class="inp" type="date" disabled></label><label class="fl" style="align-self:end"><input type="checkbox" disabled> 已取得入组同意与敏感信息单独同意 Consent obtained (enrollment + sensitive info)</label></div><p style="margin:.7rem 0 0"><button type="button" class="btn" disabled>确认登记 Register — 测试版暂未开放</button></p><p class="small" style="margin:.4rem 0 0">没有同意不能登记。新患者登记后显示为黄灯「待评估」，在第一次评估录入真实测量之前，没有任何编造的数值。No registration without consent. A newly registered patient shows amber “Awaiting assessment” — no invented numbers until the first assessment enters real measurements.</p>')+'</details>';
+ h+='<details class="regbox"'+(VIEW.regOpen?' open':'')+'><summary>＋ '+T("登记新患者","New patient")+'</summary>'+card("登记新患者 Register a new patient（销售顾问 Sales consultant）",'<p style="font-size:.92rem">'+T("链条第一步：前台登记 + 确认同意 → 建档 → 在「团队成员」分角色和人 → 「团队录入」做第一次评估。","Step 1 of the chain: front-desk registration + consent → patient file → roles &amp; people under Team members → first assessment in Staff entry.")+'</p><div class="fgrid"><label class="fl">性别 Sex<select class="inp" disabled><option>女 Female</option><option>男 Male</option></select></label><label class="fl">年龄 Age<input class="inp" type="number" disabled></label><label class="fl">来源 Referral source<select class="inp" disabled><option>医生建议就诊 Physician referral</option><option>小程序 Mini program</option><option>社区筛查 Community screening</option></select></label><label class="fl">目标 Goal<select class="inp" disabled><option>维持 Maintain</option><option>减重 Lose weight</option><option>增肌 Gain muscle</option></select></label><label class="fl">第一次随访日期 First follow-up date<input class="inp" type="date" disabled></label><label class="fl" style="align-self:end"><input type="checkbox" disabled> 已取得入组同意与敏感信息单独同意 Consent obtained (enrollment + sensitive info)</label></div><p style="margin:.7rem 0 0"><button type="button" class="btn" disabled>确认登记 Register — 测试版暂未开放</button></p><p class="small" style="margin:.4rem 0 0">没有同意不能登记。新患者登记后显示为黄灯「待评估」，在第一次评估录入真实测量之前，没有任何编造的数值。No registration without consent. A newly registered patient shows amber “Awaiting assessment” — no invented numbers until the first assessment enters real measurements.</p>')+'</details>';
  h+='<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin-bottom:.6rem"><label style="font-size:.88rem">搜索患者ID Search patient ID<br><input class="inp" id="pat-search" type="search" placeholder="如 P005" value="'+esc(VIEW.patSearch)+'"></label>'
   +'<label style="font-size:.88rem">排序 Sort<br><select class="inp" id="pat-sort">'+["默认 Default","改善最大 Most improved","风险最高 Highest risk"].map(function(o){return '<option value="'+o+'"'+(VIEW.patSort===o?" selected":"")+">"+o+"</option>"}).join("")+"</select></label></div>";
  h+=filterBar(f,"pat");
@@ -1041,7 +1042,7 @@ function renderRecord(){
  var own=(typeof yhCareScope==="function")?yhCareScope():null;
  var picker=own?yhOwnLabel(own):( '<select class="inp" id="record-sel">'+PATIENTS.map(function(x){return '<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+">"+x.id+"</option>"}).join("")+"</select>");
  var h='<div style="display:flex;flex-wrap:wrap;gap:.8rem;align-items:center"><h2 class="page">患者档案 Patient record</h2><label style="font-size:.9rem">患者 Patient '+picker+"</label></div>";
- h+=card("",'<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;font-size:.95rem"><span style="font-size:1.15rem;font-weight:700;color:var(--teal)">'+p.id+"</span><span>"+T(p.sex+" · "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</span>"+pill(patientLevel(p))+"<span>"+T(p.goal,GOAL_EN[p.goal])+"</span><span>"+T(p.source,SOURCE_EN[p.source])+'</span><span class="tag">'+T("正常","OK")+'</span><span class="small">'+T("阶段 ","Stage ")+L(p.stage)+" · "+T("随访 ","Follow-up ")+p.followUp+" · "+T("打卡 ","Check-in ")+p.checkinDays+"/7</span></div>");
+ h+=card("",'<div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;font-size:.95rem"><span style="font-size:1.15rem;font-weight:700;color:var(--teal)">'+p.id+"</span><span>"+T(p.sex+" · "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</span>"+pill(patientLevel(p))+"<span>"+T(p.goal,GOAL_EN[p.goal])+"</span><span>"+T(p.source,SOURCE_EN[p.source])+'</span><span class="tag">'+T("正常","OK")+'</span><span class="small">'+T("阶段 ","Stage ")+L(p.stage)+" · "+T("复诊 ","Return visit ")+p.followUp+" · "+T("打卡 ","Check-in ")+p.checkinDays+"/7</span></div>");
  h+=subtabs("Patient record sections",[["overview","概览","Overview"],["measures","指标与趋势","Measures & trends"],["foodmsg","饮食与消息","Food & messages"],["visits","就诊报告","Visits"]],VIEW.recSub,"recsub");
  if(VIEW.recSub==="overview"){
   if(canClinical())h+=glanceCard(p,base,m);
@@ -1071,7 +1072,7 @@ function renderRecord(){
    h+=card("趋势 Trend — 体重 Weight",lineChart([{label:"体重 Weight (kg)",color:"#1d6762",points:[base.weightKg,Math.round((base.weightKg+m.weightKg)/2*10)/10,m.weightKg]}],Math.min(base.weightKg,m.weightKg)-2,Math.max(base.weightKg,m.weightKg)+2,"第0周 Week 0","第24周 Week 24")
     +'<p class="small">其他指标见下表（基线 → 最近一次）。See the table below for all measures.</p>');
    h+=card("基线与最近一次 Baseline vs latest",'<p class="small">红色数值超出参考范围 Red values are outside the reference range.</p><div class="tblwrap"><table class="stack"><thead><tr><th>指标 Measure</th><th>基线 Baseline</th><th>最近 Latest</th><th>变化 Change</th></tr></thead><tbody>'
-    +MEASURE_ROWS.map(function(r){var b=base[r[0]],l=m[r[0]],d=Math.round((l-b)*10)/10;return '<tr><td data-l="指标">'+T(r[1],r[2])+'</td><td data-l="基线">'+b+" "+r[3]+'</td><td data-l="最近">'+l+" "+r[3]+'</td><td data-l="变化">'+(d>0?"+":"")+d+"</td></tr>";}).join("")+"</tbody></table></div>");
+    +MEASURE_ROWS.map(function(r){var b=base[r[0]],l=m[r[0]],d=Math.round((l-b)*10)/10;var name=T(r[1],r[2]);if(r[0]==="psqi")name+='<div class="small">'+PSQI_CITE+"</div>";return '<tr><td data-l="指标">'+name+'</td><td data-l="基线">'+b+" "+r[3]+'</td><td data-l="最近">'+l+" "+r[3]+'</td><td data-l="变化">'+(d>0?"+":"")+d+"</td></tr>";}).join("")+"</tbody></table></div>");
   }
  }
  if(VIEW.recSub==="foodmsg"){
@@ -1098,7 +1099,7 @@ function renderRecord(){
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>化验 Laboratory</strong><p style="font-size:.9rem;margin:.3rem 0">HbA1c '+m.hba1cPct+"%；空腹血糖 "+m.fastingGlucose+"mmol/L；LDL "+m.ldl+"mmol/L；甘油三酯 "+m.triglycerides+"mmol/L<br><span class=\"small\">摘要：糖化血红蛋白"+m.hba1cPct+"%。</span></p></div>"
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>体征 Vital signs</strong><p style="font-size:.9rem;margin:.3rem 0">收缩压 '+m.systolic+"mmHg；舒张压 "+m.diastolic+"mmHg<br><span class=\"small\">摘要：血压"+m.systolic+"/"+m.diastolic+" mmHg。</span></p></div>"
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>运动功能评估 Fitness assessment</strong><p style="font-size:.9rem;margin:.3rem 0">握力 '+m.gripKg+"kg；6分钟步行 "+m.walk6m+"m；FMS总分 "+m.fmsTotal+'/21<br><span class="small">摘要：握力'+m.gripKg+"kg，6分钟步行"+m.walk6m+"米。</span></p></div>"
-    +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>心理与睡眠 Mood and sleep</strong><p style="font-size:.9rem;margin:.3rem 0">'+T("心情计分在取得许可前不显示。","Mood scores stay hidden until use is permitted.")+' PSQI '+m.psqi+'分</p></div></div>'
+    +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>心理与睡眠 Mood and sleep</strong><p style="font-size:.9rem;margin:.3rem 0">'+T("心情计分在取得许可前不显示。","Mood scores stay hidden until use is permitted.")+' PSQI '+m.psqi+'分</p><p class="small">'+PSQI_CITE+"</p></div></div>"
     +'<p style="font-size:.92rem"><strong>医生评估 Physician assessment</strong> — 复评：较基线有改善，继续当前方案，下一阶段增加力量训练。</p>'
     +'<p style="font-size:.92rem"><strong>营养方案 Nutrition plan</strong> — 保持主食减量；增加早餐蛋白质；外出就餐选择清蒸、少油。</p></details>');
   }
@@ -1108,11 +1109,11 @@ function renderRecord(){
 /* ================= Staff entry (view-only) ================= */
 var ENTRY_ROLES=["健康教练 Health coach","营养师 Dietitian","医生 Physician","运动/康复师 Exercise specialist","心理/睡眠咨询师 Counselor","护士/技师 Nurse or technician"];
 var ENTRY_TASKS={
- "医生 Physician":[[0,"P004","居家预警 Home alert","餐后2小时血糖 15.2，今天联系 Call today","2026-11-23"],[0,"P002","居家预警 Home alert","空腹血糖 3.6，今天联系 Call today","2026-11-23"],[1,"P012","转诊 Referral","医生转诊（内科/心理）Physician referral","2026-11-23"],[2,"P007","复核 Review","两次血压偏高复核 Review high BP readings","2026-11-24"]],
+ "医生 Physician":[[0,"P004","居家预警 Home alert","餐后2小时血糖 15.2，今天联系 Call today","2026-11-23"],[0,"P002","居家预警 Home alert","空腹血糖 3.6，今天联系 Call today","2026-11-23"],[1,"P012","建议就诊 Advised visit","医生建议就诊（内科/心理）Physician advised a visit","2026-11-23"],[2,"P007","复核 Review","两次血压偏高复核 Review high BP readings","2026-11-24"]],
  "营养师 Dietitian":[[1,"P001","饮食点评 Food review","加餐照片待点评 Snack photo pending","2026-11-23"],[2,"P009","饮食点评 Food review","一张饮食照片待点评 One photo pending","2026-11-23"],[2,"P003","营养复查 Nutrition check","复查饮食记录 Review food log","2026-11-24"]],
  "健康教练 Health coach":[[1,"P012","联系 Contact","近7天只打卡 1 天，优先联系 Reach out first","2026-11-23"],[1,"P005","联系 Contact","近7天只打卡 2 天 Only 2/7 check-ins","2026-11-23"],[2,"P003","联系 Contact","近5天没有居家记录 No home log in 5 days","2026-11-23"],[2,"P006","联系 Contact","近5天没有居家记录 No home log in 5 days","2026-11-23"]],
  "运动/康复师 Exercise specialist":[[2,"P001","运动 Activity","快走进度跟进 Walking progress","2026-11-23"],[2,"P012","运动评估 Fitness","6分钟步行复测 6-min walk retest","2026-11-24"]],
- "心理/睡眠咨询师 Counselor":[[2,"P011","睡眠 Sleep","PSQI 9 分复评 Sleep re-assessment","2026-11-23"],[2,"P005","量表 Scales","心情沟通，不显示计分 Mood conversation, score hidden","2026-11-24"]],
+ "心理/睡眠咨询师 Counselor":[[2,"P011","睡眠 Sleep","PSQI 9 分复评 Sleep re-assessment. "+PSQI_CITE,"2026-11-23"],[2,"P005","量表 Scales","心情沟通，不显示计分 Mood conversation, score hidden","2026-11-24"]],
  "护士/技师 Nurse or technician":[[2,"P005","化验 Labs","复查血压与空腹血糖 Re-check BP and glucose","2026-11-23"],[2,"P012","化验 Labs","两周内复查 Re-check within two weeks","2026-11-24"],[3,"P003","体测 Body comp","第12周复测核对 Week-12 data check","2026-11-25"]]
 };
 var WEEKS=[["第1周 Week 1","2026-02-02–02-08"],["第2周 Week 2","2026-02-09–02-15"],["第3周 Week 3","2026-02-16–02-22"],["第4周 Week 4","2026-02-23–03-01"],["第5周 Week 5","2026-03-02–03-08"],["第6周 Week 6","2026-03-09–03-15"],["第7周 Week 7","2026-03-16–03-22"],["第8周 Week 8","2026-03-23–03-29"],["第9周 Week 9","2026-03-30–04-05"],["第10周 Week 10","2026-04-06–04-12"],["第11周 Week 11","2026-04-13–04-19"],["第12周 Week 12","2026-04-20–04-26"]];
@@ -1151,9 +1152,9 @@ function renderEntry(){
    +'<fieldset><legend>体征 Vital signs</legend><div class="fgrid">'+numField("收缩压 Systolic BP (mmHg)",m.systolic)+numField("舒张压 Diastolic BP (mmHg)",m.diastolic)+numField("身高 Height (cm)",p.id==="P001"?160:"—")+"</div></fieldset>"
    +'<fieldset><legend>运动功能 Fitness</legend><div class="fgrid">'+numField("握力 Grip strength (kg)",m.gripKg)+numField("6分钟步行 6-min walk (m)",m.walk6m)+numField("FMS总分 FMS total (/21)",m.fmsTotal)+"</div></fieldset>"
    +'<fieldset><legend>LIFE检测（字段待确认）LIFE (fields to confirm)</legend><div class="fgrid">'+numField("综合评分 Overall score",m.overallScore)+numField("自主神经平衡 Autonomic balance",m.autonomicBalance)+"</div></fieldset>"
-   +'<fieldset><legend>心理与睡眠 Mood and sleep</legend><p class="note">'+T("抑郁和焦虑计分在取得使用许可前不显示，也不能在这里填写。","Depression and anxiety scores stay hidden until use is permitted, and cannot be entered here.")+'</p><div class="fgrid">'+numField("PSQI",m.psqi)+"</div></fieldset>"
+   +'<fieldset><legend>心理与睡眠 Mood and sleep</legend><p class="note">'+T("抑郁和焦虑计分在取得使用许可前不显示，也不能在这里填写。","Depression and anxiety scores stay hidden until use is permitted, and cannot be entered here.")+'</p><div class="fgrid">'+numField("PSQI",m.psqi)+'</div><p class="small">'+PSQI_CITE+"</p></fieldset>"
    +'<fieldset><legend>评估与计划 Assessment and plan</legend><div class="fgrid">'
-   +'<label class="fl">评估状态 Assessment<select class="inp" disabled><option>'+(p.status==="绿"?"达标 On track":p.status==="黄"?"部分达标 Partly":p.status==="橙"?"重点关注 / 复查越线指标 Close watch — re-check the over-line measure":"未达标 / 需要医生转诊 Refer to physician")+'</select></label>'
+   +'<label class="fl">评估状态 Assessment<select class="inp" disabled><option>'+(p.status==="绿"?"达标 On track":p.status==="黄"?"部分达标 Partly":p.status==="橙"?"重点关注 / 复查越线指标 Close watch — re-check the over-line measure":"未达标 / 需要医生建议就诊 Physician advised a visit")+'</select></label>'
    +'<label class="fl">目标 Goal<select class="inp" disabled><option>'+p.goal+" "+GOAL_EN[p.goal]+"</option></select></label>"
    +'<label class="fl">本周目标 This week\'s goal<input class="inp" type="text" disabled placeholder=""></label></div>'
    +'<label class="fl" style="margin-top:.6rem">团队备注 Team note<textarea class="inp" rows="2" disabled placeholder=""></textarea></label>'
@@ -1539,7 +1540,7 @@ function renderData(){
   h+='<div class="grid2">'
    +[["patients","14条 records","id, sex, age, source, stage, followUp, goal, status, checkinDays, measures"],["measures","42条 records","patientId, week, weightKg, bodyFatPct, visceralFat, skeletalMuscleKg, waistCm, bmrKcal, overallScore, autonomicBalance, hba1cPct, fastingGlucose, ldl, triglycerides, systolic, diastolic, gripKg, walk6m, fmsTotal, phq9, gad7, psqi, labDate"],["checkins","98条 records","patientId, date, weightKg, glucose, systolic, diastolic, minutes, sleepHours, stress, cigarettes, drinks, socialDays"],["foodLogs","3条 records","patientId, date, meal, kcal, vegPct, proteinPct, staplePct, status"],["messages","2条 records","patientId, from, to, topic, text, date"]].map(function(e){return card(e[0]+" · "+e[1],'<p class="small" style="font-family:monospace">'+e[2]+"</p>");}).join("")+"</div>";
   h+=card("字段说明 Field reference",'<div class="tblwrap"><table class="stack"><thead><tr><th>字段 Field</th><th>类型 Type</th><th>说明 Description</th><th>示例 Example</th></tr></thead><tbody>'
-   +[["id","string","患者编号 Patient ID","P001"],["sex","string","性别 Sex","女"],["age","number","年龄 Age","42"],["source","string","来源 Source","医生转诊"],["stage","string","阶段 Stage","第24周"],["followUp","string","最近随访 Latest follow-up","2026-11-20"],["goal","string","目标 Goal","维持"],["status","string","状态灯 Status light","绿"],["diseaseCount","number","已记录慢病个数（未记录为空）Chronic-disease count recorded (empty = not recorded)","未记录"],["checkinDays","number","本周打卡天数 Check-ins this week","6"],["measures","object","最近一次指标 Latest measures","{weightKg: 74.2, hba1cPct: 5.5, systolic: 140, diastolic: 79}"]].map(function(r){return '<tr><td data-l="字段"><strong>'+r[0]+'</strong></td><td data-l="类型">'+r[1]+'</td><td data-l="说明">'+r[2]+'</td><td data-l="示例">'+esc(r[3])+"</td></tr>";}).join("")+"</tbody></table></div>");
+   +[["id","string","患者编号 Patient ID","P001"],["sex","string","性别 Sex","女"],["age","number","年龄 Age","42"],["source","string","来源 Source","医生建议就诊"],["stage","string","阶段 Stage","第24周"],["followUp","string","最近复诊 Latest return visit","2026-11-20"],["goal","string","目标 Goal","维持"],["status","string","状态灯 Status light","绿"],["diseaseCount","number","已记录慢病个数（未记录为空）Chronic-disease count recorded (empty = not recorded)","未记录"],["checkinDays","number","本周打卡天数 Check-ins this week","6"],["measures","object","最近一次指标 Latest measures","{weightKg: 74.2, hba1cPct: 5.5, systolic: 140, diastolic: 79}"]].map(function(r){return '<tr><td data-l="字段"><strong>'+r[0]+'</strong></td><td data-l="类型">'+r[1]+'</td><td data-l="说明">'+r[2]+'</td><td data-l="示例">'+esc(r[3])+"</td></tr>";}).join("")+"</tbody></table></div>");
   h+='<details><summary>查看 JSON 数据 View JSON data</summary><pre class="json">'+esc(JSON.stringify(datasetJSON(),null,1)).slice(0,6000)+"\n…（完整数据可用下方「导出全部数据」下载 Full data via Export below）</pre></details>";
  }
  if(VIEW.dataSub==="sources"){
@@ -1582,9 +1583,9 @@ function renderSafety(){
    +'<p class="small">日志：谁在何时查看或编辑了哪位患者的数据，全程留痕。Every view and edit is recorded.</p>');
  }
  if(VIEW.safeSub==="privacy"){
-  h+=card("隐私与安全 Privacy & security",'<ul class="tight" style="font-size:.92rem"><li><strong>传输与存储加密</strong>：全程 HTTPS/TLS 传输加密，数据库与备份静态加密（上线必需）。Encryption in transit and at rest.</li><li><strong>数据存放在中国境内</strong>：服务器与备份均在境内。Data residency: data stored in China.</li><li><strong>不出境</strong>：未经数据出境安全评估，不向境外传输。No cross-border transfer without a security assessment.</li><li><strong>保存与删除</strong>：按医疗与项目要求设定保存期限；患者可申请删除（删除权）。Retention limits, with a right-to-erasure process.</li><li><strong>去标识化</strong>：分析与公示只用诊所编号，不含姓名；成果公示执行 MIN_N=5 抑制。De-identification: clinic IDs only; MIN_N=5 suppression on the public page.</li></ul>'
+  h+=card("隐私与安全 Privacy & security",'<ul class="tight" style="font-size:.92rem"><li><strong>传输与存储加密</strong>：全程 HTTPS/TLS 传输加密，数据库与备份静态加密（上线必需）。Encryption in transit and at rest.</li><li><strong>数据存放在中国境内</strong>：服务器与备份均在境内。Data residency: data stored in China.</li><li><strong>不出境</strong>：未经数据出境安全评估，不向境外传输。No cross-border transfer without a security assessment.</li><li><strong>保存与删除</strong>：按医疗与项目要求设定保存期限；患者可申请删除（删除权）。Retention limits, with a right-to-erasure process.</li><li><strong>去标识化</strong>：分析与公示只用机构编号，不含姓名；成果公示执行 MIN_N=5 抑制。De-identification: clinic IDs only; MIN_N=5 suppression on the public page.</li></ul>'
    +'<div style="border:1px solid var(--border);border-radius:10px;padding:.8rem;margin-top:.7rem"><p style="margin:0;font-weight:600;font-size:.92rem">删除权 Right to erasure</p><p class="small">正式版中可模拟患者删除申请：临床记录按法规保存，账号与联系方式删除并记录审计。测试版中按钮已停用。The simulate button is disabled in the test version.</p><button type="button" class="btn-ghost" disabled>模拟删除请求 Simulate erasure request — 测试版暂未开放</button></div>');
-  h+=card("临床安全 Clinical safety",'<ul class="tight" style="font-size:.92rem"><li><strong>预警阈值公开可见</strong>：血糖 &lt;3.9 或 ≥13.9 mmol/L 红色；血压 ≥180/110 红色、≥160/100 黄色、≥140/90 黄色 — 阈值由诊所医生设定。Alert thresholds are visible and set by the clinic\'s physicians.</li><li><strong>120 紧急提示</strong>：患者端联系团队页与异常读数提示中均有。120 emergency notice in the patient app and in out-of-range messages.</li><li><strong>AI 饮食分析须营养师确认</strong>后才发回患者。Dietitian confirmation of AI food analysis before it reaches the patient.</li><li><strong>医生复核队列</strong>：红色预警与“身体不适”消息直达医生今日工作。Doctor review queue for red alerts.</li><li><strong>医疗免责声明</strong>：本平台支持健康管理，不替代医疗建议；不适请及时就医。The platform supports care and does not replace medical advice.</li></ul>');
+  h+=card("临床安全 Clinical safety",'<ul class="tight" style="font-size:.92rem"><li><strong>预警阈值公开可见</strong>：血糖 &lt;3.9 或 ≥13.9 mmol/L 红色；血压 ≥180/110 红色、≥160/100 黄色、≥140/90 黄色 — 阈值由医院医生设定。Alert thresholds are visible and set by the hospital\'s physicians.</li><li><strong>120 紧急提示</strong>：患者端联系团队页与异常读数提示中均有。120 emergency notice in the patient app and in out-of-range messages.</li><li><strong>AI 饮食分析须营养师确认</strong>后才发回患者。Dietitian confirmation of AI food analysis before it reaches the patient.</li><li><strong>医生复核队列</strong>：红色预警与“身体不适”消息直达医生今日工作。Doctor review queue for red alerts.</li><li><strong>医疗免责声明</strong>：本平台支持健康管理，不替代医疗建议；不适请及时就医。The platform supports care and does not replace medical advice.</li></ul>');
  }
  if(VIEW.safeSub==="checklist"){
   h+=card("中国上线合规清单 China launch checklist",'<p class="note">原型概要，上线前须经法律顾问核实。Prototype summary — to be verified by counsel before launch.</p>'
@@ -5292,6 +5293,54 @@ setTimeout(p2Run, 0);
 </script>
 <!-- ===== end LaoRenYuan entry ===== -->
 <script>
+/* 健康驿站 house tile. Shown on the welcome card after login; grey when this role has no seat in that house. */
+(function(){
+  "use strict";
+  var HREF = "yizhan/index.html";
+  var NO = { director:1, supervisor:1, auditor:1, clerk:1, sales:1, lifestyle_navigator:1, physician:1 };
+  var HINT = { manager:"站长", care_aide:"护工", family:"家人", patient:"本人", lead:"四列对照", nurse:"护士待定", dietitian:"营养师", exercise:"康复", counselor:"心理" };
+  function roleKey(){
+    try { var s = JSON.parse(localStorage.getItem("yuanhou-session-v1") || "null"); if (s && s.role_key) return s.role_key; } catch (e) {}
+    return "";
+  }
+  function addTile(){
+    var wt = document.getElementById("welcome-tiles");
+    if (!wt) return;
+    var key = roleKey();
+    var no = !!(key && NO[key]);
+    var hint = key ? (HINT[key] || (no ? "没有岗位" : "")) : "说明";
+    var a = wt.querySelector("[data-yz-entry]");
+    if (!a) {
+      a = document.createElement("a");
+      a.setAttribute("data-yz-entry", "1");
+      wt.insertBefore(a, wt.firstChild);
+    }
+    var html = "🚩 健康驿站" + (hint ? " · " + hint : "") + "<span>" + (no ? "这座房子没有您的岗位，可切换身份" : "居家上门 · 每个岗位自己的首页") + "</span>";
+    var opacity = no ? "0.55" : "";
+    if (a.className !== "starttile") a.className = "starttile";
+    if (a.getAttribute("href") !== HREF) a.href = HREF;
+    a.style.textDecoration = "none";
+    a.style.color = "inherit";
+    if (a.style.opacity !== opacity) a.style.opacity = opacity;
+    a.style.filter = no ? "grayscale(0.75)" : "";
+    if (a.innerHTML !== html) a.innerHTML = html;
+  }
+  function addNav(){
+    var nav = document.getElementById("mainnav");
+    if (!nav || nav.querySelector("[data-yz-entry]")) return;
+    var g = document.createElement("div");
+    g.className = "navgrp";
+    g.setAttribute("data-yz-entry", "1");
+    g.innerHTML = '<h4>健康驿站</h4><a class="navbtn" data-yz-entry="1" href="' + HREF + '" style="text-decoration:none"><span>🚩 健康驿站</span></a>';
+    nav.appendChild(g);
+  }
+  function run(){ addTile(); addNav(); }
+  var pending = false;
+  new MutationObserver(function(){ if (pending) return; pending = true; setTimeout(function(){ pending = false; run(); }, 30); }).observe(document.body, { childList: true, subtree: true });
+  run(); setTimeout(run, 300);
+})();
+</script>
+<script>
 /* ============================================================
    Login-first front door + Administrator personnel portal
    (Helen's decisions, 2026-12-12)
@@ -5568,18 +5617,30 @@ setTimeout(p2Run, 0);
   }
 
   /* ---------- sign-in ---------- */
+  function yhGoNextModule() {
+    var search = location.search || "";
+    if (/(?:^|[?&])next=yizhan(?:&|$)/.test(search)) { location.replace("yizhan/index.html"); return true; }
+    if (/(?:^|[?&])next=laorenyuan(?:&|$)/.test(search)) { location.replace("laorenyuan/index.html"); return true; }
+    return false;
+  }
   function yhStartSession(rec, kind) {
-    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", profile_id: rec.profile_id || null };
-    yhSaveSes(); location.hash = "home"; yhApplySession();
-    /* 第1步 底座：测试账号也登录数据库（账号 = <登录名>@test.yuanhou.local），权限由后台检查 */
+    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", login: rec.login || "", profile_id: rec.profile_id || null };
+    yhSaveSes();
+    function goNext() {
+      if (yhGoNextModule()) return;
+      location.hash = "home"; yhApplySession();
+    }
     if ((kind || "test") === "test" && rec.login && typeof sb !== "undefined" && sb && sb.auth) {
       try {
         sb.auth.signInWithPassword({ email: rec.login + "@test.yuanhou.local", password: YH_TEST_PASSWORD }).then(function (res) {
           if (res && res.data && res.data.session && typeof sbApplySession === "function") sbApplySession(res.data.session);
-          yhLoadMyPeople();
-        }).catch(function () { /* page still works with sample data */ });
-      } catch (e) { /* ignore */ }
+          if (typeof yhLoadMyPeople === "function") yhLoadMyPeople();
+          goNext();
+        }).catch(function () { goNext(); });
+      } catch (e) { goNext(); }
+      return;
     }
+    goNext();
   }
   /* 家属关联的人：从共享数据库读（人编号），主站和养老院页面用同一个人 */
   var YH_MY_PEOPLE_KEY = "yuanhou-my-people-v1";
@@ -5723,10 +5784,7 @@ setTimeout(p2Run, 0);
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
     }
     var gate = document.getElementById("yh-gate");
-    if (yhSes && /(?:\?|&)next=laorenyuan(?:&|$)/.test(location.search || "")) {
-      location.href = "laorenyuan/index.html";
-      return;
-    }
+    if (yhSes && yhGoNextModule()) return;
     if (!yhSes) {
       document.body.classList.add("yh-locked"); document.body.classList.remove("yh-admin");
       yhRenderGate(); yhRenderSessionCard(); yhRenderPreviewBar();

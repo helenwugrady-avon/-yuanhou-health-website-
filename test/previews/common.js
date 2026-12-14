@@ -8,12 +8,12 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   var D = {
     orgs: [
-      { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查。出院后的事可以带回社区。诊所和医院都保留。", href: soon("hospital") },
-      { k: "clinic", ic: "🩺", t: "诊所", s: "家门口的医生：复诊、就医协助，并做风险研判。", href: soon("clinic") },
+      { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查。出院后的事可以带回社区。", href: soon("hospital") },
+      { k: "clinic", ic: "🚩", t: "健康驿站", homeLine: true, s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务，不做诊疗。", href: T + "yizhan/index.html" },
       { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", href: T + "laorenyuan/index.html" },
-      { k: "xiaoyuan", ic: "🌿", t: "社区养老小院", map: "小院", s: "服务可以在小院做，也可以在本人家里做，不必搬进来。", href: T + "index.html#today" }
+      { k: "xiaoyuan", ic: "🌿", t: "社区养老小院", map: "社区养老小院", s: "服务可以在社区养老小院做，也可以在本人家里做，不必搬进来。", href: soon("xiaoyuan") }
     ],
-    center: { k: "center", ic: "🌼", t: "生活方式中心", s: "这一扇门连到七根支柱：六根标准支柱，加上认知·脑健康。", href: T + "index.html#resources" },
+    center: { k: "center", ic: "🌼", t: "生活方式中心", s: "这一扇门连到七根支柱：六根标准支柱，加上认知·脑健康。", href: soon("center") },
     pil: [
       { k: "sleep", ic: "🌙", t: "睡眠", full: "规律作息", c: "#8b8df0" },
       { k: "food", ic: "🥗", t: "营养", full: "多样均衡", c: "#e8b923" },
@@ -23,13 +23,13 @@
       { k: "avoid", ic: "🚭", t: "远离有害", full: "不吸烟、少喝酒、避开有害暴露", c: "#e2606b" }
     ],
     home: { k: "home", ic: "🏠", t: "我的家", s: "你是主人。家里的房间连在一起，叫家脉。登录后进入。", href: LOGIN },
-    station: { k: "station", ic: "🚩", t: "健康驿站", s: "社区健康教育、健康指导、居家养老协调、就医协助。不做诊疗。", href: soon("station") },
-    seventh: { k: "cognition", ic: "🧠", t: "认知·脑健康", full: "健脑活动。脑食物在营养里。", c: "#3d7a9a", href: T + "index.html#exercise" },
+    station: null,
+    seventh: { k: "cognition", ic: "🧠", t: "认知·脑健康", full: "健脑活动。脑食物在营养里。", c: "#3d7a9a", href: soon("pillar-cognition") },
     rooms: [["health", "❤️", "健康"], ["life", "🌱", "生活方式"], ["family", "👪", "家人"], ["ledger", "📒", "账本"], ["affairs", "🗂️", "事务"]],
     loop: ["评估", "和顾问一起定目标", "与团队制定行动计划", "记录与陪伴", "顾问反馈 / 医生与团队审阅", "再评估"],
     team: [
-      { k: "lifedoc", ic: "🩺", t: "生活方式医生", s: "已开通（示例）· 生活方式中心。职责是医学安全把关，不代替医院和诊所医生诊疗。联系或预约：规划中。", href: soon("role-lifedoc"), c: "#2f9e83" },
-      { k: "doctor", ic: "👩‍⚕️", t: "诊所和医院的医生", s: "已开通（示例）· 诊所 / 医院。职责是诊疗和风险研判，和生活方式医生的安全把关分开。联系或预约：规划中。", href: soon("role-doctor"), c: "#8a63d2" },
+      { k: "lifedoc", ic: "🩺", t: "生活方式医生", s: "已开通（示例）· 生活方式中心。职责是医学安全把关，不代替医院医生诊断。联系或预约：规划中。", href: soon("role-lifedoc"), c: "#2f9e83" },
+      { k: "doctor", ic: "👩‍⚕️", t: "医院医生（外部医疗协作）", s: "已开通（示例）· 医院。职责是诊疗和风险研判。健康驿站不做这些。联系或预约：规划中。", href: soon("role-doctor"), c: "#8a63d2" },
       { k: "coach", ic: "💬", t: "顾问 · 健康管理师", s: "已开通（示例）· 生活方式中心。陪你定目标，做记录和复评。联系或预约：规划中。", href: soon("role-coach"), c: "#e08a3c" },
       { k: "nurse", ic: "💊", t: "护士", s: "已开通（示例）· 养老院。核对体征、用药和记录。不和护工并成一个岗位。", href: soon("role-nurse"), c: "#4a90d9" },
       { k: "aide", ic: "👤", t: "护工", s: "已开通（示例）· 养老院。按照护计划做事，当场记下。不承担护士的核对工作。", href: soon("role-aide"), c: "#3d7a6a" },
@@ -45,7 +45,8 @@
     var href = dest.indexOf("soon:") === 0 ? soon(dest.slice(5)) : T + "index.html#" + dest;
     return { k: r[0], ic: r[1], t: r[2], href: href };
   });
-  D.pil.forEach(function (p) { p.href = T + "index.html#resources"; });
+  D.pil.forEach(function (p) { p.href = soon("pillar-" + p.k); });
+  D.orgs.forEach(function (o) { if (o.homeLine) D.station = o; });
   /* every destination, key -> href. The tests read this too. */
   var DEST = {};
   D.orgs.concat([D.center, D.home, D.station, D.seventh], D.pil, D.rooms, D.team).forEach(function (x) { if (x) DEST[x.k] = x.href; });
@@ -74,9 +75,10 @@
   function list() {
     function li(x) { return '<li><a data-list="' + x.k + '" href="' + x.href + '">' + x.ic + " " + x.t + "</a> <span>" + (x.s || "") + "</span></li>"; }
     var h = "<h3>陪着你的人</h3><ul>" + D.team.map(li).join("") + "</ul>";
-    h += "<h3>机构线</h3><ul>" + D.orgs.map(li).join("") + li(D.center) + "</ul>";
+    var inst = D.orgs.filter(function (o) { return !o.homeLine; });
+    h += "<h3>机构线（医院 · 养老院 · 社区养老小院）</h3><ul>" + inst.map(li).join("") + li(D.center) + "</ul>";
     h += "<h3>生活方式支柱（从生活方式中心这一扇门进去）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-list="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-list="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + " · " + D.seventh.full + "</a> <span>第七支柱，和六根支柱互链。</span></li>" : "") + "</ul>";
-    h += "<h3>居家线（我的家 · 家脉，和健康驿站）</h3><ul>" + li(D.home) + (D.station ? li(D.station) : "") + D.rooms.map(function (r) { return '<li><a data-list="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
+    h += "<h3>居家线（我的家 + 健康驿站）</h3><ul>" + li(D.home) + (D.station ? li(D.station) : "") + D.rooms.map(function (r) { return '<li><a data-list="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
     return h;
   }
 

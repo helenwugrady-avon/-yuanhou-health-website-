@@ -1,0 +1,1367 @@
+"use strict";
+/* 以人为中心的测试页。只使用页面上的公开 anon key。不改数据库。 */
+var SB_URL = "https://irnienajeojeuorimafh.supabase.co";
+var SB_KEY = "sb_publishable_0LNhU4J_kEWdpSyolmxVtQ_rHcRbu3f";
+var sb = null;
+var HOUSE = {
+  "INS-0005": { id: "INS-0005", type: "home", name: "我的家", short: "我的家", org: "", color: "#c47a3a", deep: "#8a4b16", bg: "#fff6ea" },
+  "INS-0004": { id: "INS-0004", type: "yizhan", name: "示例驿站（示例店）", short: "驿站", org: "ORG-0002", color: "#1f8a72", deep: "#0f5f50", bg: "#e7f6f1" },
+  "INS-0003": { id: "INS-0003", type: "xiaoyuan", name: "示例小院", short: "小院", org: "ORG-0003", color: "#3d7a3a", deep: "#245024", bg: "#eef6ea" },
+  "INS-0002": { id: "INS-0002", type: "yanglaoyuan", name: "德善居（德阳店）", short: "德阳", org: "ORG-0001", color: "#1d6762", deep: "#123b3a", bg: "#f3f6f4" },
+  "INS-0006": { id: "INS-0006", type: "yanglaoyuan", name: "德善居（绵阳店）", short: "绵阳", org: "ORG-0001", color: "#3d5a80", deep: "#1e334d", bg: "#f2f5f8" }
+};
+var HOUSE_ORDER = ["INS-0005", "INS-0004", "INS-0003", "INS-0002", "INS-0006"];
+var PILLARS = [["nutrition", "营养"], ["movement", "运动"], ["sleep", "睡眠"], ["stress", "减压"], ["connection", "联结"], ["avoid_risk", "避免危害"], ["cognition", "认知·脑健康"], ["other", "其他"]];
+var PERMS = ["see_patients", "see_records", "write_care", "see_dose", "edit_meds", "register", "assess", "upload_media", "see_summary", "send_resource"];
+var PERM_ZH = { see_patients: "看名单", see_records: "看档案", write_care: "录照护", see_dose: "看剂量", edit_meds: "改用药", register: "代登记", assess: "做评估", upload_media: "上传", see_summary: "看汇总", send_resource: "发资料" };
+var ROLE_ZH = { yuanzhang: "院长", zhanzhang: "站长", xiaoyuan_lead: "小院负责人", nurse: "护士", care_aide: "护工", assessor: "康护评估师", supervisor: "护理主管", physician: "医师", admin: "前台", other: "其他" };
+var ITEM_ZH = { family_contacts: "家人联系方式", album: "家族相册和故事", prior_records: "以前房子的照护记录", stories: "故事", profile: "基本资料", health: "健康" };
+var SHARE_KEYS = [["profile", "基本资料"], ["health", "健康"], ["album", "相册"], ["stories", "故事"], ["history", "服务历史"]];
+var NAMES = { patient: "方示范", family1: "示例·王丽", family2: "示例·方强", director: "示例院长", nurse: "示例护士", care_aide: "示例护工", manager: "示例健康管理师", lead: "示例平台负责人", webteam: "网站技术团队" };
+var TAPS = [["manager", "站长", "驿站和小院"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"]];
+var PCOLS = "id,yh_no,display_name,sex,birth_year,contact_phone,institution_id,claimed_by,extra";
+var ZH = {
+  not_signed_in: "请先登录，再保存。",
+  role_not_allowed: "这个身份不能做这件事。",
+  house_lead_only: "只有这座房子的负责人可以这样做。",
+  cannot_set_self: "不能改自己的权限。",
+  cannot_assign_self: "不能给自己分配岗位。",
+  red_line: "这一项按规则不能打开。",
+  org_admin_only: "只有总负责人可以分配岗位。",
+  bad_dates: "结束日期不能早于开始日期。",
+  consenter_must_be_you: "同意人必须是您自己。",
+  nothing_selected: "请至少勾一项。",
+  pick_contacts: "请勾选要分享的家人。",
+  name_required: "请填写姓名。",
+  identity_check_failed: "出生年份对不上，请再看一次。",
+  claim_not_found: "没有这个认领口令。",
+  already_registered_self: "您在这座房子已经登记过自己。",
+  not_your_patient: "不是这座房子正在服务的人。",
+  no_access: "没有查看权限。",
+  not_family: "不是家人。",
+  not_found: "没有找到。",
+  manager_only: "只有负责人可以重置整座房子。",
+  unknown_house: "没有这座房子。",
+  unknown_employee: "没有这位员工。",
+  bad_role: "岗位不对。",
+  bad_perm: "没有这一项。",
+  not_staff_here: "这位员工不在这座房子。",
+  already_serving: "已经在服务。",
+  already_ended: "服务已经结束。",
+  consent_required: "需要本人或家人先同意。",
+  request_not_pending: "这条请求已经处理过。",
+  bad_expiry: "有效期没有选对。",
+  expiry_required: "请填写日期。",
+  contact_not_family: "勾选的人不是家人。",
+  consenter_not_family: "同意人不是家人。",
+  bad_item: "这一项不能分享。",
+  duplicate_person: "已有同名、同一出生年的人。",
+  site_required: "请选择至少一座房子。",
+  bad_work_type: "请选全职或兼职。",
+  lead_only: "只有负责人可以看这份名单。"
+};
+var S = { current: null, uid: "", webteam: false, lead: false, familySide: false, aide: false, roles: [], allRoles: [], settings: [], access: [], err: "", flash: "", dup: null, lastReg: null, seq: 0, mine: null, pillar: "", vis: "public" };
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+function ymd() { return new Date().toISOString().slice(0, 10); }
+function errText(err) {
+  var raw = !err ? "没有成功" : (typeof err === "string" ? err : [err.message, err.details, err.hint].filter(Boolean).join(" "));
+  var hit = "";
+  Object.keys(ZH).forEach(function (k) { if (raw.indexOf(k) >= 0) hit = k; });
+  return (hit && ZH[hit]) || raw || "没有成功";
+}
+function toast(msg) {
+  var el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+  el.classList.remove("fade");
+  void el.offsetWidth;
+  el.classList.add("fade");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function () { el.hidden = true; el.classList.remove("fade"); }, 2000);
+}
+function fail(err, where) {
+  var msg = (where ? where + "：" : "") + errText(err);
+  S.err = msg;
+  toast(msg);
+  var app = document.getElementById("app");
+  if (!app) return;
+  var old = app.querySelector(".errline");
+  if (old) old.remove();
+  app.insertAdjacentHTML("afterbegin", '<section class="card errline"><h2>请看一下</h2><p>' + esc(msg) + "</p></section>");
+}
+function ok(msg) { S.err = ""; S.flash = "<p><b>" + esc(msg || "已保存") + "</b></p>"; toast(msg || "已保存"); }
+function isFrontDesk(site) { var row = roleRow(site); return !!(row && row.house_role === "admin"); }
+function focusSites() {
+  var ids = [];
+  S.roles.forEach(function (r) { if ((r.site_id === "INS-0004" || r.site_id === "INS-0003") && ids.indexOf(r.site_id) < 0) ids.push(r.site_id); });
+  return ids;
+}
+function parse() {
+  var raw = (location.hash || "#/enter").replace(/^#/, "");
+  var q = {};
+  var cut = raw.split("?");
+  if (cut[1]) cut[1].split("&").forEach(function (kv) { var p = kv.split("="); q[decodeURIComponent(p[0] || "")] = decodeURIComponent(p[1] || ""); });
+  var parts = cut[0].replace(/^\//, "").split("/").filter(Boolean);
+  return { page: parts[0] || "enter", parts: parts, q: q };
+}
+function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+function card(title, body) { return '<section class="card"><h2>' + title + "</h2>" + body + "</section>"; }
+function note(t) { return '<p class="note">' + t + "</p>"; }
+function btn(act, label, extra) { return '<button type="button" class="btn" data-act="' + act + '"' + (extra || "") + ">" + label + "</button>"; }
+function btnG(act, label, extra) { return '<button type="button" class="btn g" data-act="' + act + '"' + (extra || "") + ">" + label + "</button>"; }
+function sexZh(v) { return v === "f" ? "女" : (v === "m" ? "男" : ""); }
+function houseName(id) { return (HOUSE[id] && HOUSE[id].name) || id || ""; }
+function alive(r) { var t = ymd(); return r && !r.deleted_at && r.starts_on <= t && (!r.ends_on || r.ends_on >= t); }
+function defaultPerm(role, perm, houseType) {
+  var okRed = true;
+  if (perm === "edit_meds") okRed = role === "nurse" || role === "supervisor" || role === "physician";
+  if ((role === "admin" || role === "other") && ["see_records", "see_dose", "edit_meds", "assess"].indexOf(perm) >= 0) okRed = false;
+  if (!okRed) return false;
+  if (role === "yuanzhang" || role === "zhanzhang" || role === "xiaoyuan_lead") return perm !== "edit_meds";
+  if (role === "nurse" || role === "supervisor" || role === "physician") return perm !== "see_summary";
+  if (role === "assessor") return ["see_patients", "see_records", "write_care", "assess", "upload_media", "send_resource"].indexOf(perm) >= 0;
+  if (role === "care_aide") return ["see_patients", "see_records", "write_care", "upload_media"].indexOf(perm) >= 0 || (perm === "register" && (houseType === "yizhan" || houseType === "xiaoyuan"));
+  if (role === "admin") return ["see_summary", "see_patients", "register", "upload_media"].indexOf(perm) >= 0;
+  return perm === "upload_media";
+}
+function roleRow(site) { var hit = null; S.roles.forEach(function (r) { if (r.site_id === site) hit = r; }); return hit; }
+function perm(site, key) {
+  var row = roleRow(site);
+  if (!row) return false;
+  var val = defaultPerm(row.house_role, key, HOUSE[site] ? HOUSE[site].type : "");
+  S.settings.forEach(function (s) { if (s.site_id === site && s.perm === key) val = !!s.allowed; });
+  return val;
+}
+function isHouseLead(site) { var row = roleRow(site); return !!(row && ["yuanzhang", "zhanzhang", "xiaoyuan_lead"].indexOf(row.house_role) >= 0); }
+function ro() { return !!(S.webteam || S.lead); }
+function whoZh() {
+  if (!S.current) return "";
+  var login = S.current.login;
+  if (login === "webteam") return "技术团队";
+  if (login === "lead") return "总负责人";
+  if (login === "director") return "院长";
+  if (login === "manager") return "站长";
+  if (login === "nurse") return "护士";
+  if (login === "care_aide") return "护工";
+  if (login === "family1") return "女儿";
+  if (login === "family2") return "儿子";
+  if (login === "patient") return "本人";
+  if (login === "clerk") return "前台";
+  return "已登录";
+}
+function defaultSite() {
+  if (S.lead) return "INS-0002";
+  if (S.current && S.current.login === "director") return "INS-0002";
+  if (S.current && S.current.login === "manager") return roleRow("INS-0004") ? "INS-0004" : "INS-0003";
+  if (roleRow("INS-0002")) return "INS-0002";
+  return (S.roles[0] && S.roles[0].site_id) || "INS-0004";
+}
+function canOpenHouse(site) {
+  if (!S.current) return site === "INS-0005" || false;
+  if (S.webteam) return true;
+  if (S.familySide) return site === "INS-0005";
+  if (S.lead) return site !== "INS-0005";
+  return !!roleRow(site);
+}
+
+async function rows(table, opt) {
+  opt = opt || {};
+  var q = sb.from(table).select(opt.select || "*");
+  (opt.eq || []).forEach(function (p) { q = q.eq(p[0], p[1]); });
+  (opt.nulls || []).forEach(function (c) { q = q.is(c, null); });
+  if (opt.in) q = q.in(opt.in[0], opt.in[1]);
+  if (opt.order) q = q.order(opt.order, { ascending: !!opt.asc });
+  if (opt.limit) q = q.limit(opt.limit);
+  var res = await q;
+  if (res.error) throw res.error;
+  return res.data || [];
+}
+async function rpc(name, args) {
+  var res = await sb.rpc(name, args || {});
+  if (res.error) throw res.error;
+  return res.data;
+}
+async function refreshIdentity() {
+  S.mine = null;
+  var sess = await sb.auth.getSession();
+  var user = sess.data.session && sess.data.session.user;
+  if (!user) { S.current = null; S.uid = ""; S.webteam = false; S.lead = false; S.familySide = false; S.aide = false; S.roles = []; S.access = []; return; }
+  S.uid = user.id;
+  var login = String(user.email || "").toLowerCase().split("@")[0];
+  S.current = { login: login, name: NAMES[login] || "已登录" };
+  var got = await Promise.all([
+    sb.from("yz_staff_roles").select("*").is("deleted_at", null),
+    sb.from("yz_access_settings").select("*").is("deleted_at", null),
+    sb.from("yz_access").select("person_id,kind"),
+    sb.from("yz_platform_roles").select("platform_role,user_id").eq("user_id", user.id).is("deleted_at", null),
+    sb.from("yz_org_admins").select("org_id,user_id").eq("user_id", user.id).is("deleted_at", null)
+  ]);
+  S.allRoles = (got[0].data || []);
+  S.roles = S.allRoles.filter(function (r) { return r.user_id === S.uid && alive(r); });
+  S.settings = (got[1].data || []).filter(function (s) { return s.user_id === S.uid; });
+  S.access = got[2].data || [];
+  S.webteam = (got[3].data || []).some(function (r) { return r.user_id === S.uid && r.platform_role === "webteam"; });
+  S.orgIds = (got[4].data || []).map(function (r) { return r.org_id; });
+  S.lead = login === "lead";
+  S.familySide = login === "patient" || login === "family1" || login === "family2";
+  S.aide = login === "care_aide";
+}
+async function myPeople() {
+  if (S.mine) return S.mine;
+  var ids = [];
+  S.access.forEach(function (a) { if (ids.indexOf(a.person_id) < 0) ids.push(a.person_id); });
+  S.mine = ids.length ? await rows("yz_people", { select: PCOLS, in: ["id", ids], nulls: ["deleted_at"] }) : [];
+  return S.mine;
+}
+function mySelf(list) {
+  var selfIds = {};
+  S.access.forEach(function (a) { if (a.kind === "self") selfIds[a.person_id] = 1; });
+  var home = null, any = null;
+  (list || []).forEach(function (p) {
+    if (!selfIds[p.id]) return;
+    any = any || p;
+    if (p.institution_id === "INS-0005") home = p;
+  });
+  return home || any;
+}
+async function logPerson(id) {
+  if (!S.webteam || !id) return;
+  try { await rpc("yz_log_view", { person: id, what: "person_page", details: {} }); } catch (e) { /* 记录失败不挡住查看 */ }
+}
+async function loadSite(site) {
+  var people = await rows("yz_people", { select: PCOLS, nulls: ["deleted_at"] });
+  var services = await rows("yz_services", { select: "id,person_id,site_id,service_type,starts_on,ends_on,status", eq: [["site_id", site]], nulls: ["deleted_at"] });
+  var by = {};
+  people.forEach(function (p) { if (p.institution_id === site) by[p.id] = p; });
+  var missing = [];
+  services.forEach(function (s) { if (!by[s.person_id]) missing.push(s.person_id); });
+  if (missing.length) {
+    var more = await rows("yz_people", { select: PCOLS, in: ["id", missing] });
+    more.forEach(function (p) { by[p.id] = p; });
+  }
+  var list = Object.keys(by).map(function (id) { return by[id]; });
+  list.sort(function (a, b) { return String(a.display_name).localeCompare(String(b.display_name), "zh"); });
+  return { people: list, services: services };
+}
+function svcOf(pack, pid) {
+  var hit = null;
+  (pack.services || []).forEach(function (s) { if (s.person_id === pid) { if (!hit || s.status === "current") hit = s; } });
+  return hit;
+}
+function currentPeople(pack) {
+  var t = ymd();
+  var ids = {};
+  pack.services.forEach(function (s) {
+    if (s.status === "current" && s.starts_on <= t && (!s.ends_on || s.ends_on >= t)) ids[s.person_id] = 1;
+  });
+  return pack.people.filter(function (p) { return ids[p.id]; });
+}
+function personLine(p, svc) {
+  var st = svc ? (svc.status === "current" ? "目前" : "已结束") : "";
+  var claim = p.claimed_by ? "已认领" : "待认领";
+  return "<b>" + esc(p.display_name) + "</b><small>" + (p.yh_no ? "编号 " + esc(p.yh_no) + " · " : "") + claim + (st ? " · " + st : "") + "</small>";
+}
+function illu(type) {
+  var roof = type === "home" ? "#f6d7a8" : (type === "xiaoyuan" ? "#b7d7a8" : (type === "yizhan" ? "#9fd7c9" : "#c5d4e8"));
+  return '<svg width="168" height="96" viewBox="0 0 168 96" aria-hidden="true"><ellipse cx="84" cy="86" rx="70" ry="8" fill="rgba(0,0,0,.15)"/><path d="M24 78 V46 L84 18 L144 46 V78 Z" fill="' + roof + '" stroke="#fff" stroke-width="3"/><rect x="70" y="52" width="28" height="26" rx="3" fill="#fff"/><rect x="40" y="50" width="18" height="14" rx="2" fill="#fff"/><rect x="110" y="50" width="18" height="14" rx="2" fill="#fff"/></svg>';
+}
+
+function gate(msg) { return card("这里进不去", "<p>" + esc(msg) + "</p>" + '<p><a class="btn" href="#/enter">去登录</a> <a class="btn g" href="#/resources">看公开资源</a></p>'); }
+function errBox() { return S.err ? card("请看一下", "<p>" + esc(S.err) + "</p>") : ""; }
+function flashBox() { var f = S.flash; S.flash = ""; return f ? card("结果", f) : ""; }
+
+function enterPage() {
+  var taps = TAPS.map(function (t) {
+    return '<button type="button" class="big" data-act="tap" data-login="' + t[0] + '"><span>' + t[1] + "<small>" + t[2] + " · 试用密码 Demo1234</small></span></button>";
+  }).join("");
+  var who = S.current ? card("现在的身份", "<p>" + esc(whoZh()) + " · " + esc(S.current.name) + "</p><p>" + btn("signout", "退出") + ' <a class="btn g" href="' + homeHash() + '">进入首页</a></p>') : "";
+  return who + card("一点进入", note("密码都是 Demo1234。点下去就进入这个身份的首页。请只填虚构资料。") + taps) + card("认领", note("别人代登记之后，用口令和出生年份认领。") + '<p><a class="btn" href="#/claim">去认领</a></p>');
+}
+function homeHash() {
+  if (!S.current) return "#/enter";
+  if (S.webteam) return "#/web";
+  if (S.lead) return "#/summary";
+  if (S.familySide) return "#/home";
+  var sites = workSites();
+  if (!sites.length) return "#/unassigned";
+  if (sites.length >= 2) return "#/pick";
+  return "#/h/" + sites[0];
+}
+function workSites() {
+  var ids = [];
+  ["INS-0004", "INS-0003", "INS-0002", "INS-0006"].forEach(function (id) {
+    if (roleRow(id)) ids.push(id);
+  });
+  return ids;
+}
+function pickPage() {
+  var focus = workSites();
+  var buttons = focus.map(function (id) {
+    var row = roleRow(id);
+    var job = row && row.house_role === "admin" ? "前台" : (ROLE_ZH[row && row.house_role] || whoZh());
+    return '<a class="big" href="#/h/' + id + '">' + esc(HOUSE[id].short) + "<small>" + esc(HOUSE[id].name) + " · 您是" + esc(job) + "</small></a>";
+  }).join("");
+  return card("先选一座房子", note("点一座房子，再看今天的人。") + buttons);
+}
+function unassignedPage() {
+  return card("还没有分到房子", "<p>您还没有被分到健康驿站或社区养老小院。</p>" + note("请让总负责人先把您分配成前台、护士或护工。分好之后，重新点一次您的身份。"));
+}
+
+function pillarName(code) {
+  var name = "其他";
+  PILLARS.forEach(function (p) { if (p[0] === code) name = p[1]; });
+  return name;
+}
+async function resourcePage() {
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,measures,citation,licence_tag,visibility,show_items", order: "sort", asc: true });
+  var res = await rows("yz_resources", { select: "id,pillar,kind,title,summary,body,visibility,licence_tag", nulls: ["deleted_at"], order: "title", asc: true });
+  var q = parse().q;
+  var vis = q.vis === "internal" ? "internal" : "public";
+  var pillar = q.pillar || "";
+  var staffish = S.current && !S.familySide;
+  if (!staffish) vis = "public";
+  if (q.tool) {
+    var tool = null;
+    tools.forEach(function (t) { if (t.code === q.tool) tool = t; });
+    if (!tool || (tool.visibility !== "public" && !staffish)) return gate("这份资料现在看不到。");
+    var lock = !tool.show_items ? note("需授权。内部：表格不公开。") : note(esc(tool.licence_tag || "可以看。"));
+    return card(esc(tool.name_zh), note(pillarName(tool.pillar) + " · " + (tool.visibility === "public" ? "公开" : "内部")) + note("测量：" + esc(tool.measures || "")) + note("出处：" + esc(tool.citation)) + lock + '<p><a class="big" href="#/resources?vis=' + vis + (pillar ? "&pillar=" + pillar : "") + '">返回资料列表</a></p>');
+  }
+  if (q.item) {
+    var item = null;
+    res.forEach(function (t) { if (t.id === q.item) item = t; });
+    if (!item || item.kind === "assessment_tool" || (item.visibility !== "public" && !staffish)) return gate("这份资料现在看不到。");
+    return card(esc(item.title), note(pillarName(item.pillar)) + note(esc(item.summary || "")) + (item.body ? "<p>" + esc(item.body) + "</p>" : "") + (item.licence_tag ? note(esc(item.licence_tag)) : "") + '<p><a class="big" href="#/resources?vis=' + vis + (pillar ? "&pillar=" + pillar : "") + '">返回资料列表</a></p>');
+  }
+  var tabs = '<a class="big" href="#/resources?vis=public">公开资料<small>谁都能看，没有个人资料</small></a>';
+  if (staffish) tabs += '<a class="big" href="#/resources?vis=internal">内部资料<small>只给工作人员</small></a>';
+  var pills = '<a class="big half" href="#/resources?vis=' + vis + '">全部</a>' + PILLARS.map(function (p) {
+    return '<a class="big half" href="#/resources?vis=' + vis + "&pillar=" + p[0] + '">' + p[1] + "</a>";
+  }).join("");
+  function showRow(v, p) { return v === vis && (!pillar || p === pillar); }
+  var toolHtml = tools.filter(function (t) { return showRow(t.visibility, t.pillar); }).map(function (t) {
+    var sub = pillarName(t.pillar) + " · " + (!t.show_items ? "需授权，不列出具体问题" : "可以看");
+    return '<a class="big" href="#/resources?vis=' + vis + "&tool=" + encodeURIComponent(t.code) + '">' + esc(t.name_zh) + "<small>" + sub + "</small></a>";
+  }).join("");
+  var resHtml = res.filter(function (t) {
+    if (t.kind === "assessment_tool") return false;
+    return showRow(t.visibility, t.pillar);
+  }).map(function (t) {
+    return '<a class="big" href="#/resources?vis=' + vis + "&item=" + t.id + '">' + esc(t.title) + "<small>" + esc(t.summary || pillarName(t.pillar)) + "</small></a>";
+  }).join("");
+  var add = "";
+  var canAdd = S.current && !S.webteam && (S.lead || S.roles.some(function (r) { return ["yuanzhang", "zhanzhang", "xiaoyuan_lead"].indexOf(r.house_role) >= 0; }));
+  if (canAdd) {
+    var opts = PILLARS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + "</option>"; }).join("");
+    add = card("新增资料", note("资源库不放任何人的个人资料。") + '<label>标题<input id="rs-title"></label><label>一句说明<input id="rs-summary"></label><label>支柱<select id="rs-pillar">' + opts + '</select></label><label>谁能看<select id="rs-vis"><option value="public">公开</option><option value="internal">内部</option></select></label><p>' + btn("res-add", "保存资料") + "</p>");
+  }
+  var send = "";
+  if (S.current && !ro() && S.roles.some(function (r) { return perm(r.site_id, "send_resource"); })) {
+    send = card("发给某位病人", note("发出的记录只出现在那个人的本店页面。") + '<label>哪一条资料<select id="rs-send-id"><option value="">请选</option>' + res.map(function (t) { return '<option value="' + t.id + '">' + esc(t.title) + "</option>"; }).join("") + '</select></label><label>哪座房子<select id="rs-send-site">' + S.roles.filter(function (r) { return perm(r.site_id, "send_resource"); }).map(function (r) { return '<option value="' + r.site_id + '">' + esc(houseName(r.site_id)) + "</option>"; }).join("") + '</select></label><p>' + btn("res-pick", "选择病人") + "</p>");
+  }
+  return card("资源库", note("公开的谁都能看。内部的只给工作人员。这里没有按人存放的私人卡片。") + tabs + pills) + card("评估工具", toolHtml || note("这一栏还没有。")) + card("资料", resHtml || note("这一栏还没有。")) + add + send + (S.sendPeople ? card("选一位病人", S.sendPeople) : "");
+}
+
+async function claimPage(preset) {
+  if (S.current && !S.familySide) return gate("认领由本人或家人来做。");
+  return card("认领", note("输入口令和出生年份。年份不对会直接告诉您。") +
+    '<label>口令<input id="claim-token" value="' + esc(preset || "") + '"></label><label>出生年份<input id="claim-year" inputmode="numeric"></label><p>' +
+    btn("claim", "认领") + "</p><p>" + btnG("claim-fill", "填入小院示例", ' data-token="YZ-DEMO-XY01" data-year="1945"') + " " +
+    btnG("claim-fill", "填入德阳示例", ' data-token="YZ-DEMO-DY01" data-year="1940"') + "</p>" + note("小院示例是示例·孙奶奶，出生年 1945。德阳示例是示例·李奶奶，出生年 1940。"));
+}
+
+async function allHousesPage() {
+  var list = await rpc("yz_all_houses", {});
+  var intro = S.webteam
+    ? card("全部房子", note("技术团队可以查看每一座房子、每一位病人和家人的页面，包括两边的照片和视频。打开一个人的页面时，这次查看会被记下。不能分配岗位，也不能改用药。") + '<p><a class="btn" href="#/audit">审计日志</a></p>')
+    : card("各店总览", note("总负责人可以查看本公司各店的病人资料、照护、评估、用药和剂量、服务历史和同意。只能看，不能录入、上传或改用药。家人自己的页面和故事不在这里。"));
+  var rank = { "INS-0004": 0, "INS-0003": 1, "INS-0002": 2, "INS-0006": 3, "INS-0005": 4 };
+  var ordered = (list || []).slice().sort(function (a, b) { return (rank[a.site_id] == null ? 9 : rank[a.site_id]) - (rank[b.site_id] == null ? 9 : rank[b.site_id]); });
+  var html = intro;
+  ordered.forEach(function (h) {
+    var body = note("正在服务 " + h.services_current + " 人 · 一共 " + h.people + " 人");
+    if (h.site_id === "INS-0005" && S.lead && !S.webteam) body += note("家人自己的页面和故事不在这里。");
+    else body += '<a class="big" href="#/h/' + h.site_id + '">打开' + esc(h.display_name) + "</a>";
+    html += card(esc(h.display_name), body);
+  });
+  if (S.lead) html += card("测试数据", note("重置会把示例数据恢复，并删掉这次测试新加的内容。") + "<p>" + btn("reset-all", "重置测试数据") + "</p>");
+  return html;
+}
+
+async function summaryPage() {
+  if (S.webteam) return allHousesPage();
+  if (S.lead) return allHousesPage();
+  var list = await rpc("yz_org_summary", {});
+  var html = card("运营汇总", note("这里是数字，不写姓名，也不写健康记录。"));
+  (list || []).forEach(function (h) {
+    html += card(esc(h.display_name), note("在服务 " + h.patients_current + " · 已结束 " + h.services_ended + " · 在岗 " + h.staff_active + " · 兼职 " + h.part_time_active + " · 待同意 " + h.pending_requests + " · 近 30 天评估 " + h.assessments_30d) + '<p><a class="btn" href="#/h/' + h.site_id + '">打开这座房子</a></p>');
+  });
+  if (!list || !list.length) html += card("汇总", note("这个身份看不到汇总。"));
+  return html;
+}
+
+async function rolesPage() {
+  if (S.webteam) return gate("技术团队不能分配岗位。");
+  if (!S.lead) return gate("只有总负责人可以分配岗位。");
+  var dir = await rpc("yz_staff_directory", {});
+  var picks = (dir || []).filter(function (d) { return d.user_id !== S.uid; }).map(function (d) {
+    return '<button type="button" class="btn g" data-act="pick-user" data-id="' + d.user_id + '">' + esc(d.name || "员工") + "</button>";
+  }).join("");
+  var sites = HOUSE_ORDER.filter(function (id) { return id !== "INS-0005"; }).map(function (id) {
+    return '<label class="chk"><input type="checkbox" name="role-site" value="' + id + '">' + esc(HOUSE[id].short) + "</label>";
+  }).join("");
+  var roleOpts = Object.keys(ROLE_ZH).map(function (k) { return '<option value="' + k + '">' + ROLE_ZH[k] + "</option>"; }).join("");
+  var chosen = S.pickUser ? note("已选一位员工") : note("先点一位员工。不能选自己。");
+  var form = card("分配岗位", chosen + picks + sites + '<label>岗位<select id="role-name">' + roleOpts + '</select></label><label>全职或兼职<select id="role-work"><option value="full_time">全职</option><option value="part_time">兼职</option></select></label><label>开始<input id="role-start" type="date" value="' + ymd() + '"></label><label>结束（兼职请填写）<input id="role-end" type="date"></label><p>' + btn("role-save", "保存分配") + "</p>");
+  var mine = S.allRoles.filter(alive);
+  var names = {};
+  (dir || []).forEach(function (d) { names[d.user_id] = d.name; });
+  var list = mine.map(function (r) {
+    return '<div class="row"><b>' + esc(names[r.user_id] || "员工") + "</b> · " + esc(houseName(r.site_id)) + " · " + esc(ROLE_ZH[r.house_role] || "") + " · " + (r.work_type === "part_time" ? "兼职" : "全职") + " · " + esc(r.starts_on) + (r.ends_on ? " 至 " + esc(r.ends_on) : "") + "<br>" + btnG("role-end", "结束分配", ' data-id="' + r.id + '"') + "</div>";
+  }).join("");
+  return form + card("现在的分配", list || note("没有在岗的分配。"));
+}
+
+async function auditPage() {
+  if (!S.webteam) return gate("审计日志是技术团队这一页。");
+  var logs = await rows("yz_audit_log", { select: "id,at,actor_kind,action,table_name,person_id,details", order: "at", asc: false, limit: 40 });
+  var ids = [];
+  logs.forEach(function (l) { if (l.person_id && ids.indexOf(l.person_id) < 0) ids.push(l.person_id); });
+  var people = ids.length ? await rows("yz_people", { select: "id,display_name", in: ["id", ids] }) : [];
+  var names = {};
+  people.forEach(function (p) { names[p.id] = p.display_name; });
+  var html = logs.map(function (l) {
+    var who = l.person_id ? (names[l.person_id] || "一位老人") : "";
+    var what = l.action === "read" ? "打开了页面" : (l.table_name === "yz_all_houses" ? "看了全部房子" : esc(l.action || ""));
+    return '<div class="row">' + esc(String(l.at || "").replace("T", " ").slice(0, 16)) + " · 技术团队 · " + what + (who ? " · " + esc(who) : "") + "</div>";
+  }).join("");
+  return card("审计日志", note("技术团队打开一个人的页面，或看全部房子，都会记在这里。") + (html || note("还没有新的记录。")));
+}
+
+async function homeRouter(r) {
+  if (S.lead && !S.webteam) return gate("总负责人不看家人自己的页面，也不看故事。请从各店打开病人。");
+  if (!S.familySide && !S.webteam) return gate("我的家只给本人和家人。员工不能打开家人的页面。");
+  var list = S.webteam ? await rows("yz_people", { select: PCOLS, eq: [["institution_id", "INS-0005"]], nulls: ["deleted_at"] }) : await myPeople();
+  var self = S.webteam ? null : mySelf(list);
+  var id = r.parts[1] && r.parts[1] !== "me" ? r.parts[1] : (r.parts[1] === "me" ? (self && self.id) : "");
+  var section = r.parts[2] || "";
+  if (!id) {
+    var buttons = list.map(function (p) { return '<a class="big" href="#/home/' + p.id + '">' + esc(p.display_name) + "<small>打开这个人的页面</small></a>"; }).join("");
+    return card("我的家", note("点一个人，打开他或她的页面。") + buttons);
+  }
+  if (S.webteam) await logPerson(id);
+  var person = null;
+  list.forEach(function (p) { if (p.id === id) person = p; });
+  if (!person) {
+    var one = await rows("yz_people", { select: PCOLS, eq: [["id", id]] });
+    person = one[0];
+  }
+  if (!person) {
+    var view = await rpc("yz_relative_view", { relative: id });
+    return relativeHtml(view);
+  }
+  if (section === "circle") return circlePage(person);
+  if (section === "stories") return storiesPage(person);
+  if (section === "album") return albumPage(person, true);
+  if (section === "history") return historyPage(person);
+  if (section === "share") return sharePage(person);
+  if (section === "notices") return noticesPage();
+  if (section === "consents") return consentsPage(person);
+  return profilePage(person, self);
+}
+
+async function profilePage(person, self) {
+  var readOnly = S.webteam || (self && self.id !== person.id && false);
+  if (S.webteam) readOnly = true;
+  var own = self && self.id === person.id;
+  var canEdit = !S.webteam && (own || S.familySide);
+  var fields = canEdit
+    ? '<label>姓名<input id="pf-name" value="' + esc(person.display_name) + '"></label><label>性别<select id="pf-sex"><option value="">未填</option><option value="f"' + (person.sex === "f" ? " selected" : "") + '>女</option><option value="m"' + (person.sex === "m" ? " selected" : "") + '>男</option></select></label><label>出生年份<input id="pf-year" inputmode="numeric" value="' + esc(person.birth_year || "") + '"></label><label>联系电话<input id="pf-phone" value="' + esc(person.contact_phone || "") + '"></label><label>一句近况<textarea id="pf-note">' + esc((person.extra && person.extra.note) || "") + "</textarea></label><p>" + btn("save-profile", "保存", ' data-id="' + person.id + '"') + "</p>"
+    : "<p>" + esc(person.display_name) + " · " + esc(person.yh_no || "") + " · " + sexZh(person.sex) + (person.birth_year ? " · " + esc(person.birth_year) + " 年" : "") + "</p>" + (person.contact_phone ? note(esc(person.contact_phone)) : "");
+  var links = ["circle", "stories", "album", "history", "share", "notices", "consents"].map(function (k) {
+    var zh = { circle: "家人圈", stories: "故事", album: "相册", history: "服务历史", share: "分享给家人", notices: "房子的请求", consents: "已给出的同意" }[k];
+    return '<a class="big" href="#/home/' + person.id + "/" + k + '">' + zh + "</a>";
+  }).join("");
+  var shareHouses = ["INS-0004", "INS-0003"].map(function (id) {
+    return '<a class="big" href="#/consent/' + person.id + "/" + id + '">分享给' + HOUSE[id].short + "<small>健康记录仍只做就医协助</small></a>";
+  }).join("");
+  return card(esc(person.display_name), note((person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + (person.claimed_by ? "已认领" : "待认领")) + fields) + card("接下来", links) + card("分享给服务房子", shareHouses);
+}
+
+async function circlePage(person) {
+  var circle = await rpc("yz_family_circle", { person: person.id });
+  var html = (circle || []).map(function (c) {
+    return '<button type="button" class="big" data-act="open-rel" data-id="' + c.relative_id + '">' + esc(c.relation_label || "") + " · " + esc(c.display_name) + "<small>" + (c.can_open ? "可以打开页面" : "按分享的范围看") + "</small></button>";
+  }).join("");
+  return card(esc(person.display_name) + "的家人", note("点一位家人。能打开的进入完整页面；只分享了部分的，只看分享的栏目；没有分享的，只看姓名、关系和电话。") + (html || note("还没有家人。")));
+}
+function relativeHtml(view) {
+  if (!view) return gate("没有打开。");
+  if (view.mode === "full") return card(esc(view.display_name || "家人"), '<p><a class="btn" href="#/home/' + view.id + '">打开完整页面</a></p>');
+  if (view.mode === "contact") return card(esc(view.display_name || ""), "<p>" + esc(view.relation_label || "") + "</p>" + (view.contact_phone ? note(esc(view.contact_phone)) : note("没有留下电话。")) + note("只显示姓名、关系和电话。"));
+  var bits = "";
+  if (view.profile) bits += card("基本资料", "<p>" + sexZh(view.profile.sex) + (view.profile.birth_year ? " · " + esc(view.profile.birth_year) + " 年" : "") + "</p>");
+  if (view.history) bits += card("服务历史", (view.history || []).map(function (h) { return '<div class="row">' + esc(h.site || "") + " · " + esc(h.type || "") + " · " + esc(h.starts_on || "") + " 至 " + esc(h.ends_on || "现在") + " · " + (h.status === "current" ? "目前" : "已结束") + "</div>"; }).join("") || note("没有服务历史。"));
+  if (view.assessments) bits += card("评估", (view.assessments || []).map(function (a) { return '<div class="row">' + esc(a.tool || "") + " · " + esc(a.level || "") + (a.score != null ? " · " + esc(a.score) : "") + "</div>"; }).join("") || note("没有评估。"));
+  return card(esc(view.display_name || "") + " · " + esc(view.relation_label || ""), note("这是对方分享给您的栏目。") + (view.contact_phone ? note(esc(view.contact_phone)) : "")) + (bits || note("没有更多栏目。"));
+}
+async function relPage(id) {
+  if (S.webteam) await logPerson(id);
+  var view = await rpc("yz_relative_view", { relative: id });
+  if (view && view.mode === "full") return profilePage(await fetchPerson(id), mySelf(await myPeople()));
+  return relativeHtml(view);
+}
+async function fetchPerson(id) {
+  var list = await rows("yz_people", { select: PCOLS, eq: [["id", id]] });
+  return list[0] || null;
+}
+
+async function storiesPage(person) {
+  if (S.lead && !S.webteam) return gate("总负责人不看故事。");
+  var list = await rows("yz_family_stories", { select: "id,title,body,author_name", eq: [["person_id", person.id]], nulls: ["deleted_at"], order: "created_at", asc: false });
+  var html = list.map(function (s) {
+    if (S.webteam) return '<div class="row"><b>' + esc(s.title || "故事") + "</b><p>" + esc(s.body || "") + "</p></div>";
+    return '<div class="row"><label>标题<input id="st-title-' + s.id + '" value="' + esc(s.title || "") + '"></label><label>正文<textarea id="st-body-' + s.id + '">' + esc(s.body || "") + '</textarea></label>' + btn("story-save", "保存修改", ' data-id="' + s.id + '"') + "</div>";
+  }).join("");
+  var form = S.webteam ? "" : card("写一条", '<label>标题<input id="st-new-title"></label><label>正文<textarea id="st-new-body"></textarea></label><p>' + btn("story-new", "保存故事", ' data-person="' + person.id + '"') + "</p>");
+  return card("故事", html || note("还没有故事。")) + form;
+}
+async function albumPage(person, isFamily) {
+  if (S.lead && !S.webteam && isFamily) return gate("总负责人不看家人的相册和故事。");
+  var table = isFamily ? "yz_family_media" : "yz_media";
+  var bucket = isFamily ? "yz-family-media" : "yz-test-media";
+  var eq = isFamily ? [["person_id", person.id]] : [["person_id", person.id]];
+  var list = await rows(table, { select: "id,storage_path,mime,caption", eq: eq, nulls: ["deleted_at"], order: "created_at", asc: false });
+  if (!isFamily) list = list.filter(function (m) { return m.storage_path && m.storage_path.indexOf("/") === 0 ? true : true; });
+  var blocks = [];
+  for (var i = 0; i < list.length; i++) {
+    var url = await signed(bucket, list[i].storage_path);
+    var tag = (list[i].mime || "").indexOf("video/") === 0 ? '<video controls src="' + esc(url) + '"></video>' : '<img alt="示意图" src="' + esc(url) + '">';
+    blocks.push('<div class="media"><p>' + esc(list[i].caption || "示意图") + "</p>" + (url ? tag : note("暂时打不开这个文件。")) + "</div>");
+  }
+  var up = "";
+  if (isFamily && S.familySide && !S.webteam) up = uploadBox("", person.id, bucket);
+  return card(isFamily ? "相册" : "照护照片", note("测试期只传示意图，不传真人照片。") + blocks.join("") + up);
+}
+function uploadBox(site, pid, bucket) {
+  var extra = "";
+  if (S._uploadChoices) {
+    extra = '<label>这位病人<select id="up-pid">' + S._uploadChoices + "</select></label>";
+    pid = "";
+  }
+  return '<label>选择文件<input id="up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime"></label><label>说明<input id="up-cap" placeholder="示意图"></label><p>' + btn("upload", "上传", ' data-site="' + esc(site || "") + '" data-person="' + esc(pid || "") + '" data-bucket="' + bucket + '"') + "</p>" + note("只能是 jpeg、png、webp、heic、mp4，并且不超过 25 MB。传不了会写出原因。");
+}
+async function signed(bucket, path) {
+  var res = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+  if (res.error || !res.data) return "";
+  return res.data.signedUrl || "";
+}
+
+async function historyPage(person) {
+  var list = await rows("yz_services", { select: "id,site_id,service_type,starts_on,ends_on,status", eq: [["person_id", person.id]], nulls: ["deleted_at"], order: "starts_on", asc: false });
+  var html = list.map(function (s) {
+    var end = (S.familySide && s.status === "current") ? btn("end-svc", "结束服务", ' data-id="' + s.id + '"') : "";
+    return '<div class="row">' + esc(s.service_type || houseName(s.site_id)) + " · " + esc(houseName(s.site_id)) + "<br>" + esc(s.starts_on) + " 至 " + esc(s.ends_on || "现在") + " · " + (s.status === "current" ? "正在服务" : "服务已结束") + "<br>" + end + "</div>";
+  }).join("");
+  var notes = await rows("yz_entries", { select: "id,body,kind,institution_id,created_at", eq: [["person_id", person.id]], nulls: ["deleted_at"], order: "created_at", asc: false, limit: 20 });
+  notes = notes.filter(function (e) { return ["care", "note", "handover", "quick"].indexOf(e.kind) >= 0; });
+  var wrote = notes.map(function (e) { return '<div class="row">' + esc(houseName(e.institution_id)) + " · " + esc(e.body || "") + "</div>"; }).join("");
+  return card("在哪些房子服务过", html || note("还没有服务。")) + card("服务房子记下的", wrote || note("服务房子还没有写下记录。"));
+}
+async function sharePage(person) {
+  var circle = await rpc("yz_family_circle", { person: person.id });
+  var shares = await rows("yz_share_settings", { select: "id,viewer_person_id,sections", eq: [["owner_person_id", person.id]], nulls: ["deleted_at"] });
+  var html = (circle || []).map(function (c) {
+    var row = null;
+    shares.forEach(function (s) { if (s.viewer_person_id === c.relative_id) row = s; });
+    var sections = (row && row.sections) || [];
+    var boxes = SHARE_KEYS.map(function (k) {
+      var on = sections.indexOf(k[0]) >= 0 ? " checked" : "";
+      return '<label class="chk"><input type="checkbox" name="sh-' + c.relative_id + '" value="' + k[0] + '"' + on + ">" + k[1] + "</label>";
+    }).join("");
+    return '<div class="row"><b>' + esc(c.relation_label) + " · " + esc(c.display_name) + "</b>" + boxes + btn("share-save", "保存", ' data-owner="' + person.id + '" data-viewer="' + c.relative_id + '" data-id="' + (row ? row.id : "") + '"') + "</div>";
+  }).join("");
+  return card("分享给家人", note("勾上的栏目，这位家人就能看见。") + (html || note("还没有家人。")));
+}
+async function noticesPage() {
+  var list = await rows("yz_consent_requests", { select: "id,person_id,site_id,items,note,status", eq: [["status", "pending"]], nulls: ["deleted_at"] });
+  var html = [];
+  for (var i = 0; i < list.length; i++) {
+    var n = list[i];
+    var p = await fetchPerson(n.person_id);
+    var items = (n.items || []).map(function (it) { return ITEM_ZH[it] || it; }).join("、");
+    html.push('<div class="row"><b>' + esc(houseName(n.site_id)) + "</b> 想看 " + esc(p ? p.display_name : "一位家人") + " 的 " + esc(items) + (n.note ? note(esc(n.note)) : "") + '<p><a class="btn" href="#/consent/' + n.person_id + "/" + n.site_id + "?request=" + n.id + '">去同意</a> ' + btnG("decline", "不同意", ' data-id="' + n.id + '"') + "</p></div>");
+  }
+  return card("房子的请求", html.join("") || note("现在没有待处理的请求。"));
+}
+async function consentsPage(person) {
+  var list = await rows("yz_consents", { select: "id,site_id,consenter_relation,items,expiry_kind,expires_at,revoked_at,granted_at", eq: [["person_id", person.id]] });
+  var contacts = await rows("yz_consent_contacts", { select: "consent_id,display_name,relation_label" });
+  var html = list.map(function (c) {
+    var names = contacts.filter(function (x) { return x.consent_id === c.id; }).map(function (x) { return esc(x.relation_label) + " " + esc(x.display_name); }).join("、");
+    var items = (c.items || []).map(function (it) { return ITEM_ZH[it] || it; }).join("、");
+    var state = c.revoked_at ? "已撤回" : "有效";
+    var button = c.revoked_at || S.webteam ? "" : btn("revoke", "撤回同意", ' data-id="' + c.id + '"');
+    return '<div class="row"><b>' + esc(houseName(c.site_id)) + "</b> · 同意人：" + esc(c.consenter_relation || "") + "<br>" + esc(items) + (names ? "<br>联系人：" + names : "") + "<br>" + state + "<br>" + button + "</div>";
+  }).join("");
+  return card("已给出的同意", html || note("还没有给出同意。"));
+}
+async function consentPage(personId, siteId, requestId) {
+  if (S.webteam) return gate("技术团队只查看，不能代为同意。");
+  if (!S.familySide) return gate("同意由本人或家人来做。");
+  var person = await fetchPerson(personId);
+  var people = await myPeople();
+  var mine = mySelf(people);
+  var selfHere = false;
+  S.access.forEach(function (a) { if (a.kind === "self" && a.person_id === personId) selfHere = true; });
+  if (selfHere) mine = person;
+  if (!person || !mine) return gate("没有找到同意人。");
+  var circle = await rpc("yz_family_circle", { person: personId });
+  var rel = mine.id === person.id ? "本人" : "";
+  (circle || []).forEach(function (c) { if (c.relative_id === mine.id) rel = c.relation_label; });
+  var peopleBoxes = (circle || []).map(function (c) {
+    return '<label class="chk"><input type="checkbox" name="ct" value="' + c.relative_id + '">' + esc(c.relation_label) + " " + esc(c.display_name) + "</label>";
+  }).join("");
+  var already = (circle || []).some(function (c) { return c.relative_id === mine.id; });
+  if (mine.id !== person.id && !already) peopleBoxes = '<label class="chk"><input type="checkbox" name="ct" value="' + mine.id + '">' + esc(rel || "") + " " + esc(mine.display_name) + "</label>" + peopleBoxes;
+  return card("具名同意", note("同意人：" + esc(rel || "家人") + " " + esc(mine.display_name)) + note("分享给：" + esc(houseName(siteId))) +
+    '<label class="chk"><input type="checkbox" id="ag-contacts" value="family_contacts">家人联系方式</label><div id="ag-people">' + peopleBoxes + "</div>" +
+    '<label class="chk"><input type="checkbox" id="ag-album" value="album">家族相册和故事</label>' +
+    '<label class="chk"><input type="checkbox" id="ag-prior" value="prior_records">以前房子的照护记录</label>' +
+    '<label>有效期<select id="ag-exp"><option value="service_end_plus_3m">到服务结束 3 个月</option><option value="custom">自己定一个日期</option></select></label><label>日期<input id="ag-date" type="date"></label>' +
+    '<p>' + btn("consent-yes", "我同意", ' data-person="' + personId + '" data-site="' + siteId + '" data-request="' + esc(requestId || "") + '" data-consenter="' + mine.id + '"') + " " +
+    (requestId ? btnG("decline", "不同意，返回", ' data-id="' + requestId + '"') : '<a class="btn g" href="#/home/' + personId + '/notices">不同意，返回</a>') + "</p>");
+}
+
+async function houseRouter(r) {
+  var site = r.parts[1];
+  var h = HOUSE[site];
+  if (!h) return gate("没有这座房子。");
+  if (!S.current) return gate("请先登录。");
+  if (site === "INS-0005") {
+    if (S.webteam || S.familySide) return homeRouter({ parts: ["home"].concat(r.parts.slice(2)), page: "home", q: r.q });
+    if (S.lead) return gate("总负责人不看家人自己的页面，也不看故事。");
+    return gate("我的家只给本人和家人。这里没有员工入口。");
+  }
+  if (S.familySide) return gate("家人请在我的家查看服务历史。这座服务房子的病人页不给家人改。");
+  if (!canOpenHouse(site)) return gate("您不在这座房子工作，所以看不到这里的人。");
+  var kind = r.parts[2] || "home";
+  var id = r.parts[3] || "";
+  if (kind === "people" || kind === "home") return houseHome(site, kind === "people");
+  if (kind === "reg") return regPage(site);
+  if (kind === "news") return newsPage(site);
+  if (kind === "reset") return resetPage(site);
+  if (kind === "access") return accessPage(site);
+  if (kind === "more") return morePage(site);
+  if (kind === "p" && id) return patientPage(site, id, r.parts[4] || "");
+  if (kind === "assess" && id) return assessPage(site, id);
+  return houseHome(site, false);
+}
+async function houseHome(site, onlyPeople) {
+  var h = HOUSE[site];
+  var pack = await loadSite(site);
+  var buttons = pack.people.map(function (p) {
+    return '<a class="big" href="#/h/' + site + "/p/" + p.id + '"><span>' + personLine(p, svcOf(pack, p.id)) + "</span></a>";
+  }).join("");
+  var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : ""));
+  var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.short) + "</h1><p>" + esc(h.name) + " · " + esc(whoZh()) + "</p><p>" + place + " 只做就医协助。请只写虚构资料。</p></div>";
+  var readNote = ro() ? note("您只能看，不能写、不能传图、不能改药。") : "";
+  var desk = isFrontDesk(site);
+  var empty = "这里还没有人。可以先登记一位。";
+  var actions = "";
+  if (!onlyPeople && !ro()) {
+    if (perm(site, "register")) actions += '<a class="big" href="#/h/' + site + '/reg">登记一位新人<small>记下姓名和出生年，得到认领口令</small></a>';
+    if (!desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">传一张图<small>只传示意图</small></a>';
+    if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">传一张图<small>前台可以传图，不看健康记录</small></a>';
+    if (isHouseLead(site)) actions += '<a class="big" href="#/h/' + site + '/access">谁能看什么<small>给同事打开或关上</small></a>';
+  }
+  return hero + (actions ? card("先做哪一件", actions) : "") + card(desk ? "今天的人" : "今天的人", readNote + (buttons || note(empty)));
+}
+async function regPage(site) {
+  if (ro()) return gate("这个身份不能代登记。");
+  if (!perm(site, "register")) return gate(site === "INS-0002" ? "护工不能在养老院代登记。" : "这个身份不能在这里代登记。");
+  var saved = "";
+  if (S.lastReg) saved = card("登记好了", "<p>编号 <b>" + esc(S.lastReg.yh_no || "") + "</b></p><p>认领口令 <b>" + esc(S.lastReg.claim_token || "") + "</b></p>" + note("请把口令和出生年份交给本人或家人。对方在「认领」里填上，就能看到自己的页面。"));
+  var dup = S.dup ? '<p>' + btn("reg-confirm", "仍要再记一位") + "</p>" : "";
+  return saved + card("登记一位新人", note("只填虚构的姓名和出生年。如果已经有同名、同一年出生的人，会先问您一句。") +
+    '<label>姓名<input id="rg-name" autocomplete="off"></label><label>性别<select id="rg-sex"><option value="">先不填</option><option value="f">女</option><option value="m">男</option></select></label><label>出生年份<input id="rg-year" inputmode="numeric" placeholder="例如 1945"></label><label>联系电话<input id="rg-phone" autocomplete="off"></label><p>' +
+    btn("register", "保存", ' data-site="' + site + '"') + "</p>" + dup);
+}
+async function newsPage(site) {
+  var list = await rows("yz_entries", { select: "id,body,created_at,person_id,kind", eq: [["institution_id", site], ["kind", "news"]], nulls: ["deleted_at"], order: "created_at", asc: false });
+  list = list.filter(function (e) { return !e.person_id; });
+  var html = list.map(function (e) { return '<div class="row">' + esc(e.body || "") + "</div>"; }).join("");
+  var form = ro() ? "" : card("写一条动态", '<textarea id="news-body"></textarea><p>' + btn("news-save", "保存动态", ' data-site="' + site + '"') + "</p>");
+  return card("房子动态", html || note("还没有动态。")) + form;
+}
+function resetPage(site) {
+  if (!(isHouseLead(site) || S.lead || S.orgIds.length)) return gate("只有这座房子的负责人或总负责人可以重置。");
+  return card("重置", note("重置这座房子的测试数据。示例会回来，这次新加的会被清掉。") + "<p>" + btn("reset-house", "重置这座房子", ' data-site="' + site + '"') + "</p>" + (S.current ? "<p>" + btnG("reset-mine", "清掉我输入的", ' data-site="' + site + '"') + "</p>" : ""));
+}
+async function accessPage(site) {
+  var matrix = await rpc("yz_access_matrix", { site: site });
+  var html = (matrix || []).map(function (row) {
+    var cells = PERMS.map(function (key) {
+      var cell = (row.perms && row.perms[key]) || {};
+      var label = PERM_ZH[key] + (cell.value ? " 开" : " 关");
+      var meta = "默认" + (cell.default ? "开" : "关") + (cell.overridden && cell.set_at ? " · 改过 " + String(cell.set_at).slice(0, 10) : "");
+      if (row.is_me) return '<div class="row"><button type="button" class="btn lock" data-act="access-self">' + label + "</button>" + note(meta + " · 自己这行只读") + "</div>";
+      if (cell.locked) return '<div class="row"><button type="button" class="btn lock" data-act="access-lock" data-site="' + site + '" data-user="' + row.user_id + '" data-perm="' + key + '">锁 ' + label + "</button>" + note(meta) + "</div>";
+      return '<div class="row">' + btn(cell.value ? "access-off" : "access-on", label, ' data-site="' + site + '" data-user="' + row.user_id + '" data-perm="' + key + '"') + " " + btnG("access-clear", "恢复默认", ' data-site="' + site + '" data-user="' + row.user_id + '" data-perm="' + key + '"') + note(meta) + "</div>";
+    }).join("");
+    return card(esc(row.name || "员工") + " · " + esc(ROLE_ZH[row.house_role] || ""), note((row.work_type === "part_time" ? "兼职" : "全职") + (row.is_me ? " · 这是您自己" : "")) + cells);
+  }).join("");
+  return card("谁能看什么", note("灰色的锁是规则不允许打开的。自己那一行不能改。")) + html;
+}
+async function morePage(site) {
+  var pack = await loadSite(site);
+  var cur = currentPeople(pack);
+  S._uploadChoices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
+  var up = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传真人照片。") + uploadBox(site, "", "yz-test-media")) : "";
+  var links = '<p><a class="btn g" href="#/h/' + site + '/news">房子动态</a> <a class="btn g" href="#/resources">资源库</a> ';
+  if (perm(site, "see_summary") || isHouseLead(site) || S.lead) links += '<a class="btn g" href="#/summary">运营汇总</a> ';
+  if (isHouseLead(site)) links += '<a class="btn g" href="#/h/' + site + '/access">谁能看什么</a> <a class="btn g" href="#/h/' + site + '/reset">重置</a>';
+  links += "</p>";
+  S._uploadChoices = null;
+  var choices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
+  var upload = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传真人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media")) : "";
+  return card(esc(houseName(site)), links) + upload + card("今天的状态", statusButtons(site));
+}
+function statusButtons(site, personId) {
+  return ["待去", "进行中", "已完成"].map(function (st) {
+    return btnG("task-status", st, ' data-site="' + site + '" data-person="' + (personId || "") + '" data-status="' + st + '"');
+  }).join(" ") + note("点一个状态，会记到今天的照护里。用词是已完成、进行中、待去。");
+}
+
+async function patientPage(site, id, section) {
+  if (S.webteam) await logPerson(id);
+  var person = await fetchPerson(id);
+  if (!person) return gate("看不到这个人。");
+  var homeOnly = person.institution_id === "INS-0005";
+  var pack = await loadSite(site);
+  var svc = svcOf(pack, id);
+  if (homeOnly && !svc && !S.webteam) return gate("不能打开家人的页面。");
+  if (S.lead && !S.webteam && homeOnly && !svc) return gate("总负责人不看家人自己的页面。");
+  var claimNote = "";
+  if (!person.claimed_by) {
+    try {
+      var claims = await rows("yz_claims", { select: "token,claimed_at", eq: [["person_id", id]] });
+      var openClaim = null;
+      claims.forEach(function (c) { if (!c.claimed_at) openClaim = c; });
+      if (openClaim) claimNote = note("认领口令 " + esc(openClaim.token));
+    } catch (e) { claimNote = ""; }
+  }
+  var head = card(esc(person.display_name), note((person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + (person.claimed_by ? "已认领" : "还没认领") + (svc ? " · " + (svc.status === "current" ? "正在服务" : "服务已结束") : "")) + claimNote + (ro() ? note("您只能看，不能写、不能传图、不能改药。") : ""));
+  if (isFrontDesk(site)) {
+    if (section && section !== "photos") return head + gate("前台只看名单和基本资料，不看健康记录。");
+    if (section === "photos") return head + await carePhotos(site, person);
+    return head + card("前台可以做", '<a class="big" href="#/h/' + site + "/p/" + id + '/photos">传一张图<small>测试期只传示意图，不传真人照片</small></a>');
+  }
+  if (section === "care") return head + await careSection(site, person, svc);
+  if (section === "meds") return head + await medsSection(site, person);
+  if (section === "photos") return head + await carePhotos(site, person);
+  if (section === "contacts") return head + await contactsSection(site, person);
+  if (section === "prior") return head + await priorSection(site, person);
+  if (section === "sent") return head + await sentSection(site, person);
+  if (section === "assess") return head + await assessSection(site, person, false);
+  var links = "";
+  function bigLink(href, title, sub) { links += '<a class="big" href="' + href + '">' + title + "<small>" + sub + "</small></a>"; }
+  if (ro()) bigLink("#/h/" + site + "/p/" + id + "/care", "看照护记录", "只能看，不能写");
+  else if (perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/care", "今天做了什么", "点一句就保存");
+  if (ro() || perm(site, "see_dose") || perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/meds", "吃药提醒", (ro() || perm(site, "see_dose")) ? "看药名和剂量" : "平时只提醒，发药时才看这一剂");
+  if (!ro() && perm(site, "assess")) bigLink("#/h/" + site + "/assess/" + id, "做一次评估", "按营养、运动、睡眠等来选");
+  else if (ro()) bigLink("#/h/" + site + "/assess/" + id, "看评估", "只看结果，不能新写");
+  if (ro()) bigLink("#/h/" + site + "/p/" + id + "/photos", "看照片", "只能看");
+  else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "传一张图", "测试期只传示意图，不传真人照片");
+  bigLink("#/h/" + site + "/p/" + id + "/contacts", "家人电话", "只有家人同意过的才会出现");
+  bigLink("#/h/" + site + "/p/" + id + "/prior", "以前在别的房子", "要家人同意才看得到");
+  var end = "";
+  if (!ro() && svc && svc.status === "current" && isHouseLead(site)) end = "<p>" + btn("end-svc", "结束服务", ' data-id="' + svc.id + '"') + "</p>";
+  return head + card("打开一项", links + end + note("筛查结果不等于诊断；需要时只做就医协助。"));
+}
+async function careSection(site, person, svc) {
+  var list = await rows("yz_entries", { select: "id,kind,body,created_at,data", eq: [["institution_id", site], ["person_id", person.id]], nulls: ["deleted_at"], order: "created_at", asc: false });
+  list = list.filter(function (e) { return ["care", "note", "handover", "quick", "task", "med_remind"].indexOf(e.kind) >= 0; });
+  var html = list.map(function (e) {
+    var st = e.data && e.data.status ? " · " + esc(e.data.status) : "";
+    return '<div class="row">' + esc(e.body || "") + st + note(esc(String(e.created_at || "").slice(0, 16))) + "</div>";
+  }).join("");
+  var form = "";
+  if (!ro() && perm(site, "write_care")) {
+    var quick = ["精神好", "吃得好", "走得稳", "已休息"].map(function (w) {
+      return btn("quick-care", w, ' data-site="' + site + '" data-person="' + person.id + '" data-text="' + w + '"');
+    }).join(" ");
+    form = card("今天做了什么", note("点一句就保存，也可以自己写。") + "<p>" + quick + "</p>" + '<textarea id="care-body" placeholder="例如：散步二十分钟"></textarea><p>' + btn("care-save", "保存", ' data-site="' + site + '" data-person="' + person.id + '" data-kind="care"') + "</p>" + statusButtons(site, person.id));
+  }
+  return card("照护记录", html || note("还没有照护记录。")) + form;
+}
+async function medsSection(site, person) {
+  var see = perm(site, "see_dose") || S.lead || S.webteam || S.familySide;
+  var cols = see ? "id,drug_name,dose,schedule" : "id,drug_name,schedule";
+  var meds = [];
+  try { meds = await rows("yz_meds", { select: cols, eq: [["site_id", site], ["person_id", person.id]], nulls: ["deleted_at"] }); } catch (e) { meds = []; }
+  if (see && !ro() && perm(site, "write_care")) await ensureReminders(site, person, meds);
+  var html = "";
+  if (see) {
+    html = meds.map(function (m) {
+      var dose = m.dose ? " · 剂量 " + esc(m.dose) : "";
+      var give = (!ro() && perm(site, "write_care")) ? btn("give-dose", "发这一剂", ' data-id="' + m.id + '"') : "";
+      return '<div class="row"><b>' + esc(m.drug_name) + "</b>" + dose + (m.schedule ? " · " + esc(m.schedule) : "") + "<br>" + give + "</div>";
+    }).join("");
+  } else {
+    var reminders = await rows("yz_entries", { select: "id,body,data", eq: [["institution_id", site], ["person_id", person.id], ["kind", "med_remind"]], nulls: ["deleted_at"] });
+    html = '<p>提醒吃药</p>' + reminders.map(function (e) {
+      var mid = e.data && e.data.med_id;
+      return '<div class="row">' + esc(e.body || "提醒吃药") + (mid && perm(site, "write_care") ? "<br>" + btn("give-dose", "发这一剂", ' data-id="' + mid + '"') : "") + "</div>";
+    }).join("");
+    if (!reminders.length) html += note("剂量不在这里显示。有人记下提醒之后，才能发这一剂。");
+  }
+  var form = "";
+  if (!ro() && perm(site, "edit_meds")) {
+    form = card("加一种药", '<label>药名<input id="med-name"></label><label>剂量<input id="med-dose"></label><label>用法<input id="med-sch" placeholder="每日早餐后"></label><p>' + btn("med-add", "保存用药", ' data-site="' + site + '" data-person="' + person.id + '"') + "</p>" + note("只做就医协助，这里不调整处方。"));
+  }
+  return card("用药", html || note("还没有用药。")) + form;
+}
+async function ensureReminders(site, person, meds) {
+  if (!meds || !meds.length) return;
+  var existing = await rows("yz_entries", { select: "id,data", eq: [["institution_id", site], ["person_id", person.id], ["kind", "med_remind"]], nulls: ["deleted_at"] });
+  var have = {};
+  existing.forEach(function (e) { if (e.data && e.data.med_id) have[e.data.med_id] = 1; });
+  for (var i = 0; i < meds.length; i++) {
+    if (have[meds[i].id]) continue;
+    await sb.from("yz_entries").insert({ institution_id: site, person_id: person.id, kind: "med_remind", body: "提醒吃药", data: { med_id: meds[i].id }, author_id: S.uid, author_role: (roleRow(site) && roleRow(site).house_role) || "" });
+  }
+}
+async function carePhotos(site, person) {
+  person._site = site;
+  var page = await albumPage(person, false);
+  if (ro() || !perm(site, "upload_media")) return page;
+  var pack = await loadSite(site);
+  var cur = currentPeople(pack);
+  var choices = cur.map(function (p) { return '<option value="' + p.id + '"' + (p.id === person.id ? " selected" : "") + ">" + esc(p.display_name) + "</option>"; }).join("");
+  return page + card("上传", note("测试期只传示意图，不传真人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, person.id, "yz-test-media"));
+}
+async function contactsSection(site, person) {
+  var consents = await rows("yz_consents", { select: "id,items,revoked_at", eq: [["person_id", person.id], ["site_id", site]] });
+  var active = consents.filter(function (c) { return !c.revoked_at && (c.items || []).indexOf("family_contacts") >= 0; });
+  if (!active.length) {
+    var ask = (!ro() && roleRow(site)) ? btn("ask-consent", "请本人或家人分享", ' data-site="' + site + '" data-person="' + person.id + '" data-item="family_contacts"') : "";
+    return card("家人联系方式", note("请本人／家人分享。") + ask);
+  }
+  var ids = active.map(function (c) { return c.id; });
+  var contacts = await rows("yz_consent_contacts", { select: "display_name,relation_label,phone,consent_id", in: ["consent_id", ids] });
+  var html = contacts.map(function (c) { return '<div class="row"><b>' + esc(c.relation_label) + " " + esc(c.display_name) + "</b>" + (c.phone ? note(esc(c.phone)) : "") + note("姓名不能点开。") + "</div>"; }).join("");
+  return card("家人联系方式", html || note("同意里还没有勾选联系人。"));
+}
+async function priorSection(site, person) {
+  var all = await rows("yz_entries", { select: "id,kind,body,institution_id,created_at", eq: [["person_id", person.id]], nulls: ["deleted_at"], order: "created_at", asc: false });
+  var prior = all.filter(function (e) { return e.institution_id && e.institution_id !== site; });
+  if (!prior.length) {
+    var ask = (!ro() && roleRow(site)) ? btn("ask-consent", "请本人或家人分享", ' data-site="' + site + '" data-person="' + person.id + '" data-item="prior_records"') : "";
+    return card("以前房子的记录", note("请本人／家人分享。现在看不到别的房子的记录。") + ask);
+  }
+  var html = prior.map(function (e) { return '<div class="row">' + esc(houseName(e.institution_id)) + " · " + esc(e.body || "") + "</div>"; }).join("");
+  return card("以前房子的记录", html);
+}
+async function sentSection(site, person) {
+  var sends = await rows("yz_resource_sends", { select: "id,resource_id,note,sent_at", eq: [["person_id", person.id], ["site_id", site]], nulls: ["deleted_at"] });
+  var ids = sends.map(function (s) { return s.resource_id; });
+  var res = ids.length ? await rows("yz_resources", { select: "id,title", in: ["id", ids] }) : [];
+  var names = {};
+  res.forEach(function (r) { names[r.id] = r.title; });
+  var html = sends.map(function (s) { return '<div class="row">' + esc(names[s.resource_id] || "一份资料") + (s.note ? " · " + esc(s.note) : "") + "</div>"; }).join("");
+  return card("已发资料", html || note("还没有从资源库发来的资料。"));
+}
+async function assessSection(site, person, form) {
+  var results = await rows("yz_assessment_results", { select: "id,tool_code,track,score,level,assessed_on", eq: [["person_id", person.id], ["site_id", site]], nulls: ["deleted_at"], order: "assessed_on", asc: false });
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,show_items,visibility", order: "sort", asc: true });
+  var byCode = {};
+  tools.forEach(function (t) { byCode[t.code] = t; });
+  function block(track, title) {
+    var rowsHtml = results.filter(function (r) { return r.track === track; }).map(function (r) {
+      var t = byCode[r.tool_code] || {};
+      return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> · " + esc(r.level || "") + (r.score != null ? " · " + esc(r.score) : "") + note(esc(r.assessed_on || "")) + "</div>";
+    }).join("");
+    return card(title, rowsHtml || note("还没有。"));
+  }
+  return block("official", "官方评估") + block("platform", "平台评估") + note("筛查结果不等于诊断；需要时只做就医协助。") + (form === false ? "" : "");
+}
+async function assessPage(site, id) {
+  if (S.webteam) await logPerson(id);
+  var person = await fetchPerson(id);
+  if (!person) return gate("看不到这个人。");
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,show_items,measures", order: "sort", asc: true });
+  var can = !ro() && perm(site, "assess");
+  var html = card("选评估", note("按吃、动、睡这些方面来选。需要授权的，只写名称、出处和「需授权」，不列出具体问题。") + note("筛查结果不等于诊断；需要时只做就医协助。"));
+  PILLARS.forEach(function (p) {
+    var group = tools.filter(function (t) { return t.pillar === p[0]; });
+    var inner = group.map(function (t) {
+      var box = can ? '<label class="chk"><input type="checkbox" name="tool" value="' + t.code + '" data-show="' + (t.show_items ? "1" : "0") + '">' + esc(t.name_zh) + "</label>" : "<p><b>" + esc(t.name_zh) + "</b></p>";
+      var extra = note("出处：" + esc(t.citation) + " · " + esc(t.licence_tag || ""));
+      if (!t.show_items) extra += note("需授权");
+      else extra += note("可以做简单录入。");
+      var inputs = "";
+      if (can) inputs = '<div class="tool-box" data-code="' + t.code + '" hidden><label>总分<input id="sc-' + t.code + '" inputmode="decimal"></label><label>等级<input id="lv-' + t.code + '"></label>' + (t.show_items ? '<label>一句说明<input id="nt-' + t.code + '"></label>' : "") + "</div>";
+      return box + extra + inputs;
+    }).join("") || note("这一支柱还没有可选的工具。");
+    html += '<div class="grp"><b>' + p[1] + "</b>" + inner + "</div>";
+  });
+  if (can) html += "<p>" + btn("assess-save", "保存勾选的评估", ' data-site="' + site + '" data-person="' + id + '"') + "</p>";
+  html += await assessSection(site, person, false);
+  return html;
+}
+
+function paint() {
+  var r = parse();
+  var site = "INS-0005";
+  if (r.page === "h" && HOUSE[r.parts[1]]) site = r.parts[1];
+  else if (S.lead && !S.familySide) site = "INS-0002";
+  else if (!S.familySide && !S.webteam && S.current) site = defaultSite();
+  var h = HOUSE[site];
+  var root = document.documentElement.style;
+  root.setProperty("--teal", h.color);
+  root.setProperty("--deep", h.deep);
+  root.setProperty("--bg", h.bg);
+  document.getElementById("ttl").textContent = h.short;
+  var sub = whoZh() || "请登录";
+  if (S.webteam) sub = "技术团队 · 查看会被记下";
+  document.getElementById("sub").textContent = sub;
+  var sw = document.getElementById("sw");
+  sw.textContent = S.current ? "切换身份" : "登录";
+  document.getElementById("houses").innerHTML = HOUSE_ORDER.map(function (id) {
+    var on = id === site ? ' class="on"' : "";
+    return '<a' + on + ' href="#/h/' + id + '">' + HOUSE[id].short + "</a>";
+  }).join("");
+  document.getElementById("bottom").innerHTML = tabs(site);
+}
+function tabs(site) {
+  function a(href, text) { var on = location.hash.indexOf(href) === 0 ? ' class="on"' : ""; return "<a" + on + ' href="' + href + '">' + text + "</a>"; }
+  if (!S.current) return a("#/resources", "资源") + a("#/enter", "登录");
+  if (S.webteam) return a("#/web", "全部房子") + a("#/resources", "资源") + a("#/audit", "审计日志");
+  if (S.lead) return a("#/summary", "总览") + a("#/roles", "角色分配") + a("#/resources", "资源");
+  if (S.familySide) return a("#/home", "首页") + a("#/home/me/circle", "家人") + a("#/home/me/notices", "通知") + a("#/resources", "资源");
+  return a("#/h/" + site, "首页") + a("#/h/" + site + "/people", "病人") + a("#/resources", "资源") + a("#/h/" + site + "/more", "更多");
+}
+
+async function show() {
+  var r = parse();
+  if (r.page === "pick") return pickPage();
+  if (r.page === "unassigned") return unassignedPage();
+  if (r.page === "enter") return enterPage() + (S.current ? "" : card("还没登录", note("还没登录时，只能看公开的资料。") + '<p><a class="btn" href="#/resources">看公开资料</a></p>'));
+  if (r.page === "resources") return resourcePage();
+  if (!S.current) return gate("请先登录。未登录只能看资源库的公开部分。");
+  if (r.page === "web") return (S.webteam || S.lead) ? allHousesPage() : gate("这一页是技术团队用的。");
+  if (r.page === "summary") return summaryPage();
+  if (r.page === "roles") return rolesPage();
+  if (r.page === "audit") return auditPage();
+  if (r.page === "claim") return claimPage(r.q.token || "");
+  if (r.page === "rel") return relPage(r.parts[1]);
+  if (r.page === "consent") return consentPage(r.parts[1], r.parts[2], r.q.request || "");
+  if (r.page === "home") return homeRouter(r);
+  if (r.page === "h") return houseRouter(r);
+  return gate("没有这一页。");
+}
+async function render() {
+  var n = ++S.seq;
+  window.scrollTo(0, 0);
+  paint();
+  var app = document.getElementById("app");
+  app.innerHTML = note("正在读取…");
+  try {
+    var html = await show();
+    if (n !== S.seq) return;
+    app.innerHTML = errBox() + flashBox() + html;
+    S.err = "";
+  } catch (e) {
+    if (n !== S.seq) return;
+    app.innerHTML = card("没有完成", "<p>" + esc(errText(e)) + "</p>");
+  }
+}
+
+function val(id) { var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; }
+function checked(name) {
+  var out = [];
+  document.querySelectorAll('input[name="' + name + '"]:checked').forEach(function (el) { out.push(el.value); });
+  return out;
+}
+async function actDo(act, el) {
+  if (act === "back") { history.back(); return; }
+  if (act === "sos") return openModal("紧急", "<p>紧急情况请同时电话或当面告诉身边的人。这里只做就医协助，不代替急救电话。</p><p>" + btn("close-modal", "知道了") + "</p>");
+  if (act === "voice") return voiceModal();
+  if (act === "close-modal") { document.getElementById("modal").hidden = true; return; }
+  if (act === "tap") return tap(el.getAttribute("data-login"));
+  if (act === "signout") { await sb.auth.signOut(); S.current = null; go("#/enter"); return; }
+  if (act === "claim-fill") { document.getElementById("claim-token").value = el.getAttribute("data-token"); document.getElementById("claim-year").value = el.getAttribute("data-year"); return; }
+  if (act === "claim") return doClaim();
+  if (act === "open-rel") return openRel(el.getAttribute("data-id"));
+  if (act === "save-profile") return saveProfile(el.getAttribute("data-id"));
+  if (act === "story-new") return storyNew(el.getAttribute("data-person"));
+  if (act === "story-save") return storySave(el.getAttribute("data-id"));
+  if (act === "share-save") return shareSave(el);
+  if (act === "decline") { await rpc("yz_decline_request", { request_id: el.getAttribute("data-id") }); ok("已记下不同意"); go("#/home/me/notices"); return; }
+  if (act === "revoke") return revoke(el.getAttribute("data-id"));
+  if (act === "consent-yes") return giveConsent(el);
+  if (act === "register") return doRegister(el.getAttribute("data-site"), false);
+  if (act === "reg-confirm") return doRegister(S.dupSite, true);
+  if (act === "news-save") return saveNews(el.getAttribute("data-site"));
+  if (act === "care-save") return saveCare(el);
+  if (act === "quick-care") return quickCare(el);
+  if (act === "task-status") return saveTask(el);
+  if (act === "med-add") return addMed(el);
+  if (act === "give-dose") return giveDose(el.getAttribute("data-id"));
+  if (act === "upload") return doUpload(el);
+  if (act === "assess-save") return saveAssess(el);
+  if (act === "ask-consent") return askConsent(el);
+  if (act === "end-svc") return endSvc(el.getAttribute("data-id"));
+  if (act === "reset-house") return doReset(el.getAttribute("data-site"), false);
+  if (act === "reset-mine") return doReset(el.getAttribute("data-site"), true);
+  if (act === "reset-all") return resetAll();
+  if (act === "pick-user") { S.pickUser = el.getAttribute("data-id"); ok("已选好"); return; }
+  if (act === "role-save") return saveRole();
+  if (act === "role-end") { await rpc("yz_end_role", { role_id: el.getAttribute("data-id"), end_on: ymd() }); ok("已结束"); render(); return; }
+  if (act === "access-self") { fail("cannot_set_self"); try { await rpc("yz_set_access", { site: defaultSite(), target: S.uid, perm: "see_patients", allowed: true }); } catch (e) { fail(e); } return; }
+  if (act === "access-lock") { try { await rpc("yz_set_access", { site: el.getAttribute("data-site"), target: el.getAttribute("data-user"), perm: el.getAttribute("data-perm"), allowed: true }); } catch (e) { fail(e); return; } return; }
+  if (act === "access-on" || act === "access-off" || act === "access-clear") return setAccess(el, act);
+  if (act === "res-add") return addResource();
+  if (act === "res-pick") return pickSend();
+  if (act === "res-send") return sendResource(el);
+  if (act === "tool-toggle") return;
+}
+async function onAct(act, el) { try { await actDo(act, el); } catch (e) { fail(e); } }
+
+async function tap(login) {
+  var res = await sb.auth.signInWithPassword({ email: login + "@test.yuanhou.local", password: "Demo1234" });
+  if (res.error) { fail(res.error, "登录"); return; }
+  await refreshIdentity();
+  go(homeHash());
+}
+async function doClaim() {
+  var token = val("claim-token");
+  var year = parseInt(val("claim-year"), 10);
+  if (!token || !year) { fail("请填写口令和出生年份。"); return; }
+  var data = await rpc("yz_claim", { token: token, birth_year: year });
+  await refreshIdentity();
+  S.flash = "<p><b>已认领</b>。编号 " + esc(data && data.yh_no || "") + "</p>";
+  toast("已认领");
+  go("#/home");
+}
+async function openRel(id) {
+  var view = await rpc("yz_relative_view", { relative: id });
+  if (S.webteam) await logPerson(id);
+  if (view && view.mode === "full") { go("#/home/" + id); return; }
+  S.flash = "";
+  go("#/rel/" + id);
+}
+async function saveProfile(id) {
+  var year = val("pf-year");
+  var person = await fetchPerson(id);
+  var extra = Object.assign({}, (person && person.extra) || {}, { note: val("pf-note") });
+  var patch = { display_name: val("pf-name"), sex: val("pf-sex"), contact_phone: val("pf-phone"), extra: extra, birth_year: year ? parseInt(year, 10) : null };
+  var res = await sb.from("yz_people").update(patch).eq("id", id);
+  if (res.error) return fail(res.error, "保存");
+  S.mine = null;
+  ok("已保存");
+  render();
+}
+async function storyNew(pid) {
+  var body = val("st-new-body");
+  if (!body) return fail("请写故事正文。");
+  var res = await sb.from("yz_family_stories").insert({ person_id: pid, title: val("st-new-title"), body: body, author_id: S.uid, author_name: S.current.name });
+  if (res.error) return fail(res.error, "故事");
+  ok("已保存");
+  render();
+}
+async function storySave(id) {
+  var res = await sb.from("yz_family_stories").update({ title: val("st-title-" + id), body: val("st-body-" + id) }).eq("id", id);
+  if (res.error) return fail(res.error, "故事");
+  ok("已保存");
+}
+async function shareSave(el) {
+  var owner = el.getAttribute("data-owner");
+  var viewer = el.getAttribute("data-viewer");
+  var id = el.getAttribute("data-id");
+  var sections = checked("sh-" + viewer);
+  var res = id
+    ? await sb.from("yz_share_settings").update({ sections: sections, updated_by: S.uid }).eq("id", id)
+    : await sb.from("yz_share_settings").insert({ owner_person_id: owner, viewer_person_id: viewer, sections: sections, updated_by: S.uid });
+  if (res.error) return fail(res.error, "分享");
+  ok("已保存");
+  render();
+}
+async function revoke(id) {
+  if (!window.confirm("撤回之后，这座房子马上看不到家人联系方式和以前的记录。确定撤回？")) return;
+  await rpc("yz_revoke_consent", { consent_id: id });
+  ok("已撤回");
+  render();
+}
+async function giveConsent(el) {
+  var items = [];
+  if (document.getElementById("ag-contacts") && document.getElementById("ag-contacts").checked) items.push("family_contacts");
+  if (document.getElementById("ag-album") && document.getElementById("ag-album").checked) items.push("album");
+  if (document.getElementById("ag-prior") && document.getElementById("ag-prior").checked) items.push("prior_records");
+  var exp = val("ag-exp") || "service_end_plus_3m";
+  var payload = {
+    person_id: el.getAttribute("data-person"),
+    site_id: el.getAttribute("data-site"),
+    consenter_person_id: el.getAttribute("data-consenter"),
+    items: items,
+    contact_person_ids: checked("ct"),
+    expiry_kind: exp,
+    expires_at: exp === "custom" && val("ag-date") ? val("ag-date") + "T23:59:00+08:00" : null,
+    request_id: el.getAttribute("data-request") || null,
+    start_service: false
+  };
+  var data = await rpc("yz_give_consent", { payload: payload });
+  ok("已同意");
+  S.flash = "<p>已同意。同意人关系：" + esc((data && data.consenter_relation) || "") + "</p>";
+  go("#/home/" + payload.person_id + "/consents");
+}
+async function doRegister(site, confirmDup) {
+  var payload = { display_name: val("rg-name") || (S.dup && S.dup.display_name), sex: val("rg-sex") || (S.dup && S.dup.sex) || "", birth_year: val("rg-year") || (S.dup && S.dup.birth_year) || "", contact_phone: val("rg-phone") || (S.dup && S.dup.contact_phone) || "" };
+  if (confirmDup) payload.confirm_duplicate = "true";
+  S.dupSite = site;
+  try {
+    var data = await rpc("yz_house_register", { site: site, payload: payload });
+    S.dup = null;
+    S.lastReg = data;
+    ok("已保存");
+    render();
+  } catch (e) {
+    var raw = errText(e);
+    if (String(e && e.message || e).indexOf("duplicate_person") >= 0) {
+      S.dup = payload;
+      S.err = ZH.duplicate_person;
+      render();
+      return;
+    }
+    fail(e, "登记");
+  }
+}
+async function saveNews(site) {
+  var body = val("news-body");
+  if (!body) return fail("请写内容。");
+  var res = await sb.from("yz_entries").insert({ institution_id: site, person_id: null, kind: "news", body: body, data: {}, author_id: S.uid, author_role: (roleRow(site) && roleRow(site).house_role) || "" });
+  if (res.error) return fail(res.error, "动态");
+  ok("已保存");
+  render();
+}
+async function saveCare(el) {
+  var body = val("care-body");
+  if (!body) return fail("请写内容。");
+  var res = await sb.from("yz_entries").insert({ institution_id: el.getAttribute("data-site"), person_id: el.getAttribute("data-person"), kind: el.getAttribute("data-kind") || "care", body: body, data: {}, author_id: S.uid, author_role: (roleRow(el.getAttribute("data-site")) && roleRow(el.getAttribute("data-site")).house_role) || "" });
+  if (res.error) return fail(res.error, "照护");
+  ok("已保存");
+  render();
+}
+async function quickCare(el) {
+  var site = el.getAttribute("data-site");
+  var res = await sb.from("yz_entries").insert({ institution_id: site, person_id: el.getAttribute("data-person"), kind: "care", body: el.getAttribute("data-text") || "记下了", data: {}, author_id: S.uid, author_role: (roleRow(site) && roleRow(site).house_role) || "" });
+  if (res.error) return fail(res.error, "照护");
+  ok("已保存");
+  render();
+}
+async function saveTask(el) {
+  var site = el.getAttribute("data-site");
+  var status = el.getAttribute("data-status");
+  var pid = el.getAttribute("data-person");
+  if (!pid) return fail("请先打开一位病人，再记状态。");
+  var res = await sb.from("yz_entries").insert({ institution_id: site, person_id: pid, kind: "task", body: "今天的照护", data: { status: status }, author_id: S.uid, author_role: (roleRow(site) && roleRow(site).house_role) || "" });
+  if (res.error) return fail(res.error, "状态");
+  ok("已记下：" + status);
+  render();
+}
+async function addMed(el) {
+  var res = await sb.from("yz_meds").insert({ person_id: el.getAttribute("data-person"), site_id: el.getAttribute("data-site"), drug_name: val("med-name"), dose: val("med-dose"), schedule: val("med-sch"), created_by: S.uid });
+  if (res.error) return fail(res.error, "用药");
+  ok("已保存");
+  render();
+}
+async function giveDose(id) {
+  var data = await rpc("yz_give_dose", { med_id: id });
+  openModal("这一剂", "<p>药名：" + esc(data.drug_name) + "</p><p>剂量：" + esc(data.dose) + "</p>" + note("关掉以后，剂量不再显示。") + "<p>" + btn("close-modal", "关掉") + "</p>");
+}
+async function doUpload(el) {
+  var input = document.getElementById("up-file");
+  var file = input && input.files && input.files[0];
+  if (!file) return fail("请先选择文件。");
+  var map = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heic", "video/mp4": "mp4", "video/quicktime": "mov" };
+  if (!map[file.type]) return fail("这个文件类型不能传。只能是 jpeg、png、webp、heic、mp4。");
+  if (file.size > 25 * 1024 * 1024) return fail("文件超过 25 MB。");
+  var bucket = el.getAttribute("data-bucket");
+  var site = el.getAttribute("data-site");
+  var pid = (document.getElementById("up-pid") && document.getElementById("up-pid").value) || el.getAttribute("data-person");
+  if (!pid) return fail("请选择要传到谁的页面。");
+  var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(16) + Math.random().toString(16).slice(2));
+  var path = bucket === "yz-family-media" ? (pid + "/" + id + "." + map[file.type]) : (site + "/person/" + pid + "/" + id + "." + map[file.type]);
+  var up = await sb.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) return fail(up.error, "上传");
+  var cap = val("up-cap") || "示意图";
+  var ins = bucket === "yz-family-media"
+    ? await sb.from("yz_family_media").insert({ person_id: pid, storage_path: path, mime: file.type, size_bytes: file.size, caption: cap, uploaded_by: S.uid })
+    : await sb.from("yz_media").insert({ institution_id: site, person_id: pid, storage_path: path, mime: file.type, size_bytes: file.size, caption: cap, uploaded_by: S.uid });
+  if (ins.error) return fail(ins.error, "保存文件记录");
+  ok("已保存");
+  render();
+}
+async function saveAssess(el) {
+  var site = el.getAttribute("data-site");
+  var pid = el.getAttribute("data-person");
+  var tools = checkedNames("tool");
+  if (!tools.length) return fail("请先勾选评估。");
+  for (var i = 0; i < tools.length; i++) {
+    var code = tools[i];
+    var showItems = false;
+    document.querySelectorAll('input[name="tool"]').forEach(function (n) { if (n.value === code) showItems = n.getAttribute("data-show") === "1"; });
+    var answers = showItems ? { note: val("nt-" + code) } : {};
+    var score = val("sc-" + code);
+    var res = await sb.from("yz_assessment_results").insert({
+      person_id: pid, site_id: site, tool_code: code, track: code === "gbt42195" ? "official" : "platform",
+      score: score === "" ? null : Number(score), level: val("lv-" + code), answers: answers,
+      assessed_on: ymd(), assessed_by: S.uid, assessor_role: (roleRow(site) && roleRow(site).house_role) || "", assessor_name: S.current.name
+    });
+    if (res.error) return fail(res.error, "评估");
+  }
+  ok("已保存");
+  go("#/h/" + site + "/p/" + pid);
+}
+function checkedNames(name) { return checked(name); }
+async function askConsent(el) {
+  await rpc("yz_request_consent", { site: el.getAttribute("data-site"), person: el.getAttribute("data-person"), items: [el.getAttribute("data-item")], note: "请本人或家人分享" });
+  ok("已发出请求");
+}
+async function endSvc(id) {
+  if (!window.confirm("结束后，这座房子马上看不到这位老人。确定结束？")) return;
+  await rpc("yz_end_service", { service_id: id, end_on: ymd() });
+  ok("已结束");
+  render();
+}
+async function removePaths(data) {
+  var media = (data && data.media_paths) || [];
+  var fam = (data && data.family_media_paths) || [];
+  if (typeof media === "string") { try { media = JSON.parse(media); } catch (e) { media = []; } }
+  if (typeof fam === "string") { try { fam = JSON.parse(fam); } catch (e2) { fam = []; } }
+  if (media.length) await sb.storage.from("yz-test-media").remove(media);
+  if (fam.length) await sb.storage.from("yz-family-media").remove(fam);
+}
+async function doReset(site, mine) {
+  if (!window.confirm(mine ? "清掉您这次输入的内容？" : "重置这座房子的测试数据？")) return;
+  var data = await rpc("yz_reset", { inst: site, mine_only: !!mine });
+  await removePaths(data);
+  ok("已重置");
+  render();
+}
+async function resetAll() {
+  if (!window.confirm("重置全部测试房子，恢复示例数据？")) return;
+  var sites = ["INS-0002", "INS-0003", "INS-0004", "INS-0005", "INS-0006"];
+  for (var i = 0; i < sites.length; i++) {
+    var data = await rpc("yz_reset", { inst: sites[i], mine_only: false });
+    await removePaths(data);
+  }
+  ok("示例数据已恢复");
+  render();
+}
+async function saveRole() {
+  if (!S.pickUser) return fail("请先点一位员工。");
+  if (S.pickUser === S.uid) return fail("cannot_assign_self");
+  var sites = checked("role-site");
+  var work = val("role-work");
+  var end = val("role-end");
+  if (work === "part_time" && !end) return fail("兼职请填写结束日期。");
+  await rpc("yz_assign_role", { payload: { user_id: S.pickUser, site_ids: sites, house_role: val("role-name"), work_type: work, starts_on: val("role-start") || ymd(), ends_on: end || null } });
+  ok("已保存");
+  await refreshIdentity();
+  render();
+}
+async function setAccess(el, act) {
+  var allowed = act === "access-clear" ? null : act === "access-on";
+  await rpc("yz_set_access", { site: el.getAttribute("data-site"), target: el.getAttribute("data-user"), perm: el.getAttribute("data-perm"), allowed: allowed });
+  ok(act === "access-clear" ? "已恢复默认" : "已保存");
+  render();
+}
+async function addResource() {
+  var res = await sb.from("yz_resources").insert({ pillar: val("rs-pillar") || "other", kind: "handout", title: val("rs-title"), summary: val("rs-summary"), visibility: val("rs-vis") || "public", created_by: S.uid });
+  if (res.error) return fail(res.error, "资料");
+  ok("已保存");
+  render();
+}
+async function pickSend() {
+  var site = val("rs-send-site");
+  var rid = val("rs-send-id");
+  if (!site || !rid) return fail("请选择资料和房子。");
+  var pack = await loadSite(site);
+  var cur = currentPeople(pack);
+  S.flash = cur.map(function (p) { return '<button type="button" class="big" data-act="res-send" data-person="' + p.id + '" data-site="' + site + '" data-res="' + rid + '">' + esc(p.display_name) + "</button>"; }).join("") || note("这座房子今天没有在服务的人。");
+  render();
+}
+async function sendResource(el) {
+  var res = await sb.from("yz_resource_sends").insert({ person_id: el.getAttribute("data-person"), site_id: el.getAttribute("data-site"), resource_id: el.getAttribute("data-res"), note: "从资源库发出", sent_by: S.uid });
+  if (res.error) return fail(res.error, "发送");
+  ok("已发给这位病人");
+}
+function openModal(title, body) {
+  var m = document.getElementById("modal");
+  m.hidden = false;
+  m.innerHTML = '<div class="box"><h2>' + title + "</h2>" + body + "</div>";
+}
+function voiceModal() {
+  var rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  openModal("语音输入", note("说完后请确认再保存。这个浏览器若不支持，就直接打字。") + '<textarea id="voice-text"></textarea><p>' + btn("voice-go", "开始说话") + " " + btn("voice-save", "保存成一条记录") + "</p>");
+  if (!rec) document.getElementById("voice-text").placeholder = "这个浏览器不能语音，请打字。";
+}
+async function voiceGo() {
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) return fail("这个浏览器不能语音，请直接打字。");
+  var rec = new Rec();
+  rec.lang = "zh-CN";
+  rec.onresult = function (ev) { var t = document.getElementById("voice-text"); if (t) t.value = ev.results[0][0].transcript; };
+  rec.start();
+}
+async function voiceSave() {
+  var text = val("voice-text");
+  if (!text) return fail("没有文字。");
+  var r = parse();
+  if (r.page === "home" && S.familySide) {
+    var list = await myPeople();
+    var self = mySelf(list);
+    var pid = (r.parts[1] && r.parts[1] !== "me" && r.parts[1]) || (self && self.id);
+    if (!pid) return fail("没有找到要写到谁的页面。");
+    var ins = await sb.from("yz_family_stories").insert({ person_id: pid, title: "语音", body: text, author_id: S.uid, author_name: S.current.name });
+    if (ins.error) return fail(ins.error, "语音");
+  } else if (r.page === "h" && r.parts[3] && !ro() && perm(r.parts[1], "write_care")) {
+    var res = await sb.from("yz_entries").insert({ institution_id: r.parts[1], person_id: r.parts[3], kind: "care", body: text, data: { voice: true }, author_id: S.uid, author_role: (roleRow(r.parts[1]) && roleRow(r.parts[1]).house_role) || "" });
+    if (res.error) return fail(res.error, "语音");
+  } else return fail("这一页不能用语音保存。");
+  document.getElementById("modal").hidden = true;
+  ok("已保存");
+  render();
+}
+
+document.body.addEventListener("click", function (e) {
+  var el = e.target.closest && e.target.closest("[data-act]");
+  if (!el) return;
+  if (el.tagName === "A") return;
+  e.preventDefault();
+  var act = el.getAttribute("data-act");
+  if (act === "voice-go") { voiceGo(); return; }
+  if (act === "voice-save") { voiceSave(); return; }
+  onAct(act, el);
+});
+document.body.addEventListener("change", function (e) {
+  if (e.target && e.target.name === "tool") {
+    var box = document.querySelector('.tool-box[data-code="' + e.target.value + '"]');
+    if (box) box.hidden = !e.target.checked;
+  }
+});
+
+function boot() {
+  if (!window.supabase || !window.supabase.createClient) {
+    document.getElementById("app").innerHTML = card("页面没有准备好", "<p>登录组件没有加载。</p>");
+    return;
+  }
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  window.addEventListener("hashchange", function () { render(); });
+  refreshIdentity().then(function () { if (!location.hash) location.hash = "#/enter"; render(); }, function (e) { fail(e, "登录"); render(); });
+}
+boot();
