@@ -28,6 +28,7 @@ var ZH = {
   cannot_set_self: "不能改自己的权限。",
   cannot_assign_self: "不能给自己分配岗位。",
   red_line: "这一项按规则不能打开。",
+  licence_required: "这份评估「需授权」，现在不能填写。",
   org_admin_only: "只有总负责人可以分配岗位。",
   bad_dates: "结束日期不能早于开始日期。",
   consenter_must_be_you: "同意人必须是您自己。",
@@ -327,7 +328,7 @@ async function resourcePage() {
     var tool = null;
     tools.forEach(function (t) { if (t.code === q.tool) tool = t; });
     if (!tool || (tool.visibility !== "public" && !staffish)) return gate("这份资料现在看不到。");
-    var lock = !tool.show_items ? note("需授权。内部：表格不公开。") : note(esc(tool.licence_tag || "可以看。"));
+    var lock = !tool.show_items ? note("「需授权」。内部：表格不公开，现在不能填写。") : note(esc(tool.licence_tag || "可以看。"));
     return card(esc(tool.name_zh), note(pillarName(tool.pillar) + " · " + (tool.visibility === "public" ? "公开" : "内部")) + note("测量：" + esc(tool.measures || "")) + note("出处：" + esc(tool.citation)) + lock + '<p><a class="big" href="#/resources?vis=' + vis + (pillar ? "&pillar=" + pillar : "") + '">返回资料列表</a></p>');
   }
   if (q.item) {
@@ -343,7 +344,7 @@ async function resourcePage() {
   }).join("");
   function showRow(v, p) { return v === vis && (!pillar || p === pillar); }
   var toolHtml = tools.filter(function (t) { return showRow(t.visibility, t.pillar); }).map(function (t) {
-    var sub = pillarName(t.pillar) + " · " + (!t.show_items ? "需授权，不列出具体问题" : "可以看");
+    var sub = pillarName(t.pillar) + " · " + (!t.show_items ? "「需授权」，不列出具体问题" : "可以看");
     return '<a class="big" href="#/resources?vis=' + vis + "&tool=" + encodeURIComponent(t.code) + '">' + esc(t.name_zh) + "<small>" + sub + "</small></a>";
   }).join("");
   var resHtml = res.filter(function (t) {
@@ -365,12 +366,14 @@ async function resourcePage() {
   return card("资源库", note("公开的谁都能看。内部的只给工作人员。这里没有按人存放的私人卡片。") + tabs + pills) + card("评估工具", toolHtml || note("这一栏还没有。")) + card("资料", resHtml || note("这一栏还没有。")) + add + send + (S.sendPeople ? card("选一位病人", S.sendPeople) : "");
 }
 
+/* one-time test codes: [token, birth year, sample person]. 示例·孙奶奶's code YZ-DEMO-XY01 is used up. */
+var CLAIM_DEMOS = [["YZ-DEMO-ZY01", "1938", "示例·赵爷爷"], ["YZ-DEMO-ZN01", "1942", "示例·周奶奶"], ["YZ-DEMO-WY01", "1945", "示例·吴爷爷"], ["YZ-DEMO-P001", "1984", "示例客户 P001"], ["YZ-DEMO-ZY02", "1941", "示例·周爷爷"], ["YZ-DEMO-DY01", "1940", "示例·李奶奶"]];
 async function claimPage(preset) {
   if (S.current && !S.familySide) return gate("认领由本人或家人来做。");
   return card("认领", note("输入口令和出生年份。年份不对会直接告诉您。") +
     '<label>口令<input id="claim-token" value="' + esc(preset || "") + '"></label><label>出生年份<input id="claim-year" inputmode="numeric"></label><p>' +
-    btn("claim", "认领") + "</p><p>" + btnG("claim-fill", "填入小院示例", ' data-token="YZ-DEMO-XY01" data-year="1945"') + " " +
-    btnG("claim-fill", "填入德阳示例", ' data-token="YZ-DEMO-DY01" data-year="1940"') + "</p>" + note("小院示例是示例·孙奶奶，出生年 1945。德阳示例是示例·李奶奶，出生年 1940。"));
+    btn("claim", "认领") + "</p><p>" + CLAIM_DEMOS.map(function (d) { return btnG("claim-fill", "填入 " + d[2], ' data-token="' + d[0] + '" data-year="' + d[1] + '"'); }).join(" ") + "</p>" +
+    note("点一个名字，口令和出生年份会自动填好。每个口令只能用一次，用过就换下一个。只用家人或本人的账号认领（员工不能认领）。"));
 }
 
 async function allHousesPage() {
@@ -902,16 +905,20 @@ async function assessSection(site, person, form) {
   }
   return block("official", "官方评估") + block("platform", "平台评估") + note("筛查结果不等于诊断；需要时只做就医协助。") + (form === false ? "" : "");
 }
+/* 需授权 tools (MMSE and the other licensed ones) are shown by name and source only. They are never fillable. GB/T 42195 records an official assessment done elsewhere, so it stays open. */
+function licenceLocked(t) { return (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195"; }
+function licenceTag() { return '<span class="lic" style="display:inline-block;background:#fdebd0;color:#8a4b16;border-radius:8px;padding:1px 8px;font-size:.85em;font-weight:700">「需授权」</span>'; }
 async function assessPage(site, id) {
   if (S.webteam) await logPerson(id);
   var person = await fetchPerson(id);
   if (!person) return gate("看不到这个人。");
-  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,show_items,measures", order: "sort", asc: true });
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,licence_kind,show_items,measures", order: "sort", asc: true });
   var can = !ro() && perm(site, "assess");
-  var html = card("选评估", note("按吃、动、睡这些方面来选。需要授权的，只写名称、出处和「需授权」，不列出具体问题。") + note("筛查结果不等于诊断；需要时只做就医协助。"));
+  var html = card("选评估", note("按吃、动、睡这些方面来选。标了「需授权」的（例如 MMSE），只写名称、出处，现在不能填，也不列出具体问题。") + note("筛查结果不等于诊断；需要时只做就医协助。"));
   PILLARS.forEach(function (p) {
     var group = tools.filter(function (t) { return t.pillar === p[0]; });
     var inner = group.map(function (t) {
+      if (licenceLocked(t)) return '<div class="row"><b>' + esc(t.name_zh) + "</b> " + licenceTag() + note("出处：" + esc(t.citation)) + note("需授权，现在不能填写，也不列出具体问题。") + "</div>";
       var box = can ? '<label class="chk"><input type="checkbox" name="tool" value="' + t.code + '" data-show="' + (t.show_items ? "1" : "0") + '">' + esc(t.name_zh) + "</label>" : "<p><b>" + esc(t.name_zh) + "</b></p>";
       var extra = note("出处：" + esc(t.citation) + " · " + esc(t.licence_tag || ""));
       if (!t.show_items) extra += note("需授权");

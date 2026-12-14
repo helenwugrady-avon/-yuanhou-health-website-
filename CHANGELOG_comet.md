@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-14 · Cursor** — 我的家「今日记录」能真正保存（未合并）：本人和家人写的记录存在同一个人的记录里，刷新还在，允许的角色也能看到。养老院版的老人改成和其他房子同一批人（方示范 YH-000131、示例·孙奶奶 YH-000375 等），孙奶奶同时是驿站、小院、养老院的客户并有示例同意。MMSE 显示「需授权」，不能填写。我的家里加体重等健康记录失败时会提示，不再无声。认领页多了五个新的一次性口令。删除测试机构 ORG-0012。 / Home today-note saves to the one person record. The nursing-home module uses the shared people. 孙奶奶 is a client of all three houses. MMSE shows 需授权 and cannot be filled. Health adds from the home no longer fail silently. Five fresh claim tokens. Test org ORG-0012 removed. _(Where: GitHub test/index.html + test/laorenyuan/ + test/pc/ + supabase/migrations/20261214190100..190500)_
+
 - **2026-12-14 · Cursor** — 首页的城恢复自己慢慢转，小人、云和烟也动（未合并）。中间的我的家本身不跳、不放大；名字跟着镜头走，不再额外乱晃。 / Idle motion is back. The home in the centre stays still, and its label follows the camera without extra shake. _(Where: GitHub index.html)_
 
 - **2026-12-14 · Cursor** — 首页 3D 城里中间的我的家不再上下跳动，平面图中间的光圈也不再缩放（未合并，仍在首页拉取请求）。别的房子保持原样。 / The home in the centre of the front-page city stays still. The other houses are unchanged. _(Where: GitHub index.html)_

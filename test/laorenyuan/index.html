@@ -384,11 +384,12 @@ function sbBoot(){
     sbGet("lry_tasks"), sbGet("lry_medication_logs"), sbGet("lry_warnings"),
     sbGet("lry_warning_events"), sbGet("lry_orders"), sbGet("lry_handovers"),
     sbGet("lry_family_notes"), sbGet("lry_schedule_updates"), sbGet("lry_settings"),
-    sbGet("lry_change_log", "id"), sbGet("lry_activity_log", "id")
+    sbGet("lry_change_log", "id"), sbGet("lry_activity_log", "id"),
+    sbGet("lry_resident_person").catch(function(){ return []; })   /* resident -> shared person record (编号) */
   ]).then(function(a){
     var data = { residents:a[0], signs:a[1], custom:a[2], assessments:a[3], schedules:a[4],
       schedItems:a[5], tasks:a[6], meds:a[7], warnings:a[8], events:a[9], orders:a[10],
-      handovers:a[11], familyNotes:a[12], updates:a[13], settings:a[14], changes:a[15], log:a[16] };
+      handovers:a[11], familyNotes:a[12], updates:a[13], settings:a[14], changes:a[15], log:a[16], people:a[17] || [] };
     if(!data.residents.length) return;      /* tables not seeded yet → stay local */
     var built = sbBuildDB(data);
     if(!built) return;
@@ -408,6 +409,7 @@ function sbBuildDB(data){
   data.schedItems.forEach(function(it){ (itemsBy[it.schedule_id] = itemsBy[it.schedule_id] || []).push(it); });
   data.events.forEach(function(e){ (eventsBy[e.warning_id] = eventsBy[e.warning_id] || []).push(e); });
 
+  var personBy = {}; (data.people || []).forEach(function(p){ personBy[p.resident_id] = p; });
   var residents = data.residents.map(function(r){
     var o = { id:r.id, name:r.name, bed:r.bed, age:r.age, level:r.level, patrol:r.patrol,
       risk:r.risk_level, card:r.card, risks:[], cg:r.caregiver_id || "", nurse:r.nurse_id || "",
@@ -415,6 +417,8 @@ function sbBuildDB(data){
       signs:(signsBy[r.id] || []).map(function(s){ return { t:s.title, d:s.detail, rk:s.risk_key, kind:s.kind, by:s.created_by || "评估", _sbid:s.id }; }),
       medNote:r.med_note, diet:r.diet, baseline:!!r.baseline };
     if(r.admitted_on) o.admitted = r.admitted_on;
+    if(r.patient_ref) o.pid = r.patient_ref;                       /* the shared person record (yz_people.id) */
+    if(personBy[r.id]) o.pno = personBy[r.id].yh_no || "";         /* 编号, same on every house's page */
     var cf = (customBy[r.id] || []).map(function(c){ return { id:c.id, label:c.label, value:c.value, fam:!!c.family_visible }; });
     if(cf.length) o.custom = cf;
     var sc = schedBy[r.id];
@@ -867,7 +871,7 @@ function residentCard(r, linkPrefix){
   var locked = scheduleState(r).status!=="published";
   var ho = handoverSigns(r)[0];
   return '<button class="rcard '+col+'" data-act="openres" data-id="'+r.id+'"><div class="top"><span class="nm">'+esc(r.name)+'</span><span class="meta">'+esc(r.bed)+' 床</span></div>'
-    + '<div class="meta">'+esc(r.level)+' · '+esc(r.patrol)+' · 健康风险：'+esc(r.risk)+(r.baseline?'':' · 🔒 无基线报告')+'</div>'
+    + '<div class="meta">'+esc(r.level)+' · '+esc(r.patrol)+' · 健康风险：'+esc(r.risk)+(r.baseline?'':' · 🔒 无基线报告')+(r.pno?' · 编号 '+esc(r.pno):'')+'</div>'
     + '<div style="margin-top:.25rem">'+tags+'</div>'
     + (ho?'<div class="small" style="margin-top:.2rem">护士交接：'+esc(ho.d)+'</div>':'')
     + '<div class="small" style="margin-top:.2rem">'+(locked?'🔒 健康时刻表未发布（无基线报告）'+(next?' · 基本照护、观察期巡查照常 · 下一项 '+esc(next.time)+' '+esc(next.title):''):(next?'下一项 '+esc(next.time)+' '+esc(next.title):'今日任务已全部打卡 ✓'))+'</div></button>';
@@ -969,7 +973,7 @@ function viewResident(role, rid){
   var headBg = col==="red" ? "linear-gradient(135deg,#8e2f27,#a63d32)" : "linear-gradient(135deg,var(--deep),var(--teal))";
   renderBar({title:r.name+" · "+r.bed+" 床", sub:r.level+" · "+r.patrol+" · 健康风险："+r.risk+" · 责任护士 "+who(r.nurse), back: (role==="cg1"||role==="cg2"||role==="n1") ? "#/res" : "#/home"});
   renderBottom(role, "res");
-  var html = '<section class="card" style="background:'+headBg+';color:#fff;border:0"><div style="font-size:1.2rem;font-weight:700">'+esc(r.name)+' · '+esc(r.bed)+' 床</div><div class="small">'+esc(r.level)+' · '+esc(r.patrol)+' · 健康风险：'+esc(r.risk)+' · '+esc(r.card)+' · '+esc(r.diet)+'</div><div class="tiny" style="opacity:.85">护工 '+esc(who(r.cg))+' · 责任护士 '+esc(who(r.nurse))+' · 档案编号 '+esc(r.id.toUpperCase())+'（示例）</div></section>';
+  var html = '<section class="card" style="background:'+headBg+';color:#fff;border:0"><div style="font-size:1.2rem;font-weight:700">'+esc(r.name)+' · '+esc(r.bed)+' 床</div><div class="small">'+esc(r.level)+' · '+esc(r.patrol)+' · 健康风险：'+esc(r.risk)+' · '+esc(r.card)+' · '+esc(r.diet)+'</div><div class="tiny" style="opacity:.85">护工 '+esc(who(r.cg))+' · 责任护士 '+esc(who(r.nurse))+' · '+(r.pno?'编号 '+esc(r.pno)+' · 和健康驿站、社区养老小院、我的家是同一个人':'档案编号 '+esc(r.id.toUpperCase())+'（示例）')+'</div></section>';
   var open = openWarnings(rid);
   var st = standingSigns(r), ho = handoverSigns(r);
   html += '<div class="sec"><h2>🛡 常设风险（老人本身的风险）</h2><span class="r">风险标签 · 风险颜色</span></div><section class="card">';
@@ -1161,7 +1165,7 @@ function viewFamily(){
   var r = R(STAFF.f1.of);
   renderBar({title:"家属端 · 我的家人", sub:who("f1")+"（"+STAFF.f1.rel+"）· 只看 "+r.name});
   renderBottom("f1", "home");
-  var html = '<section class="card hero"><div style="font-size:1.2rem;font-weight:700">'+esc(r.name)+' · '+esc(r.bed)+' 床</div><div class="small">'+esc(r.level)+' · 健康风险：'+esc(r.risk)+'</div></section>';
+  var html = '<section class="card hero"><div style="font-size:1.2rem;font-weight:700">'+esc(r.name)+' · '+esc(r.bed)+' 床</div><div class="small">'+esc(r.level)+' · 健康风险：'+esc(r.risk)+'</div>'+(r.pno?'<div class="tiny" style="opacity:.85">编号 '+esc(r.pno)+' · 和其他房子是同一个人</div>':'')+'</section>';
   var sig = standingSigns(r);
   html += '<div class="sec"><h2>需要留意的情况（常设风险）</h2><span class="r">风险标签 · 风险颜色</span></div><section class="card small">'+sig.map(function(s){return '<div class="row"><div class="c"><b>'+esc(s.t)+'</b><div class="tiny muted">'+esc(s.d)+'</div></div>'+pill("常设风险", s.rk)+'</div>';}).join("")
     + '<p class="tiny muted">这些是老人本身的风险，需要日常留意，不代表发生了事情。</p></section>';
