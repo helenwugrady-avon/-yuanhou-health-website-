@@ -469,6 +469,7 @@ async function homeRouter(r) {
   if (section === "share") return sharePage(person);
   if (section === "notices") return noticesPage();
   if (section === "consents") return consentsPage(person);
+  if (section === "health") return healthPage(person, "", "#/home/" + person.id + "/health");
   return profilePage(person, self);
 }
 
@@ -480,7 +481,7 @@ async function profilePage(person, self) {
   var fields = canEdit
     ? '<label>姓名<input id="pf-name" value="' + esc(person.display_name) + '"></label><label>性别<select id="pf-sex"><option value="">未填</option><option value="f"' + (person.sex === "f" ? " selected" : "") + '>女</option><option value="m"' + (person.sex === "m" ? " selected" : "") + '>男</option></select></label><label>出生年份<input id="pf-year" inputmode="numeric" value="' + esc(person.birth_year || "") + '"></label><label>联系电话<input id="pf-phone" value="' + esc(person.contact_phone || "") + '"></label><label>一句近况<textarea id="pf-note">' + esc((person.extra && person.extra.note) || "") + "</textarea></label><p>" + btn("save-profile", "保存", ' data-id="' + person.id + '"') + "</p>"
     : "<p>" + esc(person.display_name) + " · " + esc(person.yh_no || "") + " · " + sexZh(person.sex) + (person.birth_year ? " · " + esc(person.birth_year) + " 年" : "") + "</p>" + (person.contact_phone ? note(esc(person.contact_phone)) : "");
-  var links = ["circle", "stories", "album", "history", "share", "notices", "consents"].map(function (k) {
+  var links = '<a class="big" href="#/home/' + person.id + '/health">健康记录<small>同一份记录，我的家和每座房子看的是这一份</small></a>' + ["circle", "stories", "album", "history", "share", "notices", "consents"].map(function (k) {
     var zh = { circle: "家人圈", stories: "故事", album: "相册", history: "服务历史", share: "分享给家人", notices: "房子的请求", consents: "已给出的同意" }[k];
     return '<a class="big" href="#/home/' + person.id + "/" + k + '">' + zh + "</a>";
   }).join("");
@@ -543,7 +544,7 @@ async function albumPage(person, isFamily) {
   }
   var up = "";
   if (isFamily && S.familySide && !S.webteam) up = uploadBox("", person.id, bucket);
-  return card(isFamily ? "相册" : "照护照片", note("测试期只传示意图，不传真人照片。") + blocks.join("") + up);
+  return card(isFamily ? "相册" : "照护照片", note("测试期只传示意图，不传本人照片。") + blocks.join("") + up);
 }
 function uploadBox(site, pid, bucket) {
   var extra = "";
@@ -724,14 +725,14 @@ async function morePage(site) {
   var pack = await loadSite(site);
   var cur = currentPeople(pack);
   S._uploadChoices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
-  var up = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传真人照片。") + uploadBox(site, "", "yz-test-media")) : "";
+  var up = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传本人照片。") + uploadBox(site, "", "yz-test-media")) : "";
   var links = '<p><a class="btn g" href="#/h/' + site + '/news">房子动态</a> <a class="btn g" href="#/resources">资源库</a> ';
   if (perm(site, "see_summary") || isHouseLead(site) || S.lead) links += '<a class="btn g" href="#/summary">运营汇总</a> ';
   if (isHouseLead(site)) links += '<a class="btn g" href="#/h/' + site + '/access">谁能看什么</a> <a class="btn g" href="#/h/' + site + '/reset">重置</a>';
   links += "</p>";
   S._uploadChoices = null;
   var choices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
-  var upload = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传真人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media")) : "";
+  var upload = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传本人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media")) : "";
   return card(esc(houseName(site)), links) + upload + card("今天的状态", statusButtons(site));
 }
 function statusButtons(site, personId) {
@@ -743,6 +744,7 @@ function statusButtons(site, personId) {
 async function patientPage(site, id, section) {
   if (S.webteam) await logPerson(id);
   var person = await fetchPerson(id);
+  if (!person && section === "health") return healthPage({ id: id, display_name: "这个人" }, site, "#/h/" + site + "/p/" + id + "/health");
   if (!person) return gate("看不到这个人。");
   var homeOnly = person.institution_id === "INS-0005";
   var pack = await loadSite(site);
@@ -762,7 +764,7 @@ async function patientPage(site, id, section) {
   if (isFrontDesk(site)) {
     if (section && section !== "photos") return head + gate("前台只看名单和基本资料，不看健康记录。");
     if (section === "photos") return head + await carePhotos(site, person);
-    return head + card("前台可以做", '<a class="big" href="#/h/' + site + "/p/" + id + '/photos">传一张图<small>测试期只传示意图，不传真人照片</small></a>');
+    return head + card("前台可以做", '<a class="big" href="#/h/' + site + "/p/" + id + '/photos">传一张图<small>测试期只传示意图，不传本人照片</small></a>');
   }
   if (section === "care") return head + await careSection(site, person, svc);
   if (section === "meds") return head + await medsSection(site, person);
@@ -771,15 +773,17 @@ async function patientPage(site, id, section) {
   if (section === "prior") return head + await priorSection(site, person);
   if (section === "sent") return head + await sentSection(site, person);
   if (section === "assess") return head + await assessSection(site, person, false);
+  if (section === "health") return healthPage(person, site, "#/h/" + site + "/p/" + id + "/health");
   var links = "";
   function bigLink(href, title, sub) { links += '<a class="big" href="' + href + '">' + title + "<small>" + sub + "</small></a>"; }
+  bigLink("#/h/" + site + "/p/" + id + "/health", "健康记录", "同一份记录，点开看身体图和各支柱");
   if (ro()) bigLink("#/h/" + site + "/p/" + id + "/care", "看照护记录", "只能看，不能写");
   else if (perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/care", "今天做了什么", "点一句就保存");
   if (ro() || perm(site, "see_dose") || perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/meds", "吃药提醒", (ro() || perm(site, "see_dose")) ? "看药名和剂量" : "平时只提醒，发药时才看这一剂");
   if (!ro() && perm(site, "assess")) bigLink("#/h/" + site + "/assess/" + id, "做一次评估", "按营养、运动、睡眠等来选");
   else if (ro()) bigLink("#/h/" + site + "/assess/" + id, "看评估", "只看结果，不能新写");
   if (ro()) bigLink("#/h/" + site + "/p/" + id + "/photos", "看照片", "只能看");
-  else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "传一张图", "测试期只传示意图，不传真人照片");
+  else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "传一张图", "测试期只传示意图，不传本人照片");
   bigLink("#/h/" + site + "/p/" + id + "/contacts", "家人电话", "只有家人同意过的才会出现");
   bigLink("#/h/" + site + "/p/" + id + "/prior", "以前在别的房子", "要家人同意才看得到");
   var end = "";
@@ -846,7 +850,7 @@ async function carePhotos(site, person) {
   var pack = await loadSite(site);
   var cur = currentPeople(pack);
   var choices = cur.map(function (p) { return '<option value="' + p.id + '"' + (p.id === person.id ? " selected" : "") + ">" + esc(p.display_name) + "</option>"; }).join("");
-  return page + card("上传", note("测试期只传示意图，不传真人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, person.id, "yz-test-media"));
+  return page + card("上传", note("测试期只传示意图，不传本人照片。") + '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, person.id, "yz-test-media"));
 }
 async function contactsSection(site, person) {
   var consents = await rows("yz_consents", { select: "id,items,revoked_at", eq: [["person_id", person.id], ["site_id", site]] });

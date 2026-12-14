@@ -64,6 +64,33 @@ textarea{min-height:80px}
 @keyframes toastfade{0%{opacity:1}55%{opacity:1}100%{opacity:0}}
 .media img,.media video{width:100%;border-radius:12px;margin-top:6px;background:#eee}
 .grp{border-left:4px solid var(--teal);padding:4px 0 4px 8px;margin:8px 0}
+.holo{position:relative;background:radial-gradient(120% 90% at 50% 30%,#0e2a44 0%,#06121f 60%,#030a12 100%);border-radius:18px;overflow:hidden;color:#e6f4ff;border:1px solid #1d4466;margin:8px auto 10px;max-width:560px}
+.holo-fig{position:relative;width:100%;aspect-ratio:3/4}
+.holo-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.holo-scan{position:absolute;left:0;right:0;height:16%;top:-16%;background:linear-gradient(180deg,transparent,rgba(90,200,255,.16),transparent);pointer-events:none}
+.holo-lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.holo-lead line{stroke-width:.35;opacity:.85}
+.holo-tag{position:absolute;left:10px;top:10px;background:rgba(3,10,18,.78);border:1px solid #2b6a96;color:#d8efff;font-size:15px;font-weight:700;border-radius:999px;padding:4px 12px;z-index:3}
+.holo-tag2{left:auto;right:10px}
+a.hspot{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;border-radius:50%;padding:0;margin:0;background:transparent!important;border:none;z-index:2;color:#fff;text-decoration:none}
+.hspot .hdot{position:relative;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:var(--hc);color:#071320;box-shadow:0 0 0 2.5px rgba(255,255,255,.9),0 0 16px 5px var(--hc)}
+.hspot.t-high .hdot{color:#fff}
+.hspot .hring{position:absolute;inset:4px;border-radius:50%;border:3px solid var(--hc);opacity:0}
+.hspot:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hchip{position:absolute;transform:translateY(-50%);display:none;align-items:center;gap:6px;min-height:40px;padding:2px 12px;margin:0;border-radius:999px;background:rgba(4,16,30,.82)!important;border:1.5px solid var(--hc)!important;color:#eaf6ff!important;font-size:16px;white-space:nowrap;z-index:2;text-decoration:none}
+.hchip b{color:var(--hc)}
+@media (min-width:700px){.hchip{display:inline-flex}.holo-lead{display:block}}
+.holo-foot{padding:8px 14px 12px;font-size:15px;color:#bfe1ff;text-align:center;line-height:1.5}
+@media (prefers-reduced-motion:no-preference){
+  .holo-scan{animation:hscan 7s linear infinite}
+  .hspot.t-high .hring,.hspot.t-mid .hring{animation:hping 2.4s ease-out infinite}
+}
+@keyframes hscan{to{transform:translateY(760%)}}
+@keyframes hping{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+.holo-say{background:#e7f3ff;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:18px;line-height:1.6}
+.hrec{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px dashed var(--border);padding:8px 0;font-size:18px}
+.hrec .hv{font-weight:800}
+.hrec .hw{font-weight:700}
 </style>
 </head>
 <body>
@@ -88,5 +115,6 @@ textarea{min-height:80px}
 <script src="../vendor/supabase.js"></script>
 <script src="app.js"></script>
 <script src="org.js"></script>
+<script src="health.js"></script>
 </body>
 </html>
