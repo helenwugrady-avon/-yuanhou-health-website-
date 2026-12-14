@@ -113,7 +113,7 @@ async function carePage(person, site, base) {
     return '<div class="row"><b>' + esc(c.body) + "</b> · " + team + "<br>就诊医生/医院：" + esc(treat) + "<br>控制情况：" + esc(ctrlZh(ctrl)) + " · " + level + "<br>" + look + switches + follow + mine + "</div>";
   }).join("");
   var findings = careFindings(holo, conditions).map(function (it) {
-    return '<div class="row">' + esc(it.sym || "") + " " + esc(it.name) + " " + esc(it.value || "") + note("只做就医协助。筛查提示，不是诊断。") + "</div>";
+    return '<div class="row">' + esc(it.sym || "") + " " + esc(it.name) + " " + esc(it.value || "") + note("筛查提示，不是诊断。") + "</div>";
   }).join("");
   var planRows = (plans.length ? plans.map(function (p) {
     return [p.data && p.data.pillar, p.data && p.data.owner, p.data && p.data.approach];
@@ -149,7 +149,7 @@ async function carePage(person, site, base) {
         btnG("care-decide", "不接受", ' data-person="' + person.id + '" data-id="' + s.id + '" data-accept="0"');
     }
     var state = d.decision === "accepted" ? "已接受" : (d.decision === "declined" ? "未接受" : "待本人或家人决定");
-    return '<div class="row">' + text + note(state + " · 只做就医协助") + decide + "</div>";
+    return '<div class="row">' + text + note(state) + decide + "</div>";
   }).join("");
   var tasks = (pack.tasks || []).map(function (t) { return careTaskRow(t, person.id, actor); }).join("");
   var assist = "";
@@ -158,7 +158,7 @@ async function carePage(person, site, base) {
       ownerSelect("cm-owner", actor === "aide" ? "护工" : (actor === "nurse" ? "护士" : (actor === "family" ? "家人" : "房子负责人"))) +
       '<label>日期<input id="cm-date" type="date" value="' + ymd() + '"></label>' +
       ASSIST.map(function (a) {
-        return '<button type="button" class="big" data-act="care-assist" data-person="' + person.id + '" data-assist="' + a[0] + '">' + a[1] + "<small>只做就医协助</small></button>";
+        return '<button type="button" class="big" data-act="care-assist" data-person="' + person.id + '" data-assist="' + a[0] + '">' + a[1] + "<small>生成一条每日任务</small></button>";
       }).join(""));
   }
   var addCond = "";
