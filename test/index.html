@@ -3728,17 +3728,28 @@ function sbHomeLoad() {
   sbHome.loading = true;
   Promise.all([
     sb.rpc("yh_my_account"),
-    sb.from("yz_people").select("id,display_name,yh_no").eq("institution_id", SB_HOME_SITE).is("deleted_at", null).order("person_no", { ascending: true })
+    sb.from("yz_people").select("id,display_name,yh_no").eq("institution_id", SB_HOME_SITE).is("deleted_at", null).order("person_no", { ascending: true }),
+    /* people this login is linked to in any house (e.g. 示例·孙奶奶 at 小院), not only 我的家 INS-0005 */
+    sb.from("yz_access").select("person_id,kind").eq("user_id", uid)
   ]).then(function (a) {
     if (sbHome.uid !== uid) return;
     var acc = a[0] && a[0].data && a[0].data[0];
     sbHome.role = acc ? acc.role : "";
-    sbHome.people = (a[1] && a[1].data) || [];
-    if (!sbHome.pick) {
-      var want = sbHome.people.filter(function (p) { return p.yh_no === "YH-000131"; })[0] || sbHome.people[0];
-      sbHome.pick = want ? want.id : "";
-    }
-    return sbHomeLoadNotes();
+    var home = (a[1] && a[1].data) || [];
+    var ids = ((a[2] && a[2].data) || []).map(function (x) { return x.person_id; });
+    var missing = ids.filter(function (id) { return !home.some(function (p) { return p.id === id; }); });
+    var more = missing.length
+      ? sb.from("yz_people").select("id,display_name,yh_no").in("id", missing).is("deleted_at", null)
+      : Promise.resolve({ data: [] });
+    return more.then(function (m) {
+      var list = home.concat((m && m.data) || []);
+      var seen = {};
+      sbHome.people = list.filter(function (p) { if (seen[p.display_name]) return false; seen[p.display_name] = 1; return true; });
+      if (!sbHome.pick || !sbHome.people.some(function (p) { return p.id === sbHome.pick; })) {
+        var want = sbHome.people.filter(function (p) { return p.display_name === "方示范"; })[0] || sbHome.people[0];
+        sbHome.pick = want ? want.id : "";
+      }
+    }).then(function () { return sbHomeLoadNotes(); });
   }).catch(function () { if (sbHome.uid === uid && !sbHome.people) sbHome.people = []; })
     .then(function () { sbHome.loading = false; sbEnhance(); });
 }
@@ -3746,6 +3757,11 @@ function sbHomeWhen(iso) {
   var d = new Date(iso); if (isNaN(d.getTime())) return String(iso || "").slice(0, 16);
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+}
+var SB_LEGACY_ITEMS = { "night-2": "夜间平安查看 ②", "night-1": "夜间平安查看 ①" };
+(typeof CARE_ITEMS !== "undefined" ? CARE_ITEMS : []).forEach(function (it) { SB_LEGACY_ITEMS[it[0]] = it[2]; });
+function sbShowBody(b) {
+  return String(b || "").replace(/^(今日照护打勾|晨间清单)：([a-z]+[-_][a-z0-9-]*)$/, function (m, k, code) { return k + "：" + (SB_LEGACY_ITEMS[code] || "一项照护"); });
 }
 function sbHomeName(id) {
   var p = (sbHome.people || []).filter(function (x) { return x.id === id; })[0];
@@ -3762,7 +3778,7 @@ function sbHomeRenderList(cardEl) {
   sec.innerHTML = "<h3>" + T("已保存的今日记录（存在共用数据库里，刷新后还在）", "Saved today notes (in the shared database; still here after a reload)") + "</h3>"
     + (sbHome.notes.length
       ? '<ul class="tight" style="font-size:.92rem">' + sbHome.notes.slice(0, 12).map(function (e) {
-        return "<li>" + esc(sbHomeWhen(e.created_at)) + " · " + esc(sbHomeName(e.person_id)) + " · " + esc(roleZh[e.author_role] || e.author_role || "") + "<br>" + esc(e.body || "") + "</li>";
+        return "<li>" + esc(sbHomeWhen(e.created_at)) + " · " + esc(sbHomeName(e.person_id)) + " · " + esc(roleZh[e.author_role] || e.author_role || "") + "<br>" + esc(sbShowBody(e.body)) + "</li>";
       }).join("") + "</ul>"
       : '<p class="small">' + T("还没有。在上面写一句，点保存。", "None yet. Write a line above and tap Save.") + "</p>");
   cardEl.parentNode.insertBefore(sec, cardEl.nextSibling);
@@ -3836,6 +3852,25 @@ function sbEnhanceTodayNote() {
   sbHomeRenderList(cardEl);
 }
 function sbAfterEntrySaved() { sbEnhance(); }
+
+/* 我的首页: show everyone this login is linked to (any house, 待认领 too), e.g. 示例·孙奶奶 for family1 */
+function sbEnhanceHomeLinked() {
+  if (!sbUser || typeof VIEW === "undefined" || (VIEW.role !== "family" && VIEW.role !== "patient")) return;
+  if (sbHome.uid !== sbUser.id) sbHomeReset(sbUser.id);
+  if (sbHome.people === null) { sbHomeLoad(); return; }
+  var heads = document.querySelectorAll("#app section.card h3"), h3 = null;
+  for (var i = 0; i < heads.length; i++) if (heads[i].textContent.indexOf("我关心的人") === 0 || heads[i].textContent.indexOf("我的情况") === 0) { h3 = heads[i]; break; }
+  if (!h3) return;
+  var sec = h3.closest("section.card");
+  if (!sec || sec.querySelector("#sb-linked-people")) return;
+  var box = document.createElement("div");
+  box.id = "sb-linked-people";
+  var items = sbHome.people.map(function (p) {
+    return '<a class="btn" style="display:block;margin:.4rem 0;text-align:left" href="pc/index.html#/home/' + encodeURIComponent(p.id) + '">' + esc(p.display_name) + (p.yh_no ? "（" + esc(p.yh_no) + "）" : "") + "</a>";
+  }).join("");
+  box.innerHTML = '<p class="small" style="margin:.6rem 0 .2rem"><strong>我关联的人</strong>（点一位打开她或他的页面，还没认领的也能打开）</p>' + (items || '<p class="small">还没有关联的人。</p>');
+  sec.appendChild(box);
+}
 function sbEnhance() {
   if (!sbMode || sbEnhancing) return;
   sbEnhancing = true;
@@ -3844,6 +3879,7 @@ function sbEnhance() {
     if (hash === "today") { sbEnhanceToday(); sbEnhanceTodayNote(); }
     else if (hash === "catchup") sbEnhanceCatchup();
     else if (hash === "app" && typeof VIEW !== "undefined" && VIEW.appSub === "log") sbEnhanceLogDay();
+    else if (hash === "home" || hash === "") sbEnhanceHomeLinked();
   } catch (e) { /* an enhancement hiccup must never break the page */ }
   sbEnhancing = false;
 }
