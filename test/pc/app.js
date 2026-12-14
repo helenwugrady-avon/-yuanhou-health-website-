@@ -18,7 +18,7 @@ var ROLE_ZH = { yuanzhang: "院长", zhanzhang: "站长", xiaoyuan_lead: "小院
 var ITEM_ZH = { family_contacts: "家人联系方式", album: "家族相册和故事", prior_records: "以前房子的照护记录", stories: "故事", profile: "基本资料", health: "健康" };
 var SHARE_KEYS = [["profile", "基本资料"], ["health", "健康"], ["album", "相册"], ["stories", "故事"], ["history", "服务历史"]];
 var NAMES = { patient: "方示范", family1: "示例·王丽", family2: "示例·方强", director: "示例院长", nurse: "示例护士", care_aide: "示例护工", manager: "示例健康管理师", lead: "示例平台负责人", webteam: "网站技术团队" };
-var TAPS = [["manager", "站长", "驿站和小院"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"]];
+var TAPS = [["manager", "站长", "驿站和小院"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"]];
 var PCOLS = "id,yh_no,display_name,sex,birth_year,contact_phone,institution_id,claimed_by,extra";
 var ZH = {
   not_signed_in: "请先登录，再保存。",
@@ -75,8 +75,11 @@ function toast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.hidden = false;
+  el.classList.remove("fade");
+  void el.offsetWidth;
+  el.classList.add("fade");
   clearTimeout(toast._t);
-  toast._t = setTimeout(function () { el.hidden = true; }, 2400);
+  toast._t = setTimeout(function () { el.hidden = true; el.classList.remove("fade"); }, 2000);
 }
 function fail(err, where) {
   var msg = (where ? where + "：" : "") + errText(err);
@@ -281,18 +284,24 @@ function homeHash() {
   if (S.webteam) return "#/web";
   if (S.lead) return "#/summary";
   if (S.familySide) return "#/home";
-  var focus = focusSites();
-  if (!S.roles.length) return "#/unassigned";
-  if (focus.length >= 2) return "#/pick";
-  if (focus.length === 1) return "#/h/" + focus[0];
-  return "#/h/" + (S.roles[0].site_id || "INS-0004");
+  var sites = workSites();
+  if (!sites.length) return "#/unassigned";
+  if (sites.length >= 2) return "#/pick";
+  return "#/h/" + sites[0];
+}
+function workSites() {
+  var ids = [];
+  ["INS-0004", "INS-0003", "INS-0002", "INS-0006"].forEach(function (id) {
+    if (roleRow(id)) ids.push(id);
+  });
+  return ids;
 }
 function pickPage() {
-  var focus = focusSites();
+  var focus = workSites();
   var buttons = focus.map(function (id) {
     var row = roleRow(id);
     var job = row && row.house_role === "admin" ? "前台" : (ROLE_ZH[row && row.house_role] || whoZh());
-    return '<a class="big" href="#/h/' + id + '">' + esc(HOUSE[id].name) + "<small>您是" + esc(job) + "</small></a>";
+    return '<a class="big" href="#/h/' + id + '">' + esc(HOUSE[id].short) + "<small>" + esc(HOUSE[id].name) + " · 您是" + esc(job) + "</small></a>";
   }).join("");
   return card("先选一座房子", note("点一座房子，再看今天的人。") + buttons);
 }
@@ -300,29 +309,47 @@ function unassignedPage() {
   return card("还没有分到房子", "<p>您还没有被分到健康驿站或社区养老小院。</p>" + note("请让总负责人先把您分配成前台、护士或护工。分好之后，重新点一次您的身份。"));
 }
 
+function pillarName(code) {
+  var name = "其他";
+  PILLARS.forEach(function (p) { if (p[0] === code) name = p[1]; });
+  return name;
+}
 async function resourcePage() {
   var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,measures,citation,licence_tag,visibility,show_items", order: "sort", asc: true });
-  var res = await rows("yz_resources", { select: "id,pillar,kind,title,summary,visibility,licence_tag", nulls: ["deleted_at"], order: "title", asc: true });
-  var vis = (parse().q.vis === "internal") ? "internal" : "public";
-  var pillar = parse().q.pillar || "";
+  var res = await rows("yz_resources", { select: "id,pillar,kind,title,summary,body,visibility,licence_tag", nulls: ["deleted_at"], order: "title", asc: true });
+  var q = parse().q;
+  var vis = q.vis === "internal" ? "internal" : "public";
+  var pillar = q.pillar || "";
   var staffish = S.current && !S.familySide;
   if (!staffish) vis = "public";
-  var tabs = '<p><a class="btn' + (vis === "public" ? "" : " g") + '" href="#/resources?vis=public">公开</a>';
-  if (staffish) tabs += ' <a class="btn' + (vis === "internal" ? "" : " g") + '" href="#/resources?vis=internal">内部</a>';
-  tabs += "</p>";
-  var pills = '<p><a class="pill" href="#/resources?vis=' + vis + '">全部</a>' + PILLARS.map(function (p) {
-    return '<a class="pill" href="#/resources?vis=' + vis + "&pillar=" + p[0] + '">' + p[1] + "</a>";
-  }).join("") + "</p>";
+  if (q.tool) {
+    var tool = null;
+    tools.forEach(function (t) { if (t.code === q.tool) tool = t; });
+    if (!tool || (tool.visibility !== "public" && !staffish)) return gate("这份资料现在看不到。");
+    var lock = !tool.show_items ? note("需授权。内部：表格不公开。") : note(esc(tool.licence_tag || "可以看。"));
+    return card(esc(tool.name_zh), note(pillarName(tool.pillar) + " · " + (tool.visibility === "public" ? "公开" : "内部")) + note("测量：" + esc(tool.measures || "")) + note("出处：" + esc(tool.citation)) + lock + '<p><a class="big" href="#/resources?vis=' + vis + (pillar ? "&pillar=" + pillar : "") + '">返回资料列表</a></p>');
+  }
+  if (q.item) {
+    var item = null;
+    res.forEach(function (t) { if (t.id === q.item) item = t; });
+    if (!item || item.kind === "assessment_tool" || (item.visibility !== "public" && !staffish)) return gate("这份资料现在看不到。");
+    return card(esc(item.title), note(pillarName(item.pillar)) + note(esc(item.summary || "")) + (item.body ? "<p>" + esc(item.body) + "</p>" : "") + (item.licence_tag ? note(esc(item.licence_tag)) : "") + '<p><a class="big" href="#/resources?vis=' + vis + (pillar ? "&pillar=" + pillar : "") + '">返回资料列表</a></p>');
+  }
+  var tabs = '<a class="big" href="#/resources?vis=public">公开资料<small>谁都能看，没有个人资料</small></a>';
+  if (staffish) tabs += '<a class="big" href="#/resources?vis=internal">内部资料<small>只给工作人员</small></a>';
+  var pills = '<a class="big half" href="#/resources?vis=' + vis + '">全部</a>' + PILLARS.map(function (p) {
+    return '<a class="big half" href="#/resources?vis=' + vis + "&pillar=" + p[0] + '">' + p[1] + "</a>";
+  }).join("");
   function showRow(v, p) { return v === vis && (!pillar || p === pillar); }
   var toolHtml = tools.filter(function (t) { return showRow(t.visibility, t.pillar); }).map(function (t) {
-    var lic = !t.show_items ? "需授权。内部：表格不公开。" : esc(t.licence_tag || "");
-    return '<div class="row"><b>' + esc(t.name_zh) + "</b><br>" + note("测量：" + esc(t.measures || "") + " · 出处：" + esc(t.citation)) + note(lic + " · " + (t.visibility === "public" ? "公开" : "内部")) + "</div>";
+    var sub = pillarName(t.pillar) + " · " + (!t.show_items ? "需授权，不列出具体问题" : "可以看");
+    return '<a class="big" href="#/resources?vis=' + vis + "&tool=" + encodeURIComponent(t.code) + '">' + esc(t.name_zh) + "<small>" + sub + "</small></a>";
   }).join("");
   var resHtml = res.filter(function (t) {
     if (t.kind === "assessment_tool") return false;
     return showRow(t.visibility, t.pillar);
   }).map(function (t) {
-    return '<div class="row"><b>' + esc(t.title) + "</b>" + note(esc(t.summary || "")) + (t.licence_tag ? note(esc(t.licence_tag)) : "") + "</div>";
+    return '<a class="big" href="#/resources?vis=' + vis + "&item=" + t.id + '">' + esc(t.title) + "<small>" + esc(t.summary || pillarName(t.pillar)) + "</small></a>";
   }).join("");
   var add = "";
   var canAdd = S.current && !S.webteam && (S.lead || S.roles.some(function (r) { return ["yuanzhang", "zhanzhang", "xiaoyuan_lead"].indexOf(r.house_role) >= 0; }));
@@ -638,7 +665,8 @@ async function houseHome(site, onlyPeople) {
   var buttons = pack.people.map(function (p) {
     return '<a class="big" href="#/h/' + site + "/p/" + p.id + '"><span>' + personLine(p, svcOf(pack, p.id)) + "</span></a>";
   }).join("");
-  var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.name) + "</h1><p>" + esc(whoZh()) + "</p><p>只做就医协助。请只写虚构资料。</p></div>";
+  var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : ""));
+  var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.short) + "</h1><p>" + esc(h.name) + " · " + esc(whoZh()) + "</p><p>" + place + " 只做就医协助。请只写虚构资料。</p></div>";
   var readNote = ro() ? note("您只能看，不能写、不能传图、不能改药。") : "";
   var desk = isFrontDesk(site);
   var empty = "这里还没有人。可以先登记一位。";
@@ -1264,7 +1292,7 @@ async function pickSend() {
   if (!site || !rid) return fail("请选择资料和房子。");
   var pack = await loadSite(site);
   var cur = currentPeople(pack);
-  S.flash = cur.map(function (p) { return btn("res-send", esc(p.display_name), ' data-person="' + p.id + '" data-site="' + site + '" data-res="' + rid + '"'); }).join(" ") || note("这座房子今天没有在服务的人。");
+  S.flash = cur.map(function (p) { return '<button type="button" class="big" data-act="res-send" data-person="' + p.id + '" data-site="' + site + '" data-res="' + rid + '">' + esc(p.display_name) + "</button>"; }).join("") || note("这座房子今天没有在服务的人。");
   render();
 }
 async function sendResource(el) {
