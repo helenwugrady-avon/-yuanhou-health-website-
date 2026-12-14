@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-14 · Cursor** — 首页 3D 城里中间的我的家不再上下跳动，平面图中间的光圈也不再缩放（未合并，仍在首页拉取请求）。别的房子保持原样。 / The home in the centre of the front-page city stays still. The other houses are unchanged. _(Where: GitHub index.html)_
+
 - **2026-12-14 · Cursor** — 首页的房子接到能试用的模块（未合并，仍在首页拉取请求）：社区养老小院和合作医院点进 test/pc 里对应的房子，未登录先看到一键账号；养老院不再跳去主站登录，页上就能一点进入；各房子加上回到健康城。不改数据库。 / Courtyard and partner hospital open their live test houses. The nursing home stays on its own one-tap page. Each house can return to the front page. No database change. _(Where: GitHub test/previews/common.js + test/city-map.js + test/pc/ + test/yizhan/ + test/laorenyuan/)_
 
 - **2026-12-14 · Cursor** — 首页打开就是 3D 健康城（Helen 已批准，未合并）：去掉标题和「看 3D」按钮。我的家在中间，健康驿站、合作医院、养老院、社区养老小院均匀围在四周，没有连线；生活方式中心移出城，仍在下面的核心一栏。城下是登录、试用账号和三步。手机单指滑动翻页，标签留在画面里。登录页地图的大字列表不再分居家线、机构线。不改数据库。 / The front page opens on the 3D city: home in the centre, four houses evenly around it, no connecting lines. Phone scrolling is one finger. No database change. _(Where: GitHub index.html + test/city-map.js + test/index.html + test/soon.html)_

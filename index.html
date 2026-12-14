@@ -225,7 +225,7 @@ window.YHI = (function () {
   function fallback() {
     var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：我的家在中间，健康驿站、合作医院、养老院、社区养老小院均匀围在四周。点房子进入。">';
     h += '<ellipse cx="200" cy="220" rx="188" ry="200" fill="#cdeedd"/><ellipse cx="200" cy="220" rx="160" ry="172" fill="#f4fcf6"/><ellipse cx="200" cy="220" rx="118" ry="108" fill="none" stroke="#faf3df" stroke-width="14"/>';
-    h += '<circle class="breathe" cx="200" cy="214" r="58" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    h += '<circle cx="200" cy="214" r="58" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
     /* even square around the home. 驿站 and 小院 are a little larger. No connecting lines. */
     var P = { clinic: [86, 78], hospital: [314, 78], lry: [314, 352], xiaoyuan: [86, 352] };
     var R = { clinic: 42, hospital: 36, lry: 36, xiaoyuan: 42 };
@@ -537,11 +537,15 @@ function start(THREE) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
     if (!paused && !down && now - idleAt > 2500) az += dt * 0.12;
     place();
-    roomCubes.forEach(function (c, i) { c.position.y = 0.7 + Math.sin(time * 1.6 + i) * 0.08; c.rotation.y += dt * 0.5; });
     walkers.forEach(function (w) { w.a += w.w * dt; var x = RR * Math.cos(w.a), z = RR * Math.sin(w.a); w.g.position.set(x, Math.abs(Math.sin(time * 6 + w.ph)) * 0.08, z); w.g.rotation.y = -w.a + (w.w > 0 ? Math.PI : 0); });
     smoke.forEach(function (s) { var t = (time * 0.3 + s.o) % 1; s.m.position.y = 2.9 + t * 1.8; s.m.scale.setScalar(0.6 + t); s.m.material.opacity = 0.7 * (1 - t); });
     clouds.forEach(function (c, i) { c.position.x += dt * (0.6 + i * 0.1); if (c.position.x > 40) c.position.x = -40; });
-    Object.keys(items).forEach(function (k) { var it = items[k], goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s); });
+    var stillHome = { home: 1, health: 1, life: 1, family: 1, ledger: 1, affairs: 1 };
+    Object.keys(items).forEach(function (k) {
+      var it = items[k];
+      if (stillHome[k]) { it.s = 1; it.g.scale.setScalar(it.base); return; }
+      var goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s);
+    });
     camera.updateMatrixWorld(); placeAll();
     renderer.render(scene, camera); if (!live) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; } requestAnimationFrame(frame);
   }
