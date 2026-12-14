@@ -232,7 +232,7 @@ function yzLoad(){
   }
   var jobs = [
     sb.from("yz_people").select("id,yh_no,person_no,display_name,sex,birth_year,contact_phone,login_email,relation_key,side,extra,reg_mode,institution_id").eq("institution_id", INST).order("person_no"),
-    sb.from("yz_entries").select("id,person_id,kind,body,data,author_role,created_at").eq("institution_id", INST).order("created_at", { ascending:false }),
+    sb.from("yz_entries").select("id,person_id,kind,body,data,author_id,author_role,created_at").eq("institution_id", INST).order("created_at", { ascending:false }),
     sb.from("yz_media").select("id,person_id,storage_path,mime,size_bytes,caption,created_at").eq("institution_id", INST).order("created_at", { ascending:false })
   ];
   if (seat()==="manager" || seat()==="nurse" || seat()==="aide") jobs.push(sb.from("yz_claims").select("person_id,token,claimed_at"));
@@ -254,7 +254,10 @@ function yzLoad(){
         return m;
       }, function(e){ m.signErr = (e && e.message) || "链接没有生成"; return m; });
     });
-    return Promise.all(signs).then(function(rows){ yzMedia = rows; yzHydrate(); });
+    var ids = []; yzEntries.forEach(function(e){ if (e.author_id && ids.indexOf(e.author_id)<0 && !(e.author_id in authorNames)) ids.push(e.author_id); });
+    var names = ids.length ? sb.rpc("yz_author_names", { ids: ids.slice(0,300) }).then(function(r){ (r.data||[]).forEach(function(n){ authorNames[n.user_id]=n.name||""; }); }, function(){}) : Promise.resolve();
+    var today = seat()==="aide" ? sb.rpc("yz_aide_today", { site: INST }).then(function(r){ aideToday = (r && r.data) || []; }, function(){ aideToday = []; }) : Promise.resolve();
+    return Promise.all([Promise.all(signs), names, today]).then(function(all){ yzMedia = all[0]; yzHydrate(); });
   });
 }
 function yzPanels(){
@@ -270,16 +273,19 @@ function yzPanels(){
     + '<button type="button" class="btn'+(INST==="INS-0005"?"":" g")+'" data-act="house" data-inst="INS-0005">我的家</button></p></div>';
   var news = yzEntries.filter(function(e){ return e.kind==="news" && !e.person_id; });
   var newsMedia = yzMedia.filter(function(m){ return !m.person_id; });
-  h += '<div class="card" id="yz-news"><h2>房子动态</h2>';
+  var openMore = parse().page!=="home" ? "" : "";
+  h += '<details class="card" id="yz-more"'+openMore+'><summary><b>更多：房子动态、传照片、我的记录</b></summary>';
+  h += '<div id="yz-news"><h2>房子动态</h2>';
   if (!news.length && !newsMedia.length) h += '<p class="small">还没有动态。</p>';
   news.forEach(function(e){ h += '<p>'+esc(e.body||"")+'</p>'; });
   newsMedia.forEach(function(m){ h += mediaBit(m); });
   h += '</div>';
   if (isStaff()) {
-    var opts = yzPeople.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.display_name)+' '+esc(p.yh_no||"")+'</option>'; }).join("");
+    var upPeople = uploadPeople();
+    var opts = upPeople.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.display_name)+' '+esc(p.yh_no||"")+'</option>'; }).join("");
     h += '<div class="card" id="yz-upload"><h2>传照片 / 视频</h2><p class="small">只给站长、护士、护工。先选去处。类型只收 jpeg、png、webp、heic、mp4。不超过 25 MB。</p>'
       + '<div class="fields"><label>去处<select id="yz-up-where"><option value="person">这个人的档案</option><option value="news">房子主页动态</option></select></label>'
-      + '<label>哪一位<select id="yz-up-person">'+opts+'</select></label>'
+      + '<label>'+(s==="aide"?"哪一位（只列今天要去的人）":"哪一位")+'<select id="yz-up-person">'+opts+'</select></label>'
       + '<label>说明<input id="yz-up-cap" placeholder="示例说明"></label>'
       + '<label>文件<input id="yz-up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime"></label>'
       + '<p><button type="button" class="btn" data-act="upload">上传</button></p></div></div>';
@@ -291,16 +297,39 @@ function yzPanels(){
   if (s==="manager") h += '<p class="pager"><button type="button" class="btn warn" data-act="reset-all">重置测试数据</button></p>';
   var mineMedia = yzMedia.filter(function(m){ return m.person_id; });
   if (mineMedia.length && s && s!=="lead" && current.role_key!=="director") {
-    h += '<div class="card"><h2>档案里的照片和视频</h2>';
+    h += '<div><h2>档案里的照片和视频</h2>';
     mineMedia.forEach(function(m){ h += mediaBit(m); });
     h += '</div>';
   }
+  h += '</details>';
   return h;
+}
+/* 只列今天要去的人：护工按今天的安排；站长、护士看全部。 */
+var aideToday = [];
+function uploadPeople(){
+  if (seat()!=="aide") return yzPeople;
+  var fang = fangId();
+  return yzPeople.filter(function(p){ return p.id===fang || (p.extra && p.extra.on_schedule) || aideToday.indexOf(p.id)>=0; });
+}
+var authorNames = {};
+function when(iso){
+  if (!iso) return "";
+  var d = new Date(iso); if (isNaN(d.getTime())) return String(iso).slice(0,16);
+  try {
+    var parts = {}; new Intl.DateTimeFormat("zh-CN",{ timeZone:"Asia/Shanghai", month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(d).forEach(function(p){ parts[p.type]=p.value; });
+    return parts.month+"月"+parts.day+"日 "+parts.hour+":"+parts.minute+"（北京时间）";
+  } catch(e){ return String(iso).slice(0,16).replace("T"," "); }
+}
+var AUTHOR_ZH = { zhanzhang:"站长", xiaoyuan_lead:"小院负责人", nurse:"护士", care_aide:"护工", manager:"站长", family:"家人", patient:"本人", yuanzhang:"院长" };
+function byLine(e){
+  var name = (e.author_id && authorNames[e.author_id]) || "";
+  var who = [name, AUTHOR_ZH[e.author_role]||""].filter(Boolean).join(" · ") || "记录人未写明";
+  return "记录人："+who+(e.created_at?" · "+when(e.created_at):"");
 }
 function recentKind(kind){
   var rows = yzEntries.filter(function(e){ return e.kind===kind && e.body; }).slice(0, 4);
   if (!rows.length) return '<p class="small">还没有记下。</p>';
-  return rows.map(function(e){ return '<p class="small">已保存：'+esc(e.body)+'</p>'; }).join("");
+  return rows.map(function(e){ return '<p class="small">已保存：'+esc(e.body)+'<br>'+esc(byLine(e))+'</p>'; }).join("");
 }
 function profileCard(){
   if (!yzPeople.length) return '<div class="card"><h2>可以改的资料</h2><p class="small">这座房子里没有您能改的人。</p></div>';
@@ -314,9 +343,10 @@ function profileCard(){
 }
 function mediaBit(m){
   var cap = esc(m.caption||"");
-  if (m.signErr) return '<p class="small">'+cap+' · 打不开：'+esc(m.signErr)+'</p>';
+  if (m.signErr) return '<p class="small">'+cap+' · 这个文件现在打不开（测试存储里还没有这份文件）。请站长重新上传一次。</p>';
   if (!m.signed) return '<p class="small">'+cap+' · 还没有链接</p>';
   if ((m.mime||"").indexOf("video/")===0) return '<p>'+cap+'</p><video controls src="'+esc(m.signed)+'" style="width:100%"></video>';
+  if ((m.mime||"")==="application/pdf") return '<p>'+cap+' · <a class="btn g" target="_blank" rel="noopener" href="'+esc(m.signed)+'">打开 PDF</a></p>';
   return '<p>'+cap+'</p><img alt="'+cap+'" src="'+esc(m.signed)+'" style="width:100%;border-radius:12px">';
 }
 function yzUpload(){
@@ -883,24 +913,26 @@ function teamRing(){
 
 function managerHome(){
   var d = ui();
-  var callTxt = d.call ? "有一条呼叫 · 方示范" : "呼叫值守 · 今天无呼叫";
-  return sky("站长的首页", ["<b>管站 · 调度 · 记录 · 需要时兼主顾问</b>","居家线 · 服务在老人自己家里 · 非医疗"])
+  var callTxt = d.call ? "有一条呼叫 · 方示范" : "今天没有呼叫";
+  function big(href, icon, title, sub){ return '<a class="bigbtn" href="'+href+'"><i>'+icon+'</i><span>'+title+'<small>'+sub+'</small></span></a>'; }
+  return sky("站长的首页", ["管站 · 调度 · 记录 · 非医疗"], true)
     + youLine()
-    + '<div class="card"><h2>🏠 站长管的事</h2>'
-    + '<div class="row"><span class="t">📞 调度</span>今天 6 个上门任务 · '+d.dispatchLeft+' 个待派单<a class="btn" href="'+go("dispatch")+'">去派单</a></div>'
-    + '<div class="row"><span class="t">🔔 呼叫</span>'+esc(callTxt)+'<a class="btn g" href="'+go("calls")+'">看记录</a></div>'
-    + '<div class="row"><span class="t">🗂️ 记录</span>'+d.filesOpen+' 份待建档 · '+d.supplementOpen+' 份待补录<a class="btn g" href="'+go("records")+'">去处理</a></div>'
-    + '<div class="row"><span class="t">🧹 护工</span>护工今天的安排 · 谁在哪家<a class="btn g" href="'+go("schedule")+'">看排班</a></div></div>'
-    + '<div class="card"><h2>📋 今天要做的 <span class="small">（兼主顾问：方示范）</span></h2>'
+    + big(go("dispatch"),"📞","派单","今天 6 个上门 · "+d.dispatchLeft+" 个待派")
+    + big(go("calls"),"🔔","呼叫",esc(callTxt))
+    + big(go("records"),"🗂️","记录",d.filesOpen+" 份待建档 · "+d.supplementOpen+" 份待补录")
+    + big(go("schedule"),"🧹","护工排班","谁今天在哪家")
+    + big(go("step","2"),"📋","今天要做的","兼主顾问：方示范")
+    + '<details class="card"><summary><b>更多：六步循环、选服务、登记、团队</b></summary>'
     + '<div class="row"><span class="t">09:30</span>和方示范、家人一起定目标<a class="btn" href="'+go("step","2")+'">第2步</a></div>'
     + '<div class="row"><span class="t">14:00</span>为方示范选服务，交团队<a class="btn" href="'+go("step","3")+'">第3步</a></div>'
-    + '<div class="row"><span class="t">周五</span>本周回看 · MDT 审阅<a class="btn g" href="'+go("step","5")+'">第5步</a></div></div>'
-    + '<div class="card"><h2>🔄 方示范 · 六步循环</h2>'+stepsHtml()+'</div>'
-    + '<div class="card"><h2>③ 为方示范选服务</h2><p class="small">实色＝第一批（可选）；虚线＝第二批（规划）。勾选后生成上门任务，站长派给护工。</p>'+chipPreview()+'</div>'
+    + '<div class="row"><span class="t">周五</span>本周回看 · MDT 审阅<a class="btn g" href="'+go("step","5")+'">第5步</a></div>'
+    + '<h2>🔄 六步循环</h2>'+stepsHtml()
+    + '<h2>③ 为方示范选服务</h2><p class="small">实色＝第一批（可选）；虚线＝第二批（规划）。</p>'+chipPreview()
     + (canRegister()?clientCard():"")
-    + '<div class="card"><h2>👥 方示范的团队（点谁进谁的页面）</h2>'+teamRing()+'</div>'
+    + '<h2>👥 方示范的团队</h2>'+teamRing()
+    + '</details>'
     + (showOverview() && !parse().patrol ? '<p class="pager"><a class="btn" href="#/overview">谁登录看到什么 →</a></p>' : '')
-    + '<p class="foot">记录都回到方示范的「我的家」。</p>';
+    + '<p class="foot">记录都回到方示范的同一份记录。</p>';
 }
 function dispatchPage(){
   var d = ui();
