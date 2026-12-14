@@ -226,7 +226,7 @@
     } else {
       h += card("私人资源", '<p class="small">这一位还没有示例私人资源。</p>' + ph("RS_1"));
     }
-    h += stationBlock();
+    h += stationBlock() + courtyardBlock();
     if ((sampleHere() || subject() === "team") && !readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
       h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text" placeholder="' + TEST_NOTE + '"></label><p class="small">' + TEST_NOTE + "</p><p>" + btn("link", "链上") + "</p>");
     }
@@ -253,7 +253,7 @@
     ["C1", "食谱指导", "示例：正餐里安排蔬菜。脑食物写在营养里。"],
     ["B1", "基础体征监测", "示例：在家量血压并记下。这不是诊断。"],
     ["B3", "用药提醒", "示例：到点提醒吃药。不调整处方。"],
-    ["B7", "慢病随访", "示例：问问这周感觉怎样，记下，交给医院医生看。"],
+    ["B7", "生活方式随访", "示例：问问这周感觉怎样，记下，交给医院医生看。"],
     ["A2", "助洁", "示例：上门做居家清洁。"],
     ["A5", "代办", "示例：帮忙取药或交材料。"],
     ["E1", "上门谈心", "示例：上门坐一会儿，听老人说说。"],
@@ -267,12 +267,17 @@
     ["I6", "子女端健康报告分享", "示例：已授权的家人能看一份简报。"]
   ];
   var ST_B2 = [
-    ["A1", "助餐"], ["A3", "助浴"], ["A4", "助行"], ["A6", "起居"], ["A7", "翻身"], ["A8", "喘息"], ["A9", "陪诊"],
-    ["B2", ""], ["B4", ""], ["B5", ""], ["B6", ""], ["B8", ""], ["C1", "营养餐配送"],
-    ["D1", ""], ["D2", ""], ["D3", ""], ["D4", ""], ["E3", ""], ["E4", ""],
-    ["F2", ""], ["F4", ""], ["F5", ""], ["G1", ""], ["G2", ""], ["G4", ""],
-    ["H1", ""], ["H3", ""], ["H4", ""], ["H5", ""], ["I1", ""], ["I2", ""], ["I3", ""], ["I4", ""], ["I5", ""]
+    ["A1", "助餐"], ["A3", "助浴"], ["A6", "起居"], ["A7", "翻身"], ["A8", "喘息"], ["A9", "陪诊"],
+    ["B2", "生理参数闭环监测"], ["B4", "精准用药管理"], ["B5", "认知与用药依从监测"], ["B6", "药品代购配送"], ["B8", "监测数据互联"],
+    ["C1", "营养餐配送"],
+    ["D1", "康复理疗"], ["D2", "居家康复训练"], ["D3", "防跌倒专项"], ["D4", "认知训练游戏"],
+    ["E4", "心理疏导筛查"],
+    ["F2", "应急处置"], ["F4", "节假日巡检"], ["F5", "安全技防"],
+    ["G1", "就医配套"], ["G2", "就医前简报"], ["G4", "并发症筛查预约"],
+    ["H1", "适老化勘测"], ["H3", "环境适老化改造"], ["H4", "应急代餐"], ["H5", "适老用品"],
+    ["I1", "能力等级评估"], ["I2", "预立医疗照护计划"], ["I3", "营养膳食定制"], ["I4", "法律科普防诈骗"], ["I5", "健康管家"]
   ];
+  var ST_WAIT = [["A4", "助行"], ["E3", "兴趣指导"]];
   var ST_REF = ["压疮处置", "导管管护", "康复诊疗", "处方与用药调整", "注射", "急救（120）", "心理治疗", "临床诊断与检验检查"];
   function stationBlock() {
     var sub = subject();
@@ -309,12 +314,39 @@
       var name = row[1] ? row[0] + " " + row[1] : row[0];
       return "<li>○ " + B.esc(name) + " <span class=\"small\">规划稿，待拍板</span></li>";
     }).join("");
-    var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只转介</li>"; }).join("");
+    var wait = ST_WAIT.map(function (row) { return "<li>○ " + B.esc(row[0] + " " + row[1]) + " <span class=\"small\">分批待确认</span></li>"; }).join("");
+    var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只做就医协助</li>"; }).join("");
     return card(title, "<p class=\"small\">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>" + level + orderHtml + report
       + "<p><strong>第一批（L1、L2）</strong></p><ul class=\"tight\">" + items + "</ul>"
       + "<p><strong>第二批（L3、L4）</strong></p><ul class=\"tight\">" + later + "</ul>"
+      + "<p><strong>分批待确认</strong></p><ul class=\"tight\">" + wait + "</ul>"
       + "<p><strong>这里不提供</strong></p><ul class=\"tight\">" + refs + "</ul>"
       + "<p class=\"small\">依据：GB/T 43153-2023《居家养老上门服务基本规范》；GB/T 42195-2022《老年人能力评估规范》；MZ/T 217、218、219-2024；MZ/T 207、237。这里不另出题目。</p>");
+  }
+
+  function courtyardBlock() {
+    var sub = subject();
+    var showSample = sampleHere() || sub === "team";
+    var who = sub === "self" ? "我" : "方示范";
+    var title = sub === "self" ? "我的社区养老小院" : (sub === "family" ? "方示范的社区养老小院" : (sub === "team" ? "示例客户 · 方示范 · 社区养老小院" : "社区养老小院"));
+    var day = showSample
+      ? "<p><strong>示例</strong> " + who + "本周在社区养老小院参加日间活动。记录回到我的家。</p>"
+      : "<p class=\"small\">这一位还没有示例日间记录。</p>";
+    var rows = [["日间照料", "示例：白天在小院休息和活动。"], ["日间活动", "示例：参加一次集体活动。"], ["活动报名", ""], ["助餐签到", ""], ["日间出勤", ""]];
+    var list = rows.map(function (row) {
+      return row[1] ? "<li>" + row[0] + " <span class=\"small\">" + row[1] + "</span></li>" : "<li>○ " + row[0] + " <span class=\"small\">待补</span></li>";
+    }).join("");
+    var pillars = B.pillars.map(function (p) {
+      var page = { nutrition: "pillar-food", move: "pillar-move", sleep: "pillar-sleep", stress: "pillar-stress", connect: "pillar-connect", avoid: "pillar-avoid", cognition: "pillar-cognition" }[p.id] || "center";
+      return '<li><a href="soon.html?p=' + page + '">' + B.esc(p.name) + "</a></li>";
+    }).join("");
+    var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只做就医协助</li>"; }).join("");
+    return card(title, '<p class="small">规划稿，待拍板。社区养老小院做日间照料和活动，不做重症照护，不写价格。</p>' + day
+      + "<p><strong>日间照料与活动</strong></p><ul class=\"tight\">" + list + "</ul>"
+      + "<p><strong>共用的生活方式服务</strong></p><ul class=\"tight\">" + pillars + "</ul>"
+      + "<p class=\"small\">日间照料员、活动组织者在小院驻点。生活方式医生、健康管理师等共用团队跨房子调度。药师不设平台岗位。</p>"
+      + "<p><strong>这里不做</strong></p><ul class=\"tight\"><li>重症照护</li>" + refs + "</ul>"
+      + "<p>○ 09_1 本房子链接表和具体做法</p><p>○ 小院活动安排</p><p>○ 小院人员安排</p>");
   }
 
   function homeWithBackbone() {
@@ -333,7 +365,7 @@
       bits += card("家人", '<p class="small">' + intro + "</p>" + (msgs ? '<ul class="tight">' + msgs + "</ul>" : ph("RS_1")) + form);
     }
     if (team()) bits += nineDetails();
-    if (patient() || family() || team()) bits += stationBlock();
+    if (patient() || family() || team()) bits += stationBlock() + courtyardBlock();
     return html + bits;
   }
   function wrapHome() {
@@ -370,7 +402,7 @@
       if (readOnly() || !{ care_aide: 1, nurse: 1, lifestyle_navigator: 1, manager: 1, lead: 1, director: 1, supervisor: 1, patient: 1, family: 1 }[role()]) return "";
       return '<button type="button" class="btn-ghost" data-v4="place" data-place="' + id + '">' + B.esc(B.places[id]) + "</button>";
     }).join(" ");
-    return card("清单跟着人", '<p class="small">' + whose + "现在：<strong>" + B.esc(place) + "</strong>。社区养老小院不用搬进去。" + (sub === "none" ? "</p>" + ph("FU_1") + "<p>" : "</p><p>") + switches + "</p>") + (B.state().place === "station" ? stationBlock() : "") + origToday();
+    return card("清单跟着人", '<p class="small">' + whose + "现在：<strong>" + B.esc(place) + "</strong>。社区养老小院不用搬进去。" + (sub === "none" ? "</p>" + ph("FU_1") + "<p>" : "</p><p>") + switches + "</p>") + (B.state().place === "station" ? stationBlock() : "") + (B.state().place === "xiaoyuan" ? courtyardBlock() : "") + origToday();
   };
   var origConsult = RENDER.consult;
   if (origConsult) RENDER.consult = function () { return origConsult() + visitCard(true); };

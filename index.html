@@ -193,7 +193,7 @@ window.YHI = (function () {
   function core() {
     var tiles = D.pil.map(function (p) { return '<a class="pl" data-g="pillars" data-k="' + p.k + '" href="' + p.href + '" style="--c:' + p.c + '"><span>' + p.ic + "</span>" + p.full + "</a>"; }).join("");
     if (D.seventh) tiles += '<a class="pl" data-g="pillars" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '" style="--c:' + D.seventh.c + '"><span>' + D.seventh.ic + "</span>" + D.seventh.t + "</a>";
-    return '<a class="cc" data-g="core" data-k="center" href="' + D.center.href + '"><span class="av">' + D.center.ic + '</span><span class="tx"><b>' + D.center.t + '</b><small>核心服务：六根支柱都在这里</small></span><i class="go" style="--c:#e0a000">›</i></a>'
+    return '<a class="cc" data-g="core" data-k="center" href="' + D.center.href + '"><span class="av">' + D.center.ic + '</span><span class="tx"><b>' + D.center.t + '</b><small>核心服务：六根标准支柱，另加认知·脑健康</small></span><i class="go" style="--c:#e0a000">›</i></a>'
       + '<div class="pils">' + tiles + "</div>";
   }
   /* static 2D city: shown first, and stays if the 3D can't open. Same pages as the 3D. */
@@ -210,7 +210,7 @@ window.YHI = (function () {
     h += '<path class="fl" stroke="#17a2b8" stroke-width="5" opacity=".8" d="M200 270 L200 372"/>';
     ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { var fs = O[k].t.length > 4 ? 15 : 22; h += fbLink(k, O[k].href, O[k].t + "：" + O[k].s, P[k][0], P[k][1], 34, O[k].ic, O[k].t, fs, "#2f9e83"); });
     h += '<circle class="breathe" cx="200" cy="215" r="70" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
-    h += fbLink("center", D.center.href, "生活方式中心：六根支柱都在这里（核心服务）", 200, 205, 40, D.center.ic, "生活方式中心", 20, "#e0a000");
+    h += fbLink("center", D.center.href, "生活方式中心：六根标准支柱，另加认知·脑健康", 200, 205, 40, D.center.ic, "生活方式中心", 20, "#e0a000");
     h += fbLink("home", LOGIN, "我的家：登录后进入自己的首页", 200, 380, 34, D.home.ic, "我的家", 22, "#e08a3c");
     return h + "</svg>";
   }
@@ -225,7 +225,7 @@ window.YHI = (function () {
     function li(x) { return '<li><a data-g="list" data-k="' + x.k + '" href="' + x.href + '">' + x.ic + " " + x.t + "</a> <span>" + (x.s || "") + "</span></li>"; }
     var h = "<h3>陪着你的人</h3><ul>" + D.team.map(li).join("") + "</ul>";
     h += "<h3>机构线（医院 · 养老院 · 社区养老小院）</h3><ul>" + instOrgs().map(li).join("") + li(D.center) + "</ul>";
-    h += "<h3>生活方式六根支柱（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-g="list" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + "</a></li>" : "") + "</ul>";
+    h += "<h3>六根标准支柱，另加认知·脑健康（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-g="list" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + "</a></li>" : "") + "</ul>";
     h += "<h3>居家线（我的家 + 健康驿站）</h3><ul>" + li(D.home) + homeOrgs().map(li).join("") + D.rooms.map(function (r) { return '<li><a data-g="list" data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
     return h;
   }
@@ -235,7 +235,7 @@ window.YHI = (function () {
     + '<div class="grid">'
     + '<section class="blk" id="people"><h2>👪 陪着你的人</h2><p class="sub">先看到人：点谁都能进去</p>' + people() + "</section>"
     + '<section class="blk" id="loop"><h2>🏠 我的家 · 我是主人</h2><p class="sub">一个循环，一圈一圈围着你和你的家转</p>' + loopSvg() + rooms() + "</section>"
-    + '<section class="blk core" id="core"><h2>🌼 生活方式中心 · 核心</h2><p class="flowtip">⇢ 循环里每一步，都用到这六根支柱</p>' + core() + "</section>"
+    + '<section class="blk core" id="core"><h2>🌼 生活方式中心 · 核心</h2><p class="flowtip">⇢ 循环里每一步，都用到这六根标准支柱，另加认知·脑健康</p>' + core() + "</section>"
     + "</div>"
     + '<section class="blk" id="city"><h2>🌆 走进生活方式健康城（示例）</h2><p class="sub">拖一拖，转一转；点建筑或名字，就能进入对应的页面。这是示意图，用的都是示例数据。</p>'
     + '<div id="cv">' + fallback() + '<canvas id="gl" aria-label="3D 城市示意图：地图和下面的大字入口可以进入同样的页面"></canvas><div id="lab"></div><div id="hint">拖一拖 · 点一点进入</div><button id="pp" type="button" aria-label="暂停或继续转动">⏸ 暂停</button></div><div id="msg" role="status"></div></section>'
@@ -366,7 +366,7 @@ function start(THREE) {
   var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd36b, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); glow.scale.set(5, 5, 1); glow.position.y = 1.0; centre.add(glow);
   cross(centre, 0xffffff, 0, 2.15, 0, 1.0); centre.children[centre.children.length - 1].material.color.set(0xffffff);
   addHit("center", centre, 1.9, 1.0); register("center", centre, D.center.href);
-  addLabel("center", "生活方式\n中心", "ctr", new V3(0, 0.6, 0), D.center.href, "生活方式中心：六根支柱都在这里（核心服务）");
+  addLabel("center", "生活方式\n中心", "ctr", new V3(0, 0.6, 0), D.center.href, "生活方式中心：六根标准支柱，另加认知·脑健康");
   labels[labels.length - 1].el.innerHTML = (window.YHI ? YHI.iconize("🌼") : "") + " 生活方式<br>中心";
   var loopBeads = new THREE.Group(); centre.add(loopBeads);
   var ringT = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 96), bmat(0xe0a000, 0.55)); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.3; centre.add(ringT);
@@ -377,6 +377,13 @@ function start(THREE) {
     addHit(p.k, g, 1.3, 1.0); scene.add(g); register(p.k, g, p.href);
     addLabel(p.k, p.ic + " " + p.t, "pl3", new V3(px, 2.45, pz), p.href, p.full + "（生活方式支柱之一）");
   });
+  if (D.seventh) {
+    var sv = D.seventh, sa = 0, sr = 6.6, spx = sr * Math.cos(sa), spz = sr * Math.sin(sa), sg = new THREE.Group();
+    sg.position.set(spx, 0, spz);
+    cyl(sg, 0.3, 0.38, 1.7, new THREE.Color(sv.c), 0, 0.85, 0, 20); sph(sg, 0.34, new THREE.Color(sv.c), 0, 1.85, 0); bx(sg, 0.9, 0.12, 0.9, 0xffffff, 0, 0.06, 0);
+    addHit(sv.k, sg, 1.3, 1.0); scene.add(sg); register(sv.k, sg, sv.href);
+    addLabel(sv.k, sv.ic + " " + sv.t, "pl3", new V3(spx, 2.45, spz), sv.href, sv.full + "（第七支柱，和六根标准支柱互链）");
+  }
 
   /* flows: gold = lifestyle services; cyan = results back home; purple = referral/review */
   var flows = [];
@@ -431,7 +438,7 @@ function start(THREE) {
   /* Label fix (Dec 12): the 生活方式中心 tag sat on top of the flower and covered the pillars around it, and the 我的家 tag
      could land on the room cubes (at the sides / back while the city turns). Both tags are now moved to the nearest free spot,
      and every tag lets taps through to a pillar or room cube that is drawn in front of it. */
-  var PILLARS = ["sleep", "food", "move", "stress", "connect", "avoid"], ROOMS = ["health", "life", "family", "ledger", "affairs"];
+  var PILLARS = ["sleep", "food", "move", "stress", "connect", "avoid", "cognition"], ROOMS = ["health", "life", "family", "ledger", "affairs"];
   var SMALL = PILLARS.concat(ROOMS), avoidCache = {}, camKey = "";
   var DIRS = (function () { var d = []; for (var i = 0; i < 16; i++) { var a = (-90 + i * 22.5) * Math.PI / 180; d.push([Math.cos(a), Math.sin(a)]); } return d; })();
   function proj(v, ox, oy, oz) { tmp.set(v.x + (ox || 0), v.y + (oy || 0), v.z + (oz || 0)).project(camera); return { x: (tmp.x * 0.5 + 0.5) * W, y: (-tmp.y * 0.5 + 0.5) * H, z: tmp.z }; }
@@ -500,6 +507,6 @@ function start(THREE) {
   }
   function sample() { renderer.render(scene, camera); var g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4), seen = {}, n = 0, tot = 0; for (var i = 1; i < 24; i++) for (var j = 1; j < 24; j++) { g.readPixels(Math.floor(w * i / 24), Math.floor(h * j / 24), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); tot++; if (px[3] > 0) { n++; seen[px[0] + "," + px[1] + "," + px[2]] = 1; } } return { drawn: n, total: tot, colors: Object.keys(seen).length }; }
   layout(); place(); requestAnimationFrame(frame);
-  Object.assign(window.__yhf, { labels: labels.length, sample: sample, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
+  Object.assign(window.__yhf, { labels: labels.length, sample: sample, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid|cognition)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
 }
 </script></body></html>

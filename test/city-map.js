@@ -16,7 +16,8 @@
     ];
     var PIL = [
       { k: "sleep", ic: "🌙", t: "睡眠" }, { k: "food", ic: "🥗", t: "营养" }, { k: "move", ic: "🚶", t: "运动" },
-      { k: "stress", ic: "🧘", t: "减压" }, { k: "connect", ic: "🤝", t: "联结" }, { k: "avoid", ic: "🚭", t: "远离有害物质" }
+      { k: "stress", ic: "🧘", t: "减压" }, { k: "connect", ic: "🤝", t: "联结" }, { k: "avoid", ic: "🚭", t: "远离有害" },
+      { k: "cognition", ic: "🧠", t: "认知·脑健康" }
     ];
     var ROOMS = [["health", "❤️", "健康"], ["life", "🌱", "生活方式"], ["family", "👪", "家人"], ["ledger", "📒", "账本"], ["affairs", "🗂️", "事务"]];
     var cx = 500, cy = 320, h = "";
@@ -37,10 +38,10 @@
     /* center flower with pillars */
     h += '<circle class="yhc-halo" cx="' + cx + '" cy="' + cy + '" r="150" fill="url(#yhcGlow)"/>';
     PIL.forEach(function (p, i) {
-      var a = (i / 6) * Math.PI * 2 - Math.PI / 2, px = cx + Math.cos(a) * 112, py = cy + Math.sin(a) * 112;
-      h += '<a class="yhc-node yhc-pil" href="' + soon("pillar-" + p.k) + '" aria-label="' + p.t + '（生活方式六根支柱之一）"><title>' + p.t + ' · 生活方式支柱（点进去看）</title>'
-        + '<ellipse cx="' + px + '" cy="' + py + '" rx="50" ry="42" class="yhc-petal" transform="rotate(' + (i * 60) + ' ' + px + ' ' + py + ')"/>'
-        + '<text x="' + px + '" y="' + (py - 2) + '" class="yhc-ic" font-size="30">' + p.ic + '</text><text x="' + px + '" y="' + (py + 26) + '" class="yhc-pl"' + (p.t.length > 4 ? ' style="font-size:15px"' : '') + '>' + p.t + '</text></a>';
+      var a = (i / PIL.length) * Math.PI * 2 - Math.PI / 2, px = cx + Math.cos(a) * 130, py = cy + Math.sin(a) * 130;
+      h += '<a class="yhc-node yhc-pil" href="' + soon("pillar-" + p.k) + '" aria-label="' + p.t + '（生活方式支柱）"><title>' + p.t + ' · 生活方式支柱（点进去看）</title>'
+        + '<ellipse cx="' + px + '" cy="' + py + '" rx="40" ry="32" class="yhc-petal" transform="rotate(' + (i * (360 / PIL.length)) + ' ' + px + ' ' + py + ')"/>'
+        + '<text x="' + px + '" y="' + (py - 4) + '" class="yhc-ic" font-size="22">' + p.ic + '</text><text x="' + px + '" y="' + (py + 18) + '" class="yhc-pl"' + (p.t.length > 3 ? ' style="font-size:12px"' : '') + '>' + p.t + '</text></a>';
     });
     h += '<a class="yhc-node" href="' + soon("center") + '" aria-label="生活方式中心"><title>生活方式中心 · 六根支柱都在这里</title><circle cx="' + cx + '" cy="' + cy + '" r="56" class="yhc-core"/>'
       + '<text x="' + cx + '" y="' + (cy - 6) + '" class="yhc-ct">生活方式</text><text x="' + cx + '" y="' + (cy + 22) + '" class="yhc-ct">中心</text></a>';
