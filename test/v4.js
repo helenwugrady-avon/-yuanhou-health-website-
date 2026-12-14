@@ -264,7 +264,9 @@
     ["F6", "应急演练", "示例：在家里走一遍怎么呼救。"],
     ["G3", "体检报告解读指导", "示例：把体检单上的字讲明白。不下诊断。"],
     ["H2", "居家安全筛查", "示例：看过道、灯光和卫生间。施工由有资质的一方做。"],
-    ["I6", "子女端健康报告分享", "示例：已授权的家人能看一份简报。"]
+    ["I6", "子女端健康报告分享", "示例：已授权的家人能看一份简报。"],
+    ["A4", "助行", "示例：陪同外出采购，需要时搀扶或用轮椅转运。陪同去医院只是护送，不做诊疗，看病仍走就医协助。"],
+    ["E3", "兴趣指导", "示例：教一次书法、棋牌，或在家里做简易健身。这不是治疗。"]
   ];
   var ST_B2 = [
     ["A1", "助餐"], ["A3", "助浴"], ["A6", "起居"], ["A7", "翻身"], ["A8", "喘息"], ["A9", "陪诊"],
@@ -277,7 +279,6 @@
     ["H1", "适老化勘测"], ["H3", "环境适老化改造"], ["H4", "应急代餐"], ["H5", "适老用品"],
     ["I1", "能力等级评估"], ["I2", "预立医疗照护计划"], ["I3", "营养膳食定制"], ["I4", "法律科普防诈骗"], ["I5", "健康管家"]
   ];
-  var ST_WAIT = [["A4", "助行"], ["E3", "兴趣指导"]];
   var ST_REF = ["压疮处置", "导管管护", "康复诊疗", "处方与用药调整", "注射", "急救（120）", "心理治疗", "临床诊断与检验检查"];
   function stationBlock() {
     var sub = subject();
@@ -314,12 +315,10 @@
       var name = row[1] ? row[0] + " " + row[1] : row[0];
       return "<li>○ " + B.esc(name) + " <span class=\"small\">规划稿，待拍板</span></li>";
     }).join("");
-    var wait = ST_WAIT.map(function (row) { return "<li>○ " + B.esc(row[0] + " " + row[1]) + " <span class=\"small\">分批待确认</span></li>"; }).join("");
     var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只做就医协助</li>"; }).join("");
     return card(title, "<p class=\"small\">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>" + level + orderHtml + report
-      + "<p><strong>第一批（L1、L2）</strong></p><ul class=\"tight\">" + items + "</ul>"
-      + "<p><strong>第二批（L3、L4）</strong></p><ul class=\"tight\">" + later + "</ul>"
-      + "<p><strong>分批待确认</strong></p><ul class=\"tight\">" + wait + "</ul>"
+      + "<p><strong>第一批（L1、L2）· " + ST_B1.length + " 项</strong></p><ul class=\"tight\">" + items + "</ul>"
+      + "<p><strong>第二批（L3、L4）· " + ST_B2.length + " 项</strong></p><ul class=\"tight\">" + later + "</ul>"
       + "<p><strong>这里不提供</strong></p><ul class=\"tight\">" + refs + "</ul>"
       + "<p class=\"small\">依据：GB/T 43153-2023《居家养老上门服务基本规范》；GB/T 42195-2022《老年人能力评估规范》；MZ/T 217、218、219-2024；MZ/T 207、237。这里不另出题目。</p>");
   }
