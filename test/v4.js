@@ -120,6 +120,30 @@
     return { lead: 1, manager: 1, nurse: 1, physician: 1, dietitian: 1, exercise: 1, counselor: 1, clerk: 1, director: 1, supervisor: 1 }[role()];
   }
   function who() { return (typeof currentPersonLabel === "function") ? currentPersonLabel() : role(); }
+  var TEST_NOTE = "测试版，请不要填真实信息";
+  function personRow() {
+    if (typeof currentPerson === "function") return currentPerson();
+    if (typeof PEOPLE !== "undefined" && typeof VIEW !== "undefined") return PEOPLE[VIEW.person] || null;
+    return null;
+  }
+  /* self = the sample person; family = a relative linked to that person; none = no sample for this login. */
+  function subject() {
+    var p = personRow();
+    if (patient() || family()) {
+      var linked = !!(p && p.patient === "patient-zero");
+      if (patient() && p && /方示范/.test(p.name || "")) linked = true;
+      var sc = (typeof yhCareScope === "function") ? yhCareScope() : null;
+      if (sc && sc.todayId && sc.todayId !== "patient-zero" && (!sc.label || sc.label.indexOf("方示范") < 0)) linked = false;
+      if (!linked) return "none";
+      return patient() ? "self" : "family";
+    }
+    return team() ? "team" : "none";
+  }
+  function sampleHere() { var s = subject(); return s === "self" || s === "family"; }
+  function noteKey() {
+    var p = personRow();
+    return ((p && p.name) || role() || "anon") + "|" + role();
+  }
   function btn(act, label, extra) {
     if (readOnly()) return "";
     return '<button type="button" class="btn" data-v4="' + act + '"' + (extra || "") + ">" + label + "</button>";
@@ -129,6 +153,11 @@
     return '<details class="regbox"' + (open ? " open" : "") + ' id="ph-' + id + '"><summary>○ ' + B.esc(id) + '</summary><p class="small">' + B.esc(text) + "</p></details>";
   }
   function gradesCard() {
+    var sub = subject();
+    if (sub !== "self" && sub !== "family") {
+      var emptyTitle = patient() ? "我的情况" : "分级";
+      return card(emptyTitle, '<p class="small">这一位还没有示例分级。</p>' + ph("00b_7") + ph("00a_1"));
+    }
     var s = B.state();
     var g = s.grades;
     var big = patient() ? "font-size:1.15rem;" : "";
@@ -139,7 +168,7 @@
     var ab = '<div class="legend-cell" style="background:var(--surface-alt)"><p style="margin:0;font-weight:700;' + big + '">能力 · ' + B.esc(g.ability.level) + '</p><p style="' + big + '">' + B.esc(g.ability.sentence) + '</p><p><strong>下一步：</strong>' + B.esc(g.ability.next) + "</p>" + (family() ? '<p class="small">给家人：' + B.esc(g.ability.family) + "</p>" : "") + "</div>";
     var fr = '<div class="legend-cell" style="background:var(--surface-alt)"><p style="margin:0;font-weight:700;' + big + '">衰弱 · ' + B.esc(g.frailty.level) + '</p><p style="' + big + '">' + B.esc(g.frailty.sentence) + '</p><p><strong>下一步：</strong>' + B.esc(g.frailty.next) + "</p></div>";
     var off = '<div class="legend-cell" style="background:var(--orange-bg)"><p style="margin:0;font-weight:700">00a 官方等级</p><p>' + B.esc(s.official.level) + '</p><p class="small">和上面三套分开记，不加在一起。' + (clinical() ? B.esc(s.official.form) + " · " + B.esc(s.official.org) + " · " + B.esc(s.official.date) : "") + "</p></div>";
-    return card(patient() ? "我的情况" : "方示范的分级", '<p class="small">示例。四套各记各的。</p><div class="legend-grid">' + risk + ab + fr + off + "</div>");
+    return card(sub === "self" ? "我的情况" : "方示范的分级", '<p class="small">示例。四套各记各的。只显示登录这一位的记录。</p><div class="legend-grid">' + risk + ab + fr + off + "</div>");
   }
   function layersCard() {
     var s = B.state();
@@ -150,19 +179,30 @@
     var rows = B.nine.map(function (r) { return "<tr><td>" + B.esc(r[0]) + "</td><td>" + B.esc(r[1]) + "</td><td>" + B.esc(r[2]) + "</td></tr>"; }).join("");
     return '<details class="regbox"><summary>' + T("对内九步（只在团队端）", "Nine steps (team only)") + '</summary><p class="small">' + T("不并进对外六步。", "Kept apart from the six public steps.") + '</p><div class="tblwrap"><table class="stack"><thead><tr><th>九步</th><th>产出</th><th>和六步</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>";
   }
+  function adviceBox(val) {
+    return '<label class="fl">医生怎么说<p class="small">' + TEST_NOTE + '</p><textarea class="inp" id="v4-advice" rows="2" placeholder="' + TEST_NOTE + '">' + B.esc(val) + "</textarea></label>";
+  }
   function visitCard(full) {
+    var sub = subject();
+    var showSample = sub === "self" || sub === "family" || (sub === "team" && full);
+    if (!showSample) {
+      var empty = '<p class="small">这一位还没有示例就医协助。</p>' + ph("OUT_2");
+      if (full && !readOnly() && { physician: 1, nurse: 1, clerk: 1, lead: 1 }[role()]) empty += adviceBox("") + "<p>" + btn("advice", "记下意见") + "</p>";
+      return card("就医协助", empty);
+    }
     var v = B.state().visit;
+    var title = sub === "team" ? "示例客户 · 方示范 · 就医协助" : "就医协助";
     var body = "<p>" + B.esc(v.reason) + "</p><p class=\"small\">" + B.esc(v.prep) + "</p><ol class=\"tight\"><li>建议去，并帮忙准备。</li><li>确认去了没有。" + (v.went ? "已去 · " + B.esc(v.wentDate) + " " + B.esc(v.wentWhere) + "。去了仍不算办完。" : "还没有确认。") + "</li><li>记下医生的意见。" + (v.advice ? B.esc(v.advice) : "还没有。") + "</li></ol>";
     if (v.closed) body += '<div class="okbox">' + B.esc(v.closeHow) + "</div>";
     else body += '<p class="small">还没办完。去看了不等于问题解决了。</p>';
     if (full && !readOnly()) {
       var canWent = { family: 1, patient: 1, nurse: 1, manager: 1, lead: 1 }[role()];
       var canAdvice = { physician: 1, nurse: 1, clerk: 1, lead: 1 }[role()];
-      if (!v.went && canWent) body += '<p>' + btn("went", "确认去了") + "</p>";
-      if (canAdvice) body += '<label class="fl">医生怎么说<textarea class="inp" id="v4-advice" rows="2">' + B.esc(v.advice) + '</textarea></label><p>' + btn("advice", "记下意见") + (v.advice ? " " + btn("close-advice", "意见已记下，办完") : "") + "</p>";
+      if (!v.went && canWent && (sampleHere() || sub === "team")) body += '<p>' + btn("went", "确认去了") + "</p>";
+      if (canAdvice) body += adviceBox(v.advice) + "<p>" + btn("advice", "记下意见") + (v.advice ? " " + btn("close-advice", "意见已记下，办完") : "") + "</p>";
     }
     body += '<p class="small">生活方式随访、康护复评、医生复诊是三件事。随访默认上门。复诊只提醒和记录。</p>' + ph("OUT_2");
-    return card("就医协助", body);
+    return card(title, body);
   }
   function resourceExtra() {
     var s = B.state();
@@ -173,20 +213,26 @@
       return "<li>链给方示范：" + B.esc(title) + "。原因：" + B.esc(l.why) + "</li>";
     }).join("");
     var cog = B.pillars[6];
-    var h = card("第七支柱 · " + cog.name, "<p>" + B.esc(cog.plain) + "。" + B.esc(cog.note) + "</p><p class=\"small\">标准六支柱仍在上面的分栏里。心理健康内容在减压，不在这一柱。</p>" + ph("07c_1"));
+    var h = card("第七支柱 · " + cog.name, "<p>" + B.esc(cog.plain) + "。" + B.esc(cog.note) + "</p><p class=\"small\">标准六支柱仍在上面的分栏里。心理健康内容在减压，不在这一柱。编号暂用 07c。</p>" + ph("07c_1"));
     h += card("公开教育资源", "<p class=\"small\">谁都能看，不含个人信息。</p><ul class=\"tight\">" + list + "</ul>" + ph("01_1") + ph("04_1"));
-    h += card("私人资源", "<p class=\"small\">只给方示范、经授权的家人和相关团队。</p><ul class=\"tight\"><li>个人计划（示例）：这周在家里慢走三次。</li>" + linked + "</ul>" + ph("RS_1"));
-    if (!readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
-      h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text"></label><p>' + btn("link", "链上") + "</p>");
+    if (sampleHere() || subject() === "team") {
+      var whoPlan = subject() === "self" ? "我的个人计划（示例）：这周在家里慢走三次。" : "方示范的个人计划（示例）：这周在家里慢走三次。";
+      h += card("私人资源", "<p class=\"small\">只给本人、经授权的家人和相关团队。</p><ul class=\"tight\"><li>" + whoPlan + "</li>" + linked + "</ul>" + ph("RS_1"));
+    } else {
+      h += card("私人资源", '<p class="small">这一位还没有示例私人资源。</p>' + ph("RS_1"));
+    }
+    if ((sampleHere() || subject() === "team") && !readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
+      h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text" placeholder="' + TEST_NOTE + '"></label><p class="small">' + TEST_NOTE + "</p><p>" + btn("link", "链上") + "</p>");
     }
     return h;
   }
-  function serviceLine() {
+  function serviceLine(withSample) {
     var s = B.state();
-    var sug = s.suggestions.map(function (x) {
+    var sug = withSample ? s.suggestions.map(function (x) {
       return "<li><strong>" + B.esc(x.pillar) + "。</strong> " + B.esc(x.text) + " — " + (x.status === "已审核" ? "已审核 · " + B.esc(x.reviewer) : "待专业人员审核") + (role() === "physician" || role() === "lead" || role() === "director" || role() === "supervisor" ? " " + btn("approve", "审核通过", ' data-id="' + x.id + '"') : "") + "</li>";
-    }).join("");
-    return card("生活方式服务（跟着人走）", "<ol class=\"tight\"><li>评估在底座，00a 和 00b 分开。</li><li>七支柱服务建议，须专业人员审核，不是医疗处方。</li><li>服务可以在本人家里、小院、驿站或养老院做，不必搬进去。</li><li>生活方式随访默认上门。然后复评。</li></ol><ul class=\"tight\">" + sug + "</ul>" + ph("SV_2") + ph("FU_1"));
+    }).join("") : "";
+    var list = withSample ? "<ul class=\"tight\">" + sug + "</ul>" : '<p class="small">这一位还没有示例服务建议。</p>';
+    return card("生活方式服务（跟着人走）", "<ol class=\"tight\"><li>评估在底座，00a 和 00b 分开。</li><li>七支柱服务建议，须专业人员审核，不是医疗处方。</li><li>服务可以在本人家里、小院、驿站或养老院做，不必搬进去。</li><li>生活方式随访默认上门。然后复评。</li></ol>" + list + ph("SV_2") + ph("FU_1"));
   }
 
   function homeWithBackbone() {
@@ -196,9 +242,13 @@
     if (family() || patient() || (team() && !seesRecord)) bits += gradesCard();
     if (patient() || family()) bits += visitCard(false);
     if (family() || patient()) {
-      var msgs = B.state().messages.map(function (m) { return "<li><strong>" + B.esc(m.from) + "</strong> " + B.esc(m.text) + "</li>"; }).join("");
-      var form = (!readOnly() && (family() || patient())) ? '<label class="fl">写给团队<textarea class="inp" id="v4-msg" rows="2"></textarea></label><p>' + btn("message", "发出") + "</p>" : "";
-      bits += card("家人", '<p class="small">家脉是亲属关系。示例女儿已授权查看方示范。</p><ul class="tight">' + msgs + "</ul>" + form);
+      var thread = sampleHere() ? B.state().messages : ((B.state().notes && B.state().notes[noteKey()]) || []);
+      var msgs = thread.map(function (m) { return "<li><strong>" + B.esc(m.from) + "</strong> " + B.esc(m.text) + "</li>"; }).join("");
+      var form = (!readOnly() && (family() || patient())) ? '<label class="fl">写给团队<p class="small">' + TEST_NOTE + '</p><textarea class="inp" id="v4-msg" rows="2" placeholder="' + TEST_NOTE + '"></textarea></label><p>' + btn("message", "发出") + "</p>" : "";
+      var intro = sampleHere()
+        ? (subject() === "self" ? "家脉是亲属关系。已授权的家人可以看我的记录。" : "家脉是亲属关系。你已授权查看方示范。")
+        : "这一位还没有示例消息。";
+      bits += card("家人", '<p class="small">' + intro + "</p>" + (msgs ? '<ul class="tight">' + msgs + "</ul>" : ph("RS_1")) + form);
     }
     if (team()) bits += nineDetails();
     return html + bits;
@@ -223,18 +273,21 @@
   RENDER.record = function () {
     var html = origRecord();
     if (role() === "sales") return html;
-    return html + layersCard() + (patient() || family() || team() ? gradesCard() : "") + serviceLine();
+    if (sampleHere()) return html + layersCard() + gradesCard() + serviceLine(true);
+    return html + card("底座（分开记）", '<p class="small">这一位还没有示例底座。四套仍分开记，这里先空着。</p>' + ph("00a_1", true) + ph("00b_1") + ph("00c_1") + ph("00d")) + gradesCard() + serviceLine(false);
   };
   var origResources = RENDER.resources;
   RENDER.resources = function () { return origResources() + resourceExtra(); };
   var origToday = RENDER.today;
   RENDER.today = function () {
     var place = B.places[B.state().place] || "本人家里";
+    var sub = subject();
+    var whose = sub === "self" ? "我的今日清单不因为换地方而换一份。" : (sub === "family" ? "方示范的今日清单不因为换地方而换一份。" : (sub === "team" ? "今日清单跟着人走，不因为换地方而换一份。示例清单在方示范名下。" : "这一位还没有示例今日清单。"));
     var switches = ["home", "xiaoyuan", "station", "lry"].map(function (id) {
       if (readOnly() || !{ care_aide: 1, nurse: 1, lifestyle_navigator: 1, manager: 1, lead: 1, director: 1, supervisor: 1, patient: 1, family: 1 }[role()]) return "";
       return '<button type="button" class="btn-ghost" data-v4="place" data-place="' + id + '">' + B.esc(B.places[id]) + "</button>";
     }).join(" ");
-    return card("清单跟着人", '<p class="small">方示范的今日清单不因为换地方而换一份。现在：<strong>' + B.esc(place) + "</strong>。小院不用搬进去。</p><p>" + switches + "</p>") + origToday();
+    return card("清单跟着人", '<p class="small">' + whose + "现在：<strong>" + B.esc(place) + "</strong>。小院不用搬进去。" + (sub === "none" ? "</p>" + ph("FU_1") + "<p>" : "</p><p>") + switches + "</p>") + origToday();
   };
   var origConsult = RENDER.consult;
   if (origConsult) RENDER.consult = function () { return origConsult() + visitCard(true); };
@@ -272,6 +325,17 @@
     if (act === "went") { s.visit.went = true; s.visit.wentDate = "2026-12-14"; s.visit.wentWhere = "示例诊所"; s.visit.closed = false; B.save(); render(); return; }
     if (act === "advice") { s.visit.advice = val("v4-advice"); B.save(); render(); return; }
     if (act === "close-advice" && s.visit.advice) { s.visit.closed = true; s.visit.closeHow = "已记下医生意见"; B.save(); render(); return; }
-    if (act === "message") { var m = val("v4-msg"); if (!m) return; s.messages.push({ from: who(), text: m, at: "2026-12-14" }); B.save(); render(); }
+    if (act === "message") {
+      var m = val("v4-msg"); if (!m) return;
+      var item = { from: who(), text: m, at: "2026-12-14" };
+      if (sampleHere()) s.messages.push(item);
+      else {
+        s.notes = s.notes || {};
+        var k = noteKey();
+        s.notes[k] = s.notes[k] || [];
+        s.notes[k].push(item);
+      }
+      B.save(); render();
+    }
   });
 })();

@@ -653,6 +653,7 @@ var MEASURE_ROWS=[
  ["systolic","收缩压","Systolic BP","mmHg"],["diastolic","舒张压","Diastolic BP","mmHg"],["gripKg","握力","Grip strength","kg"],
  ["walk6m","6分钟步行","6-min walk","m"],["fmsTotal","FMS总分","FMS total","/21"],["psqi","PSQI","Sleep quality PSQI","分"]
 ];
+var PSQI_CITE="Buysse DJ, Reynolds CF, Monk TH, Berman SR, Kupfer DJ. The Pittsburgh Sleep Quality Index. Psychiatry Research, 1989";
 var STATUS_EN={"绿":"Green","黄":"Amber","橙":"Orange","红":"Red"};
 var SEX_EN={"女":"Female","男":"Male"};
 var SOURCE_EN={"医生转诊":"Physician referral","小程序":"Mini program","社区筛查":"Community screening"};
@@ -858,7 +859,7 @@ function roleTasks(roleKey){
  if(roleKey==="patient")return PATIENT_TASKS;
  if(roleKey==="dietitian")return[[1,"P001","饮食点评 Food review","加餐照片待点评（主食 95%）Snack photo waiting for review","2026-11-23"],[2,"P009","饮食点评 Food review","一张饮食照片待点评 One food photo waiting for review","2026-11-23"],[2,"P003","营养复查 Nutrition check","复查饮食记录与主食量 Review food log and staple portions","2026-11-24"],[3,"P006","目标 Goals","减重目标：主食减量进度 Weight-loss goal: staple reduction","2026-11-25"]];
  if(roleKey==="exercise")return[[2,"P001","运动 Activity","快走 238 分钟/周，下周试 35 分钟 Brisk walking 238 min this week","2026-11-23"],[2,"P012","运动评估 Fitness","6分钟步行 462m，复测安排 6-min walk retest","2026-11-24"],[3,"P014","运动评估 Fitness","FMS 11/21，安排复测 FMS retest","2026-11-25"]];
- if(roleKey==="counselor")return[[2,"P011","睡眠 Sleep","PSQI 9 分，睡眠复评 Sleep re-assessment","2026-11-23"],[2,"P005","量表 Scales","心情事项不在这里显示计分 Mood item, score hidden","2026-11-24"],[3,"P014","量表 Scales","心情复评不显示计分 Mood re-assessment, score hidden","2026-11-25"]];
+ if(roleKey==="counselor")return[[2,"P011","睡眠 Sleep","PSQI 9 分，睡眠复评 Sleep re-assessment. "+PSQI_CITE,"2026-11-23"],[2,"P005","量表 Scales","心情事项不在这里显示计分 Mood item, score hidden","2026-11-24"],[3,"P014","量表 Scales","心情复评不显示计分 Mood re-assessment, score hidden","2026-11-25"]];
  return[];
 }
 /* Each MDT post's duties, from the org chart (YH-PLAT-ORG-001 §三) — shown
@@ -985,7 +986,7 @@ function renderDashboard(){
    +(canClinical()?filtered:PATIENTS).map(function(p){var m=p.measures;return "<tr><td data-l=\"患者\"><button type=\"button\" class=\"linkbtn\" data-gorecord=\""+p.id+'">'+p.id+"</button> "+T(p.sex+" "+p.age+"岁",SEX_EN[p.sex]+" · "+p.age)+"</td><td data-l=\"状态\">"+pill(patientLevel(p))+"</td><td data-l=\"指标\">"+(canClinical()?T("体重 ","Weight ")+m.weightKg+"kg · HbA1c "+m.hba1cPct+"% · "+T("血压 ","BP ")+m.systolic+"/"+m.diastolic:T("—（这个身份不显示临床数值）","— (clinical values hidden for this role)"))+'</td><td data-l="为什么" style="font-size:.85rem">'+(canClinical()?esc(whyShort(p)):T("为什么：临床原因已隐藏","Why: clinical reasons hidden for this role"))+"</td></tr>";}).join("")+"</tbody></table></div>");
  }
  if(VIEW.dashSub==="trends"){
-  h+=card("指标变化：基线 → 最近一次 Change, baseline → latest",CHANGE_BARS.map(function(b){return barRow(T(b[0],b[1]),b[2],b[2]<0?"var(--green)":"var(--teal)")}).join(""));
+  h+=card("指标变化：基线 → 最近一次 Change, baseline → latest",CHANGE_BARS.map(function(b){return barRow(T(b[0],b[1]),b[2],b[2]<0?"var(--green)":"var(--teal)")}).join("")+'<p class="small">PSQI：'+PSQI_CITE+"</p>");
   h+='<div class="grid2">'
    +card("体重、血糖与血压：三个患者 · 最近14天 Weight, glucose and BP: 3 patients, last 14 days",lineChart([{label:"P001 体重 Weight",color:"#1d6762",points:[77,76.8,76.6,76.4,76.2,76,75.8,75.6,75.4,75.2,75,74.8,74.5,74.2]},{label:"P006 体重 Weight",color:"#b8860b",points:[95,94.8,94.7,94.5,94.4,94.2,94,93.9,93.7,93.5,93.3,93.1,92.9,92.7]},{label:"P012 体重 Weight",color:"#a63d32",points:[97,96.9,96.7,96.6,96.4,96.2,96,95.9,95.7,95.5,95.3,95.1,95,94.8]}],60,100,"14天前 14 days ago","今天 Today")+'<p class="small">示意线图：三位患者最近14天体重走势（由基线到最近一次的示例轨迹）。Illustrative lines from each patient\'s own baseline to latest weight.</p>')
    +card("趋势：过去12周的指标均值（14名患者） 12-week average trend (14 patients)",lineChart([{label:"体重 Weight (×10 kg)",color:"#1d6762",points:[8.1,8.05,8.0,7.98,7.95,7.93,7.91,7.9,7.89,7.88,7.87,7.86]},{label:"空腹血糖 Fasting glucose",color:"#2e7a4f",points:[6.6,6.5,6.45,6.4,6.35,6.3,6.28,6.25,6.22,6.2,6.18,6.15]},{label:"收缩压 Systolic BP (÷20)",color:"#a63d32",points:[7.4,7.35,7.3,7.28,7.25,7.22,7.2,7.18,7.15,7.12,7.1,7.08]}],5.5,8.5,"第1周 Week 1","第12周 Week 12"))+"</div>";
@@ -1071,7 +1072,7 @@ function renderRecord(){
    h+=card("趋势 Trend — 体重 Weight",lineChart([{label:"体重 Weight (kg)",color:"#1d6762",points:[base.weightKg,Math.round((base.weightKg+m.weightKg)/2*10)/10,m.weightKg]}],Math.min(base.weightKg,m.weightKg)-2,Math.max(base.weightKg,m.weightKg)+2,"第0周 Week 0","第24周 Week 24")
     +'<p class="small">其他指标见下表（基线 → 最近一次）。See the table below for all measures.</p>');
    h+=card("基线与最近一次 Baseline vs latest",'<p class="small">红色数值超出参考范围 Red values are outside the reference range.</p><div class="tblwrap"><table class="stack"><thead><tr><th>指标 Measure</th><th>基线 Baseline</th><th>最近 Latest</th><th>变化 Change</th></tr></thead><tbody>'
-    +MEASURE_ROWS.map(function(r){var b=base[r[0]],l=m[r[0]],d=Math.round((l-b)*10)/10;return '<tr><td data-l="指标">'+T(r[1],r[2])+'</td><td data-l="基线">'+b+" "+r[3]+'</td><td data-l="最近">'+l+" "+r[3]+'</td><td data-l="变化">'+(d>0?"+":"")+d+"</td></tr>";}).join("")+"</tbody></table></div>");
+    +MEASURE_ROWS.map(function(r){var b=base[r[0]],l=m[r[0]],d=Math.round((l-b)*10)/10;var name=T(r[1],r[2]);if(r[0]==="psqi")name+='<div class="small">'+PSQI_CITE+"</div>";return '<tr><td data-l="指标">'+name+'</td><td data-l="基线">'+b+" "+r[3]+'</td><td data-l="最近">'+l+" "+r[3]+'</td><td data-l="变化">'+(d>0?"+":"")+d+"</td></tr>";}).join("")+"</tbody></table></div>");
   }
  }
  if(VIEW.recSub==="foodmsg"){
@@ -1098,7 +1099,7 @@ function renderRecord(){
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>化验 Laboratory</strong><p style="font-size:.9rem;margin:.3rem 0">HbA1c '+m.hba1cPct+"%；空腹血糖 "+m.fastingGlucose+"mmol/L；LDL "+m.ldl+"mmol/L；甘油三酯 "+m.triglycerides+"mmol/L<br><span class=\"small\">摘要：糖化血红蛋白"+m.hba1cPct+"%。</span></p></div>"
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>体征 Vital signs</strong><p style="font-size:.9rem;margin:.3rem 0">收缩压 '+m.systolic+"mmHg；舒张压 "+m.diastolic+"mmHg<br><span class=\"small\">摘要：血压"+m.systolic+"/"+m.diastolic+" mmHg。</span></p></div>"
     +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>运动功能评估 Fitness assessment</strong><p style="font-size:.9rem;margin:.3rem 0">握力 '+m.gripKg+"kg；6分钟步行 "+m.walk6m+"m；FMS总分 "+m.fmsTotal+'/21<br><span class="small">摘要：握力'+m.gripKg+"kg，6分钟步行"+m.walk6m+"米。</span></p></div>"
-    +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>心理与睡眠 Mood and sleep</strong><p style="font-size:.9rem;margin:.3rem 0">'+T("心情计分在取得许可前不显示。","Mood scores stay hidden until use is permitted.")+' PSQI '+m.psqi+'分</p></div></div>'
+    +'<div style="background:var(--surface-alt);border-radius:10px;padding:.7rem"><strong>心理与睡眠 Mood and sleep</strong><p style="font-size:.9rem;margin:.3rem 0">'+T("心情计分在取得许可前不显示。","Mood scores stay hidden until use is permitted.")+' PSQI '+m.psqi+'分</p><p class="small">'+PSQI_CITE+"</p></div></div>"
     +'<p style="font-size:.92rem"><strong>医生评估 Physician assessment</strong> — 复评：较基线有改善，继续当前方案，下一阶段增加力量训练。</p>'
     +'<p style="font-size:.92rem"><strong>营养方案 Nutrition plan</strong> — 保持主食减量；增加早餐蛋白质；外出就餐选择清蒸、少油。</p></details>');
   }
@@ -1112,7 +1113,7 @@ var ENTRY_TASKS={
  "营养师 Dietitian":[[1,"P001","饮食点评 Food review","加餐照片待点评 Snack photo pending","2026-11-23"],[2,"P009","饮食点评 Food review","一张饮食照片待点评 One photo pending","2026-11-23"],[2,"P003","营养复查 Nutrition check","复查饮食记录 Review food log","2026-11-24"]],
  "健康教练 Health coach":[[1,"P012","联系 Contact","近7天只打卡 1 天，优先联系 Reach out first","2026-11-23"],[1,"P005","联系 Contact","近7天只打卡 2 天 Only 2/7 check-ins","2026-11-23"],[2,"P003","联系 Contact","近5天没有居家记录 No home log in 5 days","2026-11-23"],[2,"P006","联系 Contact","近5天没有居家记录 No home log in 5 days","2026-11-23"]],
  "运动/康复师 Exercise specialist":[[2,"P001","运动 Activity","快走进度跟进 Walking progress","2026-11-23"],[2,"P012","运动评估 Fitness","6分钟步行复测 6-min walk retest","2026-11-24"]],
- "心理/睡眠咨询师 Counselor":[[2,"P011","睡眠 Sleep","PSQI 9 分复评 Sleep re-assessment","2026-11-23"],[2,"P005","量表 Scales","心情沟通，不显示计分 Mood conversation, score hidden","2026-11-24"]],
+ "心理/睡眠咨询师 Counselor":[[2,"P011","睡眠 Sleep","PSQI 9 分复评 Sleep re-assessment. "+PSQI_CITE,"2026-11-23"],[2,"P005","量表 Scales","心情沟通，不显示计分 Mood conversation, score hidden","2026-11-24"]],
  "护士/技师 Nurse or technician":[[2,"P005","化验 Labs","复查血压与空腹血糖 Re-check BP and glucose","2026-11-23"],[2,"P012","化验 Labs","两周内复查 Re-check within two weeks","2026-11-24"],[3,"P003","体测 Body comp","第12周复测核对 Week-12 data check","2026-11-25"]]
 };
 var WEEKS=[["第1周 Week 1","2026-02-02–02-08"],["第2周 Week 2","2026-02-09–02-15"],["第3周 Week 3","2026-02-16–02-22"],["第4周 Week 4","2026-02-23–03-01"],["第5周 Week 5","2026-03-02–03-08"],["第6周 Week 6","2026-03-09–03-15"],["第7周 Week 7","2026-03-16–03-22"],["第8周 Week 8","2026-03-23–03-29"],["第9周 Week 9","2026-03-30–04-05"],["第10周 Week 10","2026-04-06–04-12"],["第11周 Week 11","2026-04-13–04-19"],["第12周 Week 12","2026-04-20–04-26"]];
@@ -1151,7 +1152,7 @@ function renderEntry(){
    +'<fieldset><legend>体征 Vital signs</legend><div class="fgrid">'+numField("收缩压 Systolic BP (mmHg)",m.systolic)+numField("舒张压 Diastolic BP (mmHg)",m.diastolic)+numField("身高 Height (cm)",p.id==="P001"?160:"—")+"</div></fieldset>"
    +'<fieldset><legend>运动功能 Fitness</legend><div class="fgrid">'+numField("握力 Grip strength (kg)",m.gripKg)+numField("6分钟步行 6-min walk (m)",m.walk6m)+numField("FMS总分 FMS total (/21)",m.fmsTotal)+"</div></fieldset>"
    +'<fieldset><legend>LIFE检测（字段待确认）LIFE (fields to confirm)</legend><div class="fgrid">'+numField("综合评分 Overall score",m.overallScore)+numField("自主神经平衡 Autonomic balance",m.autonomicBalance)+"</div></fieldset>"
-   +'<fieldset><legend>心理与睡眠 Mood and sleep</legend><p class="note">'+T("抑郁和焦虑计分在取得使用许可前不显示，也不能在这里填写。","Depression and anxiety scores stay hidden until use is permitted, and cannot be entered here.")+'</p><div class="fgrid">'+numField("PSQI",m.psqi)+"</div></fieldset>"
+   +'<fieldset><legend>心理与睡眠 Mood and sleep</legend><p class="note">'+T("抑郁和焦虑计分在取得使用许可前不显示，也不能在这里填写。","Depression and anxiety scores stay hidden until use is permitted, and cannot be entered here.")+'</p><div class="fgrid">'+numField("PSQI",m.psqi)+'</div><p class="small">'+PSQI_CITE+"</p></fieldset>"
    +'<fieldset><legend>评估与计划 Assessment and plan</legend><div class="fgrid">'
    +'<label class="fl">评估状态 Assessment<select class="inp" disabled><option>'+(p.status==="绿"?"达标 On track":p.status==="黄"?"部分达标 Partly":p.status==="橙"?"重点关注 / 复查越线指标 Close watch — re-check the over-line measure":"未达标 / 需要医生转诊 Refer to physician")+'</select></label>'
    +'<label class="fl">目标 Goal<select class="inp" disabled><option>'+p.goal+" "+GOAL_EN[p.goal]+"</option></select></label>"

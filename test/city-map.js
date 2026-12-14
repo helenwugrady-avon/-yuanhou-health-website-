@@ -10,7 +10,7 @@
     var soon = function (p) { return T + "soon.html?p=" + p; };
     var INST = [
       { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查、出院后交回社区", x: 170, y: 140, href: soon("hospital") },
-      { k: "clinic", ic: "🩺", t: "诊所", s: "家门口的医生，复诊和转介", x: 830, y: 140, href: soon("clinic") },
+      { k: "clinic", ic: "🩺", t: "诊所", s: "家门口的医生：复诊，并做风险研判。", x: 830, y: 140, href: soon("clinic") },
       { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", x: 170, y: 500, href: T + "laorenyuan/" },
       { k: "xiaoyuan", ic: "🌿", t: "小院", s: "小型照护小院（即将开放）", x: 830, y: 500, href: soon("xiaoyuan") }
     ];
