@@ -9,7 +9,7 @@
   var D = {
     orgs: [
       { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查。出院后的事可以带回社区。", href: soon("hospital") },
-      { k: "clinic", ic: "🚩", t: "健康驿站", homeLine: true, s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务，不做诊疗。", href: soon("station") },
+      { k: "clinic", ic: "🚩", t: "健康驿站", homeLine: true, s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务，不做诊疗。", href: T + "yizhan/index.html" },
       { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", href: T + "laorenyuan/index.html" },
       { k: "xiaoyuan", ic: "🌿", t: "社区养老小院", map: "社区养老小院", s: "服务可以在社区养老小院做，也可以在本人家里做，不必搬进来。", href: soon("xiaoyuan") }
     ],

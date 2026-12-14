@@ -5293,6 +5293,54 @@ setTimeout(p2Run, 0);
 </script>
 <!-- ===== end LaoRenYuan entry ===== -->
 <script>
+/* 健康驿站 house tile. Shown on the welcome card after login; grey when this role has no seat in that house. */
+(function(){
+  "use strict";
+  var HREF = "yizhan/index.html";
+  var NO = { director:1, supervisor:1, auditor:1, clerk:1, sales:1, lifestyle_navigator:1, physician:1 };
+  var HINT = { manager:"站长", care_aide:"护工", family:"家人", patient:"本人", lead:"四列对照", nurse:"护士待定", dietitian:"营养师", exercise:"康复", counselor:"心理" };
+  function roleKey(){
+    try { var s = JSON.parse(localStorage.getItem("yuanhou-session-v1") || "null"); if (s && s.role_key) return s.role_key; } catch (e) {}
+    return "";
+  }
+  function addTile(){
+    var wt = document.getElementById("welcome-tiles");
+    if (!wt) return;
+    var key = roleKey();
+    var no = !!(key && NO[key]);
+    var hint = key ? (HINT[key] || (no ? "没有岗位" : "")) : "说明";
+    var a = wt.querySelector("[data-yz-entry]");
+    if (!a) {
+      a = document.createElement("a");
+      a.setAttribute("data-yz-entry", "1");
+      wt.insertBefore(a, wt.firstChild);
+    }
+    var html = "🚩 健康驿站" + (hint ? " · " + hint : "") + "<span>" + (no ? "这座房子没有您的岗位，可切换身份" : "居家上门 · 每个岗位自己的首页") + "</span>";
+    var opacity = no ? "0.55" : "";
+    if (a.className !== "starttile") a.className = "starttile";
+    if (a.getAttribute("href") !== HREF) a.href = HREF;
+    a.style.textDecoration = "none";
+    a.style.color = "inherit";
+    if (a.style.opacity !== opacity) a.style.opacity = opacity;
+    a.style.filter = no ? "grayscale(0.75)" : "";
+    if (a.innerHTML !== html) a.innerHTML = html;
+  }
+  function addNav(){
+    var nav = document.getElementById("mainnav");
+    if (!nav || nav.querySelector("[data-yz-entry]")) return;
+    var g = document.createElement("div");
+    g.className = "navgrp";
+    g.setAttribute("data-yz-entry", "1");
+    g.innerHTML = '<h4>健康驿站</h4><a class="navbtn" data-yz-entry="1" href="' + HREF + '" style="text-decoration:none"><span>🚩 健康驿站</span></a>';
+    nav.appendChild(g);
+  }
+  function run(){ addTile(); addNav(); }
+  var pending = false;
+  new MutationObserver(function(){ if (pending) return; pending = true; setTimeout(function(){ pending = false; run(); }, 30); }).observe(document.body, { childList: true, subtree: true });
+  run(); setTimeout(run, 300);
+})();
+</script>
+<script>
 /* ============================================================
    Login-first front door + Administrator personnel portal
    (Helen's decisions, 2026-12-12)
@@ -5569,18 +5617,30 @@ setTimeout(p2Run, 0);
   }
 
   /* ---------- sign-in ---------- */
+  function yhGoNextModule() {
+    var search = location.search || "";
+    if (/(?:^|[?&])next=yizhan(?:&|$)/.test(search)) { location.replace("yizhan/index.html"); return true; }
+    if (/(?:^|[?&])next=laorenyuan(?:&|$)/.test(search)) { location.replace("laorenyuan/index.html"); return true; }
+    return false;
+  }
   function yhStartSession(rec, kind) {
-    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", profile_id: rec.profile_id || null };
-    yhSaveSes(); location.hash = "home"; yhApplySession();
-    /* 第1步 底座：测试账号也登录数据库（账号 = <登录名>@test.yuanhou.local），权限由后台检查 */
+    yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", login: rec.login || "", profile_id: rec.profile_id || null };
+    yhSaveSes();
+    function goNext() {
+      if (yhGoNextModule()) return;
+      location.hash = "home"; yhApplySession();
+    }
     if ((kind || "test") === "test" && rec.login && typeof sb !== "undefined" && sb && sb.auth) {
       try {
         sb.auth.signInWithPassword({ email: rec.login + "@test.yuanhou.local", password: YH_TEST_PASSWORD }).then(function (res) {
           if (res && res.data && res.data.session && typeof sbApplySession === "function") sbApplySession(res.data.session);
-          yhLoadMyPeople();
-        }).catch(function () { /* page still works with sample data */ });
-      } catch (e) { /* ignore */ }
+          if (typeof yhLoadMyPeople === "function") yhLoadMyPeople();
+          goNext();
+        }).catch(function () { goNext(); });
+      } catch (e) { goNext(); }
+      return;
     }
+    goNext();
   }
   /* 家属关联的人：从共享数据库读（人编号），主站和养老院页面用同一个人 */
   var YH_MY_PEOPLE_KEY = "yuanhou-my-people-v1";
@@ -5724,10 +5784,7 @@ setTimeout(p2Run, 0);
       try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
     }
     var gate = document.getElementById("yh-gate");
-    if (yhSes && /(?:\?|&)next=laorenyuan(?:&|$)/.test(location.search || "")) {
-      location.href = "laorenyuan/index.html";
-      return;
-    }
+    if (yhSes && yhGoNextModule()) return;
     if (!yhSes) {
       document.body.classList.add("yh-locked"); document.body.classList.remove("yh-admin");
       yhRenderGate(); yhRenderSessionCard(); yhRenderPreviewBar();
