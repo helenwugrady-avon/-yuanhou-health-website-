@@ -3370,31 +3370,79 @@ function sbPortalUser() {
   try { var raw = localStorage.getItem("yuanhou-session-v1"); if (raw) { var s = JSON.parse(raw); if (s && (s.role_code || s.role_key || s.name)) return s; } } catch (e) { /* ignore */ }
   return null;
 }
+/* Dec 14 testing round (WZ-1214-16): the older saves on this page (Today ticks, Log my day, catch-up, the nurse's
+   今日 box, dose ticks, reminder settings, task talk) now write ONE row into the shared yz_entries table, linked to ONE
+   person record (yz_people.id) — the same table every house uses. Staff rows go to 健康驿站 INS-0004 on the sample
+   client (P001 = 示例客户 P001 unless another P-number is picked); 本人/家人 rows go to 我的家 INS-0005 on their own person.
+   Old rows already in the "entries" table stay readable; nothing new is written there. */
+var SB_LEGACY_STAFF_SITE = "INS-0004";
+var sbLegacy = { uid: null, ready: null, role: "", byP: {}, home: "" };
+function sbLegacyCtx() {
+  if (!sb || !sbUser) return Promise.resolve(sbLegacy);
+  if (sbLegacy.uid === sbUser.id && sbLegacy.ready) return sbLegacy.ready;
+  var uid = sbUser.id;
+  sbLegacy = { uid: uid, ready: null, role: "", byP: {}, home: "" };
+  sbLegacy.ready = Promise.all([
+    sb.rpc("yh_my_account"),
+    sb.from("yz_people").select("id,display_name,yh_no,institution_id").is("deleted_at", null).like("display_name", "示例客户 P%"),
+    sb.from("yz_access").select("person_id,kind")
+  ]).then(function (a) {
+    var acc = a[0] && a[0].data && a[0].data[0];
+    sbLegacy.role = acc ? acc.role : "";
+    ((a[1] && a[1].data) || []).forEach(function (p) { var m = /P\d{3}/.exec(p.display_name || ""); if (m && p.institution_id === SB_LEGACY_STAFF_SITE) sbLegacy.byP[m[0]] = p.id; });
+    var acc2 = (a[2] && a[2].data) || [];
+    var ids = acc2.map(function (x) { return x.person_id; });
+    if (!ids.length) return sbLegacy;
+    return sb.from("yz_people").select("id,yh_no,institution_id").in("id", ids).eq("institution_id", "INS-0005").is("deleted_at", null).then(function (r) {
+      var home = (r && r.data) || [];
+      var self = home.filter(function (p) { return acc2.some(function (x) { return x.person_id === p.id && x.kind === "self"; }); })[0];
+      var main = home.filter(function (p) { return p.yh_no === "YH-000131"; })[0];
+      sbLegacy.home = (self || main || home[0] || {}).id || "";
+      return sbLegacy;
+    });
+  }).catch(function () { return sbLegacy; });
+  return sbLegacy.ready;
+}
+function sbLegacyFamily() { return sbLegacy.role === "family" || sbLegacy.role === "patient"; }
+function sbYzToLegacy(e) {
+  var d = e.data || {};
+  return { id: e.id, _yz: true, patient_id: d.patient_ref || null, kind: d.legacy_kind || e.kind, entry_date: d.entry_date || String(e.created_at || "").slice(0, 10),
+    payload: d.payload || {}, entered_by: e.author_id, entered_by_name: d.by_name || "", created_at: e.created_at, person_id: e.person_id };
+}
 function sbLoadEntries() {
   var portal = sbPortalUser();
   if (!sb || (!sbUser && !portal)) return Promise.resolve();
-  return sb.from("entries").select("*").order("created_at", { ascending: false }).limit(500)
-    .then(function (res) {
-      if (res && !res.error && res.data) sbEntries = res.data;
-      if (sbUser || portal) sbMode = true;
-      else { sbEntries = []; sbMode = false; }
-    }).catch(function () { if (sbUser || portal) sbMode = true; else { sbEntries = []; sbMode = false; } });
+  var oldRows = sb.from("entries").select("*").order("created_at", { ascending: false }).limit(500)
+    .then(function (res) { return (res && !res.error && res.data) || []; }, function () { return []; });
+  var newRows = sbUser ? sb.from("yz_entries").select("id,person_id,kind,body,data,author_id,author_role,created_at").like("data->>source", "legacy_%").is("deleted_at", null)
+    .order("created_at", { ascending: false }).limit(500)
+    .then(function (res) { return ((res && !res.error && res.data) || []).map(sbYzToLegacy); }, function () { return []; }) : Promise.resolve([]);
+  return Promise.all([oldRows, newRows, sbLegacyCtx()]).then(function (a) {
+    sbEntries = a[1].concat(a[0]).sort(function (x, y) { return String(y.created_at || "").localeCompare(String(x.created_at || "")); });
+    if (sbUser || portal) sbMode = true;
+    else { sbEntries = []; sbMode = false; }
+  }).catch(function () { if (sbUser || portal) sbMode = true; else { sbEntries = []; sbMode = false; } });
 }
 function sbInsertEntry(kind, patientId, entryDate, payload) {
-  var portal = sbPortalUser();
-  if (!sb || (!sbUser && !portal)) return Promise.resolve(false);
-  var row = {
-    patient_id: patientId || null, kind: kind, entry_date: entryDate || sbTodayStr(),
-    payload: payload || {}, entered_by: sbUser ? sbUser.id : null, entered_by_name: sbUser ? sbDisplayName() : ((portal && portal.name) || "测试账号")
-  };
-  return sb.from("entries").insert(row).then(function (res) {
-    if (res && res.error) return false;
-    sbEntries.unshift({
-      patient_id: row.patient_id, kind: row.kind, entry_date: row.entry_date,
-      payload: row.payload, entered_by: row.entered_by, entered_by_name: row.entered_by_name,
-      created_at: new Date().toISOString()
+  if (!sb || !sbUser) return Promise.resolve(false);
+  return sbLegacyCtx().then(function () {
+    var fam = sbLegacyFamily();
+    var pref = /^P\d{3}$/.test(String(patientId || "")) ? patientId : "P001";
+    var person = fam ? sbLegacy.home : sbLegacy.byP[pref];
+    if (!person) return false; /* never save a row that is not linked to a person */
+    var site = fam ? "INS-0005" : SB_LEGACY_STAFF_SITE;
+    var ykind = fam ? "quick" : ({ today_tick: "task", dose_tick: "task", morning_item: "task" }[kind] || "note");
+    var name = sbDisplayName();
+    var body = ({ today_tick: "今日照护打勾", dose_tick: "吃药打勾", log_day: "记录我的一天", catchup: "补录", morning_item: "晨间清单", morning_note: "晨间备注", reminder_setting: "提醒设置", task_talk: "任务留言", today_shift: "今日交班" }[kind] || kind) + (payload && payload.done === false ? "（取消）" : "")
+      + (payload && (payload.note || payload.text || payload.item || payload.med) ? "：" + String(payload.note || payload.text || payload.item || payload.med).slice(0, 80) : "");
+    var row = { institution_id: site, person_id: person, kind: ykind, body: body, author_id: sbUser.id, author_role: sbLegacy.role || "",
+      data: { source: "legacy_" + kind, legacy_kind: kind, entry_date: entryDate || sbTodayStr(), payload: payload || {}, by_name: name, patient_ref: fam ? null : pref } };
+    return sb.from("yz_entries").insert(row).select("id,person_id,kind,body,data,author_id,author_role,created_at").then(function (res) {
+      if (res && res.error) return false;
+      var saved = res && res.data && res.data[0];
+      sbEntries.unshift(saved ? sbYzToLegacy(saved) : { patient_id: pref, kind: kind, entry_date: row.data.entry_date, payload: row.data.payload, entered_by: sbUser.id, entered_by_name: name, created_at: new Date().toISOString() });
+      return true;
     });
-    return true;
   }).catch(function () { return false; });
 }
 /* One place that reacts to "who is signed in" changing. */
@@ -3402,7 +3450,7 @@ function sbApplySession(session) {
   var user = session && session.user ? session.user : null;
   if (!user) {
     var wasIn = !!sbUser;
-    sbUser = null; sbProfile = null; sbMode = false; sbEntries = []; sbHomeReset(null);
+    sbUser = null; sbProfile = null; sbMode = false; sbEntries = []; sbHomeReset(null); sbLegacy = { uid: null, ready: null, role: "", byP: {}, home: "" };
     if (wasIn && SB_BUILTIN_PATIENTS.length) PATIENTS = SB_BUILTIN_PATIENTS.slice();
     sbRenderPanel();
     if (wasIn && typeof render === "function") render();
@@ -3431,8 +3479,12 @@ var sbEnhancing = false;
 function sbTickKey(dateStr, item) { return dateStr + "|" + item; }
 function sbTodayTicks() {
   var set = {};
-  sbEntries.forEach(function (e) {
-    if (e.kind === "today_tick" && e.payload && e.payload.item) set[sbTickKey(e.entry_date, e.payload.item)] = true;
+  var seen = {};
+  sbEntries.forEach(function (e) { /* newest first: the newest row for an item decides (an untick is saved as done:false) */
+    if (e.kind !== "today_tick" || !e.payload || !e.payload.item) return;
+    var k = sbTickKey(e.entry_date, e.payload.item);
+    if (seen[k]) return; seen[k] = 1;
+    if (e.payload.done !== false) set[k] = true;
   });
   return set;
 }
@@ -3468,11 +3520,7 @@ function sbEnhanceToday() {
             sbInsertEntry("today_tick", null, d, { item: key, patientRef: "patient-zero", done: true }).then(sbAfterEntrySaved);
           } else {
             if (sb) {
-              sb.from("entries").delete().eq("kind", "today_tick").eq("entry_date", d).filter("payload->>item", "eq", key)
-                .then(function () {
-                  sbEntries = sbEntries.filter(function (e) { return !(e.kind === "today_tick" && e.entry_date === d && e.payload && e.payload.item === key); });
-                  sbAfterEntrySaved();
-                }).catch(function () {});
+              sbInsertEntry("today_tick", null, d, { item: key, patientRef: "patient-zero", done: false }).then(sbAfterEntrySaved);
             }
           }
         });
