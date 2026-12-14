@@ -32,7 +32,7 @@
   var STEPAR = ["评估", "一起定目标", "行动计划", "记录", "团队反馈 / 医生审阅", "再评估"];
   var STEPLN = [["评估"], ["一起定目标"], ["行动计划"], ["记录"], ["团队反馈", "医生审阅"], ["再评估"]];
   var ROOMHREF = {}; D.rooms.forEach(function (r) { ROOMHREF[r.k] = r.href; });
-  var LABELS = { lifedoc: ["生活方式医生"], coach: ["顾问 ·", "健康管理师"], nurse: ["护士"], doctor: ["诊所和医院", "的医生"], family: ["家人"] };
+  var LABELS = { lifedoc: ["生活方式医生"], coach: ["顾问 ·", "健康管理师"], nurse: ["护士"], doctor: ["医院医生", "外部协作"], family: ["家人"] };
   var uid = 0;
   function link(k, href, aria, inner) { return '<a class="yc-n" data-k="' + k + '" href="' + href + '" aria-label="' + YHF.esc(aria) + '"><title>' + YHF.esc(aria) + "</title>" + inner + "</a>"; }
   function labelBox(x, y, lines, fs, stroke) {

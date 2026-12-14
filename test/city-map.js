@@ -9,10 +9,10 @@
     var LOGIN = T + "index.html?next=home";
     var soon = function (p) { return T + "soon.html?p=" + p; };
     var INST = [
-      { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查、出院后交回社区", x: 170, y: 140, href: soon("hospital") },
-      { k: "clinic", ic: "🩺", t: "诊所", s: "家门口的医生：复诊，并做风险研判。", x: 830, y: 140, href: soon("clinic") },
-      { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", x: 170, y: 500, href: T + "laorenyuan/" },
-      { k: "xiaoyuan", ic: "🌿", t: "小院", s: "小型照护小院（即将开放）", x: 830, y: 500, href: soon("xiaoyuan") }
+      { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查、出院后交回社区", x: 170, y: 140, href: soon("hospital"), line: "org" },
+      { k: "clinic", ic: "🚩", t: "健康驿站", s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务。", x: 830, y: 140, href: soon("station"), line: "home" },
+      { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", x: 170, y: 500, href: T + "laorenyuan/", line: "org" },
+      { k: "xiaoyuan", ic: "🌿", t: "社区养老小院", s: "服务可以在社区养老小院做，也可以在本人家里做，不必搬进来。", x: 830, y: 500, href: soon("xiaoyuan"), line: "org" }
     ];
     var PIL = [
       { k: "sleep", ic: "🌙", t: "睡眠" }, { k: "food", ic: "🥗", t: "营养" }, { k: "move", ic: "🚶", t: "运动" },
@@ -22,7 +22,7 @@
     var cx = 500, cy = 320, h = "";
     h += '<div class="yhc-head"><p class="yhc-brand">院后健康 · Yuanhou</p><h2 class="yhc-title">生活方式健康城 <span class="yhc-tag">示例</span></h2>'
       + '<p class="yhc-one">医生给建议，顾问做咨询，照护团队和家人一起陪着。生活方式医学是核心；人和家庭是自己家和自己数据的主人。网站只做三件事：<b>记录、提醒、把建议带回家</b>。</p></div>';
-    h += '<div class="yhc-mapwrap"><svg class="yhc-map" viewBox="0 0 1000 830" role="img" aria-label="生活方式健康城示例地图：医院、诊所、养老院、小院连到中间的生活方式中心，下面是我的家">';
+    h += '<div class="yhc-mapwrap"><svg class="yhc-map" viewBox="0 0 1000 830" role="img" aria-label="生活方式健康城示例地图：医院、健康驿站、养老院、社区养老小院连到中间的生活方式中心，下面是我的家">';
     h += '<defs><radialGradient id="yhcGlow"><stop offset="0" stop-color="#fff6c8"/><stop offset=".45" stop-color="#ffd36b" stop-opacity=".85"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>'
       + '<linearGradient id="yhcGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f6f1"/><stop offset="1" stop-color="#d4ece4"/></linearGradient></defs>';
     h += '<rect x="0" y="0" width="1000" height="830" rx="28" fill="url(#yhcGround)"/>';
@@ -49,7 +49,7 @@
       h += '<a class="yhc-node yhc-inst" href="' + n.href + '" aria-label="' + n.t + '：' + n.s + '"><title>' + n.t + ' · ' + n.s + '</title>'
         + '<circle cx="' + n.x + '" cy="' + n.y + '" r="78" class="yhc-ring"/><circle cx="' + n.x + '" cy="' + n.y + '" r="66" class="yhc-ib"/>'
         + '<text x="' + n.x + '" y="' + (n.y + 4) + '" class="yhc-ic" font-size="52">' + n.ic + '</text>'
-        + '<text x="' + n.x + '" y="' + (n.y + 108) + '" class="yhc-it">' + n.t + '</text></a>';
+        + '<text x="' + n.x + '" y="' + (n.y + 108) + '" class="yhc-it"' + (n.t.length > 4 ? ' style="font-size:22px"' : '') + '>' + n.t + '</text></a>';
     });
     /* my home with five rooms */
     h += '<a class="yhc-node yhc-home" href="' + LOGIN + '" aria-label="我的家：登录后进入自己的首页"><title>我的家 · 登录后进入自己的首页</title>'
@@ -67,10 +67,13 @@
     h += '<div class="yhc-rooms">我的家五间房：' + ROOMS.map(function (r) { return '<a href="' + LOGIN + '&room=' + r[0] + '">' + r[1] + ' ' + r[2] + '</a>'; }).join("") + '</div>';
     h += '<div class="yhc-loop"><b>一个循环：</b>' + ["评估", "和顾问一起定目标", "行动计划", "记录", "顾问反馈 / 医生审阅", "再评估"].map(function (s) { return "<span>" + s + "</span>"; }).join("<i>→</i>") + '</div>';
     h += '<div class="yhc-ways"><b>三种用法：</b><span>✍️ 自己记</span><span>🧑‍⚕️ 顾问陪</span><span>👩‍⚕️ 医生审阅</span></div>';
+    var orgLine = INST.filter(function (n) { return n.line === "org"; });
+    var homeLine = INST.filter(function (n) { return n.line === "home"; });
+    function row(n) { return '<a href="' + n.href + '">' + n.ic + " " + n.t + "</a> "; }
     h += '<details class="yhc-list" open><summary>大字列表（点这里也能进去）</summary><ul>'
-      + INST.map(function (n) { return '<li><a href="' + n.href + '">' + n.ic + " " + n.t + "</a> <span>" + n.s + "</span></li>"; }).join("")
+      + '<li><b>机构线</b> 医院 · 养老院 · 社区养老小院 ' + orgLine.map(row).join("") + "</li>"
       + '<li><a href="' + soon("center") + '">🌼 生活方式中心</a> <span>' + PIL.map(function (p) { return '<a href="' + soon("pillar-" + p.k) + '">' + p.ic + p.t + "</a>"; }).join(" ") + "</span></li>"
-      + '<li><a href="' + LOGIN + '">🏠 我的家</a> <span>登录后进入自己的首页</span></li></ul></details>';
+      + '<li><b>居家线</b> 我的家 + 健康驿站 <a href="' + LOGIN + '">🏠 我的家</a> ' + homeLine.map(row).join("") + "<span>登录后进入自己的首页。健康驿站不用登录就能看说明。</span></li></ul></details>";
     h += '<p class="yhc-note">说明：这是测试版，全部是示例数据。每条建议都写明是谁给的、是否已审阅；网站不是 24 小时有人看护，医生的建议由医生本人给出并签名，不会自动生成。不承诺疗效。</p>';
     el.innerHTML = h;
     var tip = el.querySelector(".yhc-tip");

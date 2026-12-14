@@ -136,7 +136,7 @@ details.lst a{font-weight:800;color:#0f5f50;display:inline-block;min-height:44px
       + '<text x="' + x + '" y="' + (y + 2) + '" font-size="' + R * 1.0 + '" text-anchor="middle" dominant-baseline="central">' + ic + '</text><rect x="' + bx + '" y="' + by + '" width="' + w + '" height="' + (fs * 1.6) + '" rx="' + fs * 0.8 + '" fill="#fff" stroke="' + stroke + '" stroke-width="3"/><text class="lbl" x="' + x + '" y="' + (by + fs * 0.82) + '" font-size="' + fs + '">' + label + "</text></g></a>";
   }
   function fallback() {
-    var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：医院、诊所、养老院、小院围着中间的生活方式中心，下面是我的家。">';
+    var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：医院、健康驿站、养老院、社区养老小院围着中间的生活方式中心，下面是我的家。">';
     h += '<ellipse cx="200" cy="240" rx="188" ry="206" fill="#cdeedd"/><ellipse cx="200" cy="240" rx="160" ry="180" fill="#f4fcf6"/><ellipse cx="200" cy="232" rx="120" ry="118" fill="none" stroke="#faf3df" stroke-width="14"/>';
     var P = { hospital: [88, 100], clinic: [312, 100], lry: [80, 300], xiaoyuan: [320, 300] }, c = [200, 215];
     ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { h += '<path class="fl" style="animation-delay:' + (-i * 0.4) + 's" stroke="#f2a900" stroke-width="5" opacity=".8" d="M' + P[k][0] + " " + P[k][1] + " Q 200 " + (i < 2 ? 150 : 255) + " " + c[0] + " " + c[1] + '"/>'; });
@@ -267,7 +267,7 @@ function start(THREE) {
   }, 2.1, 4.2, "🏥 " + O.hospital.t, "big", O.hospital.href, "医院：" + O.hospital.s);
   build("clinic", function (g) {
     bx(g, 2.4, 1.5, 1.8, 0xeafff4, 0, 0.75, 0); cone(g, 2.0, 1.1, 0x3fbf8f, 0, 2.05, 0, 4, Math.PI / 4); cross(g, 0x2fa56d, 0, 0.95, 0.93, 0.9); bx(g, 0.5, 0.75, 0.06, 0x7fcaa8, 0, 0.38, 0.93); windows(g, 2, 1.1, 0.93, 0.8, 0x9fe0c4);
-  }, 1.8, 3.4, "🩺 " + O.clinic.t, "big", O.clinic.href, "诊所：" + O.clinic.s);
+  }, 1.8, 3.4, "🚩 " + O.clinic.t, "big", O.clinic.href, "健康驿站：" + O.clinic.s);
   build("lry", function (g) {
     bx(g, 3.2, 1.4, 1.7, 0xfff1dc, 0, 0.7, 0); var r1 = cone(g, 2.3, 1.1, 0xf08a4b, 0, 1.95, 0, 4, Math.PI / 4); r1.scale.set(1.35, 1, 0.8);
     bx(g, 1.3, 1.0, 1.4, 0xffe6c2, -1.4, 0.5, 1.3); cone(g, 1.1, 0.7, 0xf08a4b, -1.4, 1.3, 1.3, 4, Math.PI / 4); bx(g, 0.35, 0.8, 0.35, 0xb5651d, 1.0, 2.3, -0.3); windows(g, 3, 0.9, 0.88, 1.1, 0xffd36b);

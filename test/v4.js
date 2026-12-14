@@ -44,7 +44,12 @@
     try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e2) { /* private mode */ }
     return s;
   }
-  var state = load();
+  function ready(s) {
+    if (!s.stationOrder) s.stationOrder = { item: "E2", name: "定期探访", step: 0 };
+    if (s.visit && s.visit.wentWhere === "\u793a\u4f8b\u8bca\u6240") s.visit.wentWhere = "示例医院";
+    return s;
+  }
+  var state = ready(load());
   function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* ignore */ } }
 
   var six = [
@@ -102,7 +107,7 @@
   window.YHBackbone = {
     esc: esc, six: six, nine: nine, pillars: pillars, placeholders: placeholders, pubs: pubs,
     state: function () { return state; }, save: save,
-    places: { home: "本人家里", xiaoyuan: "社区小院", station: "健康驿站", lry: "养老院" }
+    places: { home: "本人家里", xiaoyuan: "社区养老小院", station: "健康驿站", lry: "养老院" }
   };
 })();
 
@@ -221,6 +226,7 @@
     } else {
       h += card("私人资源", '<p class="small">这一位还没有示例私人资源。</p>' + ph("RS_1"));
     }
+    h += stationBlock();
     if ((sampleHere() || subject() === "team") && !readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
       h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text" placeholder="' + TEST_NOTE + '"></label><p class="small">' + TEST_NOTE + "</p><p>" + btn("link", "链上") + "</p>");
     }
@@ -232,7 +238,83 @@
       return "<li><strong>" + B.esc(x.pillar) + "。</strong> " + B.esc(x.text) + " — " + (x.status === "已审核" ? "已审核 · " + B.esc(x.reviewer) : "待专业人员审核") + (role() === "physician" || role() === "lead" || role() === "director" || role() === "supervisor" ? " " + btn("approve", "审核通过", ' data-id="' + x.id + '"') : "") + "</li>";
     }).join("") : "";
     var list = withSample ? "<ul class=\"tight\">" + sug + "</ul>" : '<p class="small">这一位还没有示例服务建议。</p>';
-    return card("生活方式服务（跟着人走）", "<ol class=\"tight\"><li>评估在底座，00a 和 00b 分开。</li><li>七支柱服务建议，须专业人员审核，不是医疗处方。</li><li>服务可以在本人家里、小院、驿站或养老院做，不必搬进去。</li><li>生活方式随访默认上门。然后复评。</li></ol>" + list + ph("SV_2") + ph("FU_1"));
+    return card("生活方式服务（跟着人走）", "<ol class=\"tight\"><li>评估在底座，00a 和 00b 分开。</li><li>七支柱服务建议，须专业人员审核，不是医疗处方。</li><li>服务可以在本人家里、社区养老小院、健康驿站或养老院做，不必搬进去。</li><li>生活方式随访默认上门。然后复评。</li></ol>" + list + ph("SV_2") + ph("FU_1"));
+  }
+
+  var stationOpen = "";
+  var ST_STEPS = ["派单", "到岗", "履约记录", "待复核"];
+  var ST_B1 = [
+    ["C2", "运动处方", "示例：在本人家里，每周三次室内慢走。"],
+    ["C3", "压力管理", "示例：觉得紧的时候，先坐下慢慢呼吸。这不是测验。"],
+    ["C4", "睡眠优化", "示例：尽量在相近的时间睡、相近的时间起。"],
+    ["C5", "社会连接", "示例：这周和家人通一次电话。"],
+    ["C6", "风险规避", "示例：过道不堆东西，减少绊倒。"],
+    ["C7", "体龄管理", "示例：记下这周的活动。这里不另出筛查题。"],
+    ["C1", "食谱指导", "示例：正餐里安排蔬菜。脑食物写在营养里。"],
+    ["B1", "基础体征监测", "示例：在家量血压并记下。这不是诊断。"],
+    ["B3", "用药提醒", "示例：到点提醒吃药。不调整处方。"],
+    ["B7", "慢病随访", "示例：问问这周感觉怎样，记下，交给医院医生看。"],
+    ["A2", "助洁", "示例：上门做居家清洁。"],
+    ["A5", "代办", "示例：帮忙取药或交材料。"],
+    ["E1", "上门谈心", "示例：上门坐一会儿，听老人说说。"],
+    ["E2", "定期探访", "示例：按约定的日子上门看看。"],
+    ["E5", "亲情帮扶", "示例：帮已授权的家人知道近况。"],
+    ["F1", "紧急呼叫值守", "示例：约定一个能打通的号码。网站不是 24 小时监护。"],
+    ["F3", "急性事件识别", "示例：和平时明显不一样时，先联系家人和医院。"],
+    ["F6", "应急演练", "示例：在家里走一遍怎么呼救。"],
+    ["G3", "体检报告解读指导", "示例：把体检单上的字讲明白。不下诊断。"],
+    ["H2", "居家安全筛查", "示例：看过道、灯光和卫生间。施工由有资质的一方做。"],
+    ["I6", "子女端健康报告分享", "示例：已授权的家人能看一份简报。"]
+  ];
+  var ST_B2 = [
+    ["A1", "助餐"], ["A3", "助浴"], ["A4", "助行"], ["A6", "起居"], ["A7", "翻身"], ["A8", "喘息"], ["A9", "陪诊"],
+    ["B2", ""], ["B4", ""], ["B5", ""], ["B6", ""], ["B8", ""], ["C1", "营养餐配送"],
+    ["D1", ""], ["D2", ""], ["D3", ""], ["D4", ""], ["E3", ""], ["E4", ""],
+    ["F2", ""], ["F4", ""], ["F5", ""], ["G1", ""], ["G2", ""], ["G4", ""],
+    ["H1", ""], ["H3", ""], ["H4", ""], ["H5", ""], ["I1", ""], ["I2", ""], ["I3", ""], ["I4", ""], ["I5", ""]
+  ];
+  var ST_REF = ["压疮处置", "导管管护", "康复诊疗", "处方与用药调整", "注射", "急救（120）", "心理治疗", "临床诊断与检验检查"];
+  function stationBlock() {
+    var sub = subject();
+    var own = sampleHere();
+    var showSample = own || sub === "team";
+    var who = sub === "self" ? "我" : "方示范";
+    var title = sub === "self" ? "我的健康驿站" : (sub === "family" ? "方示范的健康驿站" : (sub === "team" ? "示例客户 · 方示范 · 健康驿站" : "健康驿站"));
+    var level = showSample
+      ? "<p><strong>上门服务资格</strong> L2 慢病半自理</p><p class=\"small\">这一档只决定能安排哪一批上门服务。它不是康护风险的颜色，不是能力分级里的 L2，也不和衰弱加在一起。</p>"
+      : "<p class=\"small\">这一位还没有示例上门服务资格。</p>" + ph("00b_2");
+    var order = B.state().stationOrder || { item: "E2", name: "定期探访", step: 0 };
+    var steps = ST_STEPS.map(function (name, i) {
+      return "<li" + (i === order.step ? ' style="font-weight:700"' : "") + ">" + (i < order.step ? "已过 · " : (i === order.step ? "现在 · " : "")) + name + "</li>";
+    }).join("");
+    var orderHtml = showSample
+      ? "<p><strong>示例派单</strong> " + B.esc(order.item) + " " + B.esc(order.name) + " · " + who + "</p><ol class=\"tight\">" + steps + "</ol>"
+        + (order.step < 3 && !readOnly() ? "<p>" + btn("station-step", "记下下一步") + "</p>" : "<p class=\"small\">待复核。去看了、做了，都不等于问题解决了。</p>")
+        + "<p class=\"small\">" + TEST_NOTE + " 这条派单只留在这台浏览器里。</p>"
+      : "<p class=\"small\">这一位还没有示例派单。</p>" + ph("FU_1");
+    var report = "";
+    if (sub === "family" && own) {
+      report = "<p><strong>子女端健康报告（示例）</strong> 方示范本周在家里慢走，血压记录有起伏。这不是诊断，也不承诺疗效。</p>";
+    } else if (sub === "self") {
+      report = "<p class=\"small\">I6：一份示例简报只分享给已授权的家人。</p>";
+    } else if (sub === "team") {
+      report = "<p><strong>子女端健康报告（示例）</strong> 给已授权的家人看方示范的近况。这不是诊断。</p>";
+    }
+    var items = ST_B1.map(function (row) {
+      var open = stationOpen === row[0] + row[1];
+      return "<li><button type=\"button\" class=\"btn-ghost\" data-v4=\"station-open\" data-id=\"" + row[0] + row[1] + "\">" + row[0] + " " + row[1] + "</button>"
+        + (open ? "<p class=\"small\">" + B.esc(row[2]) + " 规划稿，待拍板。</p>" : "") + "</li>";
+    }).join("");
+    var later = ST_B2.map(function (row) {
+      var name = row[1] ? row[0] + " " + row[1] : row[0];
+      return "<li>○ " + B.esc(name) + " <span class=\"small\">规划稿，待拍板</span></li>";
+    }).join("");
+    var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只转介</li>"; }).join("");
+    return card(title, "<p class=\"small\">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>" + level + orderHtml + report
+      + "<p><strong>第一批（L1、L2）</strong></p><ul class=\"tight\">" + items + "</ul>"
+      + "<p><strong>第二批（L3、L4）</strong></p><ul class=\"tight\">" + later + "</ul>"
+      + "<p><strong>这里不提供</strong></p><ul class=\"tight\">" + refs + "</ul>"
+      + "<p class=\"small\">依据：GB/T 43153-2023《居家养老上门服务基本规范》；GB/T 42195-2022《老年人能力评估规范》；MZ/T 217、218、219-2024；MZ/T 207、237。这里不另出题目。</p>");
   }
 
   function homeWithBackbone() {
@@ -251,6 +333,7 @@
       bits += card("家人", '<p class="small">' + intro + "</p>" + (msgs ? '<ul class="tight">' + msgs + "</ul>" : ph("RS_1")) + form);
     }
     if (team()) bits += nineDetails();
+    if (patient() || family() || team()) bits += stationBlock();
     return html + bits;
   }
   function wrapHome() {
@@ -287,7 +370,7 @@
       if (readOnly() || !{ care_aide: 1, nurse: 1, lifestyle_navigator: 1, manager: 1, lead: 1, director: 1, supervisor: 1, patient: 1, family: 1 }[role()]) return "";
       return '<button type="button" class="btn-ghost" data-v4="place" data-place="' + id + '">' + B.esc(B.places[id]) + "</button>";
     }).join(" ");
-    return card("清单跟着人", '<p class="small">' + whose + "现在：<strong>" + B.esc(place) + "</strong>。小院不用搬进去。" + (sub === "none" ? "</p>" + ph("FU_1") + "<p>" : "</p><p>") + switches + "</p>") + origToday();
+    return card("清单跟着人", '<p class="small">' + whose + "现在：<strong>" + B.esc(place) + "</strong>。社区养老小院不用搬进去。" + (sub === "none" ? "</p>" + ph("FU_1") + "<p>" : "</p><p>") + switches + "</p>") + (B.state().place === "station" ? stationBlock() : "") + origToday();
   };
   var origConsult = RENDER.consult;
   if (origConsult) RENDER.consult = function () { return origConsult() + visitCard(true); };
@@ -322,7 +405,13 @@
       s.suggestions.forEach(function (x) { if (x.id === el.getAttribute("data-id")) { x.status = "已审核"; x.reviewer = who(); } });
       B.save(); render(); return;
     }
-    if (act === "went") { s.visit.went = true; s.visit.wentDate = "2026-12-14"; s.visit.wentWhere = "示例诊所"; s.visit.closed = false; B.save(); render(); return; }
+    if (act === "went") { s.visit.went = true; s.visit.wentDate = "2026-12-14"; s.visit.wentWhere = "示例医院"; s.visit.closed = false; B.save(); render(); return; }
+    if (act === "station-open") { stationOpen = el.getAttribute("data-id") || ""; render(); return; }
+    if (act === "station-step") {
+      var order = s.stationOrder;
+      if (order && order.step < 3 && (sampleHere() || subject() === "team")) { order.step += 1; B.save(); render(); }
+      return;
+    }
     if (act === "advice") { s.visit.advice = val("v4-advice"); B.save(); render(); return; }
     if (act === "close-advice" && s.visit.advice) { s.visit.closed = true; s.visit.closeHow = "已记下医生意见"; B.save(); render(); return; }
     if (act === "message") {

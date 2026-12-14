@@ -30,7 +30,7 @@
 <script>
 (function () {
   var D = YHF.D, REDUCED = YHF.reduced();
-  var stage = YHF.mount("B", "动画地图", "一张会动的小城地图：医院、诊所、养老院、小院各有自己的楼，都连到中间的生活方式中心；小人在路上走，金色、青色、紫色的点是它们之间的往来。点任何一座楼进去。");
+  var stage = YHF.mount("B", "动画地图", "一张会动的小城地图：医院、健康驿站、养老院、社区养老小院各有自己的楼，都连到中间的生活方式中心；小人在路上走，金色、青色、紫色的点是它们之间的往来。点任何一座楼进去。");
   stage.innerHTML = '<div id="yb"></div><div class="yhf-tip" id="tip" aria-live="polite">点任何一个图标就能进去 · 都是示例</div>';
   var O = {}; D.orgs.forEach(function (o) { O[o.k] = o; });
   var uid = 0;
@@ -49,7 +49,7 @@
         + [-36, -14, 14, 36].map(function (x) { return '<rect x="' + (x - 6) + '" y="-4" width="12" height="12" rx="2" fill="#8fd3f4"/>'; }).join("") + '<rect x="-9" y="18" width="18" height="24" rx="3" fill="#7fb6d9"/>';
     } else if (k === "clinic") {
       s += '<rect x="-38" y="-10" width="76" height="52" rx="4" fill="#eafff4" stroke="#a9dcc3" stroke-width="2"/><polygon points="-48,-10 0,-44 48,-10" fill="#3fbf8f"/>'
-        + '<rect x="-3" y="-4" width="6" height="18" fill="#2fa56d"/><rect x="-9" y="2" width="18" height="6" fill="#2fa56d"/><rect x="-26" y="20" width="14" height="14" rx="2" fill="#9fe0c4"/><rect x="12" y="18" width="16" height="24" rx="3" fill="#7fcaa8"/>';
+        + '<rect x="28" y="-28" width="4" height="36" fill="#2f6b5e"/><polygon points="32,-28 52,-20 32,-12" fill="#f2a900"/><rect x="-26" y="20" width="14" height="14" rx="2" fill="#9fe0c4"/><rect x="12" y="18" width="16" height="24" rx="3" fill="#7fcaa8"/>';
     } else if (k === "lry") {
       s += '<rect x="-52" y="-16" width="104" height="58" rx="4" fill="#fff1dc" stroke="#e8c9a0" stroke-width="2"/><polygon points="-60,-16 -32,-44 32,-44 60,-16" fill="#f08a4b"/><rect x="30" y="-58" width="10" height="22" fill="#b5651d"/>'
         + '<circle class="smoke" cx="35" cy="-60" r="6" fill="#fff"/><circle class="smoke s2" cx="35" cy="-60" r="6" fill="#fff"/>'
@@ -69,7 +69,7 @@
       ? { hospital: [100, 105], clinic: [300, 105], lry: [100, 585], xiaoyuan: [300, 585], c: [200, 350], ringR: [122, 122], home: [200, 745], homeW: 330, rooms: 850, fsO: 21, fsP: 16, fsH: 22, pw: 98, bs: 0.95, coreR: 46 }
       : { hospital: [150, 130], clinic: [850, 130], lry: [150, 505], xiaoyuan: [850, 505], c: [500, 310], ringR: [165, 128], home: [500, 635], homeW: 400, rooms: 735, fsO: 30, fsP: 22, fsH: 30, pw: 142, bs: 1.25, coreR: 66 };
     var cx = L.c[0], cy = L.c[1], h = "", id = "yb" + (++uid);
-    h += '<svg class="yb-map" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="生活方式健康城示例地图：医院、诊所、养老院、小院连到中间的生活方式中心，下面是我的家和五间房。每个图标都能点进去。">';
+    h += '<svg class="yb-map" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="生活方式健康城示例地图：医院、健康驿站、养老院、社区养老小院连到中间的生活方式中心，下面是我的家和五间房。每个图标都能点进去。">';
     h += '<defs><linearGradient id="' + id + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff4fb"/><stop offset=".18" stop-color="#e9f8ee"/><stop offset="1" stop-color="#d9f0e1"/></linearGradient>'
       + '<radialGradient id="' + id + 'h"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd36b" stop-opacity=".8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
     h += '<rect width="' + W + '" height="' + H + '" rx="28" fill="url(#' + id + 'g)"/>';
