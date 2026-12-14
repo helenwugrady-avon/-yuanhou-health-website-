@@ -1,7 +1,5 @@
 # CHANGELOG_comet.md
 
-- **2026-12-14 · Cursor** — 首页 3D 城默认完全静止（未合并）：不再自己转，小人、云和烟也不动，名字不每帧挪动。只有点「转动」或双指才转，松手就停。 / The front-page city stays still until someone turns it, then stops. _(Where: GitHub index.html + test/city-map.js)_
-
 - **2026-12-14 · Cursor** — 首页 3D 城里中间的我的家不再上下跳动，平面图中间的光圈也不再缩放（未合并，仍在首页拉取请求）。别的房子保持原样。 / The home in the centre of the front-page city stays still. The other houses are unchanged. _(Where: GitHub index.html)_
 
 - **2026-12-14 · Cursor** — 首页的房子接到能试用的模块（未合并，仍在首页拉取请求）：社区养老小院和合作医院点进 test/pc 里对应的房子，未登录先看到一键账号；养老院不再跳去主站登录，页上就能一点进入；各房子加上回到健康城。不改数据库。 / Courtyard and partner hospital open their live test houses. The nursing home stays on its own one-tap page. Each house can return to the front page. No database change. _(Where: GitHub test/previews/common.js + test/city-map.js + test/pc/ + test/yizhan/ + test/laorenyuan/)_
