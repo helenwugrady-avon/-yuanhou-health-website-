@@ -46,7 +46,7 @@
       { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查、出院后交回社区", x: 170, y: 140, href: soon("hospital") },
       { k: "clinic", ic: "🩺", t: "诊所", s: "家门口的医生，复诊和就医协助", x: 830, y: 140, href: soon("clinic") },
       { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", x: 170, y: 500, href: T + "laorenyuan/" },
-      { k: "xiaoyuan", ic: "🌿", t: "小院", list: "社区养老小院", s: "服务可以在小院做，也可以在本人家里做", x: 830, y: 500, href: T + "xiaoyuan/index.html#home" }
+      { k: "xiaoyuan", ic: "🌿", t: "小院", list: "社区养老小院", s: "服务可以在小院做，也可以在本人家里做", x: 830, y: 500, href: T + "index.html#today" }
     ];
     var PIL = [
       { k: "sleep", ic: "🌙", t: "睡眠", plain: "规律作息" }, { k: "food", ic: "🥗", t: "营养", plain: "多样均衡" }, { k: "move", ic: "🚶", t: "运动", plain: "选适合自己的活动" },
@@ -72,11 +72,11 @@
     h += '<circle class="yhc-halo" cx="' + cx + '" cy="' + cy + '" r="150" fill="url(#yhcGlow)"/>';
     PIL.forEach(function (p, i) {
       var a = (i / 6) * Math.PI * 2 - Math.PI / 2, px = cx + Math.cos(a) * 112, py = cy + Math.sin(a) * 112;
-      h += '<a class="yhc-node yhc-pil" href="' + (T + "xiaoyuan/index.html#m/" + ({ sleep: "sleep", food: "nutrition", move: "move", stress: "stress", connect: "connect", avoid: "avoid" }[p.k] || p.k)) + '" aria-label="' + p.t + "：" + p.plain + '"><title>' + p.t + " · " + p.plain + '</title>'
+      h += '<a class="yhc-node yhc-pil" href="' + T + 'index.html#resources" aria-label="' + p.t + "：" + p.plain + '"><title>' + p.t + " · " + p.plain + '</title>'
         + '<ellipse cx="' + px + '" cy="' + py + '" rx="50" ry="42" class="yhc-petal" transform="rotate(' + (i * 60) + ' ' + px + ' ' + py + ')"/>'
         + glyph(p.ic, px, py - 8, 26, "#6b4a00") + '<text x="' + px + '" y="' + (py + 22) + '" class="yhc-pl"' + (p.t.length > 4 ? ' style="font-size:15px"' : '') + '>' + p.t + '</text></a>';
     });
-    h += '<a class="yhc-node" href="' + T + 'xiaoyuan/index.html#lifestyle" aria-label="生活方式中心"><title>生活方式中心 · 这一扇门连到七根支柱</title><circle cx="' + cx + '" cy="' + cy + '" r="56" class="yhc-core"/>'
+    h += '<a class="yhc-node" href="' + T + 'index.html#resources" aria-label="生活方式中心"><title>生活方式中心 · 这一扇门连到七根支柱</title><circle cx="' + cx + '" cy="' + cy + '" r="56" class="yhc-core"/>'
       + '<text x="' + cx + '" y="' + (cy - 6) + '" class="yhc-ct">生活方式</text><text x="' + cx + '" y="' + (cy + 22) + '" class="yhc-ct">中心</text></a>';
     /* institutions: big icons */
     INST.forEach(function (n) {
@@ -99,13 +99,13 @@
     h += '</svg><div class="yhc-tip" aria-live="polite">点任何一个图标就能进去 · 都是示例</div></div>';
     /* fifth room (事务) + loop + three ways, large text */
     h += '<div class="yhc-rooms">我的家五间房：' + ROOMS.map(function (r) { return '<a href="' + soon("room-" + r[0]) + '">' + ico(r[1]) + " " + r[2] + "</a>"; }).join("") + '</div>';
-    h += '<div class="yhc-rooms">居家线还有：<a href="' + T + 'xiaoyuan/index.html#m/station">' + ico("🚩") + " 健康驿站</a>（社区健康教育、健康指导、居家养老协调、就医协助，不做诊疗） · <a href=\"" + T + "xiaoyuan/index.html#m/cognition\">认知·脑健康</a></div>";
+    h += '<div class="yhc-rooms">居家线还有：<a href="' + soon("station") + '">' + ico("🚩") + " 健康驿站</a>（社区健康教育、健康指导、居家养老协调、就医协助，不做诊疗） · <a href=\"" + T + "index.html#exercise\">认知·脑健康</a></div>";
     h += '<div class="yhc-loop"><b>一个循环：</b>' + ["评估", "和顾问一起定目标", "与团队制定行动计划", "记录与陪伴", "顾问反馈 / 医生与团队审阅", "再评估"].map(function (s) { return "<span>" + s + "</span>"; }).join("<i>→</i>") + "</div>";
     h += '<div class="yhc-ways"><b>三种用法：</b><span>' + ico("✍️") + " 自己记</span><span>" + ico("🧑‍⚕️") + " 顾问陪</span><span>" + ico("👩‍⚕️") + " 医生审阅</span></div>";
     h += '<details class="yhc-list" open><summary>大字列表（点这里也能进去）</summary><ul>'
       + INST.map(function (n) { return '<li><a href="' + n.href + '">' + ico(n.ic) + " " + (n.list || n.t) + "</a> <span>" + n.s + "</span></li>"; }).join("")
-      + '<li><a href="' + T + 'xiaoyuan/index.html#m/station">' + ico("🚩") + " 健康驿站</a> <span>居家线。不做诊疗。</span></li>"
-      + '<li><a href="' + T + 'xiaoyuan/index.html#lifestyle">' + ico("🌼") + ' 生活方式中心</a> <span>' + PIL.map(function (p) { return '<a href="' + T + "xiaoyuan/index.html#m/" + ({ sleep: "sleep", food: "nutrition", move: "move", stress: "stress", connect: "connect", avoid: "avoid" }[p.k] || p.k) + '">' + ico(p.ic) + p.t + " · " + p.plain + "</a>"; }).join(" ") + ' <a href="' + T + 'xiaoyuan/index.html#m/cognition">认知·脑健康</a></span></li>'
+      + '<li><a href="' + soon("station") + '">' + ico("🚩") + " 健康驿站</a> <span>居家线。不做诊疗。</span></li>"
+      + '<li><a href="' + T + 'index.html#resources">' + ico("🌼") + ' 生活方式中心</a> <span>' + PIL.map(function (p) { return '<a href="' + T + 'index.html#resources">' + ico(p.ic) + p.t + " · " + p.plain + "</a>"; }).join(" ") + ' <a href="' + T + 'index.html#exercise">认知·脑健康</a></span></li>'
       + '<li><a href="' + LOGIN + '">' + ico("🏠") + " 我的家</a> <span>你是主人。登录后进入。</span></li></ul></details>";
     h += '<p class="yhc-note">说明：全部是示例数据。每条建议都写明是谁给的、是否已审阅；网站不是 24 小时有人看护，医生的建议由医生本人给出并签名。上面这张图是示意、非实时。</p>';
     h += '<p class="yhc-note"><a href="' + (base ? "internal.html" : "test/internal.html") + '">内部入口：以前的首页</a></p>';

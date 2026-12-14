@@ -501,7 +501,7 @@ body:not(.yh-admin) .viewas{display:none!important}
       <div class="rolecard"><span id="role-sees"></span><span id="role-pages" class="rp"></span>
         <details><summary id="role-hint-sum"></summary><div class="small" id="role-hint" style="margin-top:.3rem"></div></details></div>
       <nav class="side" aria-label="Main tabs"><div id="mainnav"></div></nav>
-      <div class="sidefoot"><span id="hdr-site"></span><br><span id="hdr-notreg"></span><p style="margin:.6rem 0 0"><a href="xiaoyuan/index.html">社区小院 · 居家照护</a></p></div>
+      <div class="sidefoot"><span id="hdr-site"></span><br><span id="hdr-notreg"></span></div>
     </div>
   </aside>
   <div class="scrim" id="scrim"></div>
@@ -5727,10 +5727,6 @@ setTimeout(p2Run, 0);
       location.href = "laorenyuan/index.html";
       return;
     }
-    if (yhSes && /(?:\?|&)next=xiaoyuan(?:&|$)/.test(location.search || "")) {
-      location.href = "xiaoyuan/index.html";
-      return;
-    }
     if (!yhSes) {
       document.body.classList.add("yh-locked"); document.body.classList.remove("yh-admin");
       yhRenderGate(); yhRenderSessionCard(); yhRenderPreviewBar();
@@ -6016,5 +6012,6 @@ setTimeout(p2Run, 0);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", yhBoot); else yhBoot();
 })();
 </script>
+<script src="v4.js"></script>
 </body>
 </html>
