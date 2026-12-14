@@ -637,6 +637,7 @@ async function consentPage(personId, siteId, requestId) {
 
 async function houseRouter(r) {
   var site = r.parts[1];
+  if (site && site !== "INS-0005" && !HOUSE[site] && typeof loadHouseMeta === "function") await loadHouseMeta(site);
   var h = HOUSE[site];
   if (!h) return gate("没有这座房子。");
   if (!S.current) return gate("请先登录。");
@@ -683,11 +684,15 @@ async function regPage(site) {
   if (ro()) return gate("这个身份不能代登记。");
   if (!perm(site, "register")) return gate(site === "INS-0002" ? "护工不能在养老院代登记。" : "这个身份不能在这里代登记。");
   var saved = "";
-  if (S.lastReg) saved = card("登记好了", "<p>编号 <b>" + esc(S.lastReg.yh_no || "") + "</b></p><p>认领口令 <b>" + esc(S.lastReg.claim_token || "") + "</b></p>" + note("请把口令和出生年份交给本人或家人。对方在「认领」里填上，就能看到自己的页面。"));
-  var dup = S.dup ? '<p>' + btn("reg-confirm", "仍要再记一位") + "</p>" : "";
-  return saved + card("登记一位新人", note("只填虚构的姓名和出生年。如果已经有同名、同一年出生的人，会先问您一句。") +
+  if (S.lastReg) {
+    var st = S.lastReg.status || "";
+    var line = st === "linked" ? "已连到已有的一份记录，没有新建第二份。" : (st === "already_here" ? "这位已经在这里。" : (st === "needs_check" ? "交给负责人核对，没有新建第二份。" : "已记下这一位。"));
+    saved = card(line, "<p>编号 <b>" + esc(S.lastReg.yh_no || "") + "</b></p>" + (S.lastReg.claim_token ? "<p>认领口令 <b>" + esc(S.lastReg.claim_token) + "</b></p>" : "") + note("人的记录只有一份。城市只用来找房子，不把人分成城市。"));
+  }
+  var match = (S.match && S.match.site === site) ? matchCard(S.match) : "";
+  return match + saved + card("登记一位新人", note("只填虚构的姓名和出生年。同名、同一年出生，会连到已有的那一份记录，不会按城市再复制一份。") +
     '<label>姓名<input id="rg-name" autocomplete="off"></label><label>性别<select id="rg-sex"><option value="">先不填</option><option value="f">女</option><option value="m">男</option></select></label><label>出生年份<input id="rg-year" inputmode="numeric" placeholder="例如 1945"></label><label>联系电话<input id="rg-phone" autocomplete="off"></label><p>' +
-    btn("register", "保存", ' data-site="' + site + '"') + "</p>" + dup);
+    btn("register", "保存", ' data-site="' + site + '"') + "</p>");
 }
 async function newsPage(site) {
   var list = await rows("yz_entries", { select: "id,body,created_at,person_id,kind", eq: [["institution_id", site], ["kind", "news"]], nulls: ["deleted_at"], order: "created_at", asc: false });
@@ -919,7 +924,7 @@ function paint() {
   if (r.page === "h" && HOUSE[r.parts[1]]) site = r.parts[1];
   else if (S.lead && !S.familySide) site = "INS-0002";
   else if (!S.familySide && !S.webteam && S.current) site = defaultSite();
-  var h = HOUSE[site];
+  var h = HOUSE[site] || { short: "房子", color: "#1f8a72", deep: "#0f5f50", bg: "#e7f6f1", type: "" };
   var root = document.documentElement.style;
   root.setProperty("--teal", h.color);
   root.setProperty("--deep", h.deep);
@@ -939,7 +944,7 @@ function paint() {
 function tabs(site) {
   function a(href, text) { var on = location.hash.indexOf(href) === 0 ? ' class="on"' : ""; return "<a" + on + ' href="' + href + '">' + text + "</a>"; }
   if (!S.current) return a("#/resources", "资源") + a("#/enter", "登录");
-  if (S.webteam) return a("#/web", "全部房子") + a("#/resources", "资源") + a("#/audit", "审计日志");
+  if (S.webteam) return a("#/web", "全部房子") + a("#/check", "核对机构") + a("#/resources", "资源") + a("#/audit", "审计日志");
   if (S.lead) return a("#/summary", "总览") + a("#/roles", "角色分配") + a("#/resources", "资源");
   if (S.familySide) return a("#/home", "首页") + a("#/home/me/circle", "家人") + a("#/home/me/notices", "通知") + a("#/resources", "资源");
   return a("#/h/" + site, "首页") + a("#/h/" + site + "/people", "病人") + a("#/resources", "资源") + a("#/h/" + site + "/more", "更多");
@@ -1003,8 +1008,16 @@ async function actDo(act, el) {
   if (act === "decline") { await rpc("yz_decline_request", { request_id: el.getAttribute("data-id") }); ok("已记下不同意"); go("#/home/me/notices"); return; }
   if (act === "revoke") return revoke(el.getAttribute("data-id"));
   if (act === "consent-yes") return giveConsent(el);
-  if (act === "register") return doRegister(el.getAttribute("data-site"), false);
-  if (act === "reg-confirm") return doRegister(S.dupSite, true);
+  if (act === "register") return doRegister(el.getAttribute("data-site"));
+  if (act === "match-yes") {
+    S.pendingReg = Object.assign({}, S.pendingReg, { site: el.getAttribute("data-site"), link_person_id: el.getAttribute("data-person"), not_same: false });
+    return doRegister(el.getAttribute("data-site"));
+  }
+  if (act === "match-no") {
+    S.pendingReg = Object.assign({}, S.pendingReg, { site: el.getAttribute("data-site"), not_same: true });
+    delete S.pendingReg.link_person_id;
+    return doRegister(el.getAttribute("data-site"));
+  }
   if (act === "news-save") return saveNews(el.getAttribute("data-site"));
   if (act === "care-save") return saveCare(el);
   if (act === "quick-care") return quickCare(el);
@@ -1118,26 +1131,40 @@ async function giveConsent(el) {
   S.flash = "<p>已同意。同意人关系：" + esc((data && data.consenter_relation) || "") + "</p>";
   go("#/home/" + payload.person_id + "/consents");
 }
-async function doRegister(site, confirmDup) {
-  var payload = { display_name: val("rg-name") || (S.dup && S.dup.display_name), sex: val("rg-sex") || (S.dup && S.dup.sex) || "", birth_year: val("rg-year") || (S.dup && S.dup.birth_year) || "", contact_phone: val("rg-phone") || (S.dup && S.dup.contact_phone) || "" };
-  if (confirmDup) payload.confirm_duplicate = "true";
-  S.dupSite = site;
+function matchCard(m) {
+  var people = (m.candidates || []).map(function (c) {
+    return '<button type="button" class="big" data-act="match-yes" data-person="' + c.person_id + '" data-site="' + m.site + '">是这个人<small>编号 ' + esc(c.yh_no || "") + (c.birth_year ? " · " + esc(c.birth_year) + " 年" : "") + "</small></button>";
+  }).join("");
+  return card("这个人已经有记录", note("全库只有一份。请确认是不是同一位。不是的话，也不会按城市另建一份。") + people + btn("match-no", "不是同一个人", ' data-site="' + m.site + '"'));
+}
+async function doRegister(site) {
+  var base = S.pendingReg && S.pendingReg.site === site ? S.pendingReg : null;
+  var payload = {
+    display_name: val("rg-name") || (base && base.display_name) || "",
+    sex: val("rg-sex") || (base && base.sex) || "",
+    birth_year: parseInt(val("rg-year") || (base && base.birth_year) || "", 10) || null,
+    contact_phone: val("rg-phone") || (base && base.contact_phone) || ""
+  };
+  if (base && base.link_person_id) payload.link_person_id = base.link_person_id;
+  if (base && base.not_same) payload.not_same = true;
+  if (!payload.display_name) return fail("请填写姓名。");
   try {
-    var data = await rpc("yz_house_register", { site: site, payload: payload });
-    S.dup = null;
-    S.lastReg = data;
-    ok("已保存");
-    render();
-  } catch (e) {
-    var raw = errText(e);
-    if (String(e && e.message || e).indexOf("duplicate_person") >= 0) {
-      S.dup = payload;
-      S.err = ZH.duplicate_person;
+    var data = await rpc("yz_org_register_patient", { site: site, payload: payload });
+    S.pendingReg = Object.assign({ site: site }, payload);
+    delete S.pendingReg.link_person_id;
+    delete S.pendingReg.not_same;
+    if (data && data.status === "match_found") {
+      S.match = data;
+      S.match.site = site;
+      S.lastReg = null;
       render();
       return;
     }
-    fail(e, "登记");
-  }
+    S.match = null;
+    S.lastReg = data;
+    ok(data && data.status === "linked" ? "已连到已有的一份记录" : "已保存");
+    render();
+  } catch (e) { fail(e, "登记"); }
 }
 async function saveNews(site) {
   var body = val("news-body");
