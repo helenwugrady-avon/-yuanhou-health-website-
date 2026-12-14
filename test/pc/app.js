@@ -19,7 +19,7 @@ var ROLE_ZH = { yuanzhang: "院长", zhanzhang: "站长", xiaoyuan_lead: "小院
 var ITEM_ZH = { family_contacts: "家人联系方式", album: "家族相册和故事", prior_records: "以前房子的照护记录", stories: "故事", profile: "基本资料", health: "健康" };
 var SHARE_KEYS = [["profile", "基本资料"], ["health", "健康"], ["album", "相册"], ["stories", "故事"], ["history", "服务历史"]];
 var NAMES = { patient: "方示范", family1: "示例·王丽", family2: "示例·方强", director: "示例院长", nurse: "示例护士", care_aide: "示例护工", manager: "示例负责人", lead: "示例平台负责人", webteam: "网站技术团队", supervisor: "示例护理主管", family3: "示例·老伴" };
-var TAPS = [["manager", "站长／小院负责人", "驿站是站长，小院是负责人"], ["nurse", "护士", "健康驿站"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"], ["supervisor", "护理主管", "养老院和驿站"], ["family3", "老伴", "我的家 · 其他家人（不是子女）"]];
+var TAPS = [["manager", "站长／小院负责人", "驿站是站长，小院是负责人"], ["nurse", "护士", "健康驿站和德阳店"], ["care_aide", "护工", "驿站和小院"], ["director", "院长", "德阳店"], ["clerk", "前台", "由总负责人分配到店"], ["family1", "女儿", "我的家"], ["family2", "儿子", "我的家"], ["patient", "本人", "我的家"], ["lead", "总负责人", "查看各店"], ["webteam", "技术团队", "只查看"], ["supervisor", "护理主管", "养老院和驿站"], ["family3", "老伴", "我的家 · 其他家人（不是子女）"]];
 var PCOLS = "id,yh_no,display_name,sex,birth_year,contact_phone,institution_id,claimed_by,extra";
 var ZH = {
   not_signed_in: "请先登录，再保存。",
@@ -39,6 +39,7 @@ var ZH = {
   confirm_phone_required: "请填写本人说的电话。",
   confirm_phone_mismatch: "电话和已有记录对不上，没有连。",
   consent_by_required: "请选择是谁同意的。",
+  consent_self_agent_or_child_only: "只有本人、本人登记的代理人或子女能签名同意或不同意。",
   dose_only_by_give_dose: "发药只能用「发这一剂」记下。",
   dose_already_given_today: "这种药今天已经发过了。要再发一次，请再确认一次。",
   revoke_self_agent_or_child_only: "这份同意只能由本人、本人登记的代理人或子女撤回。",
@@ -370,7 +371,7 @@ function illu(type) {
   return '<svg width="168" height="96" viewBox="0 0 168 96" aria-hidden="true"><ellipse cx="84" cy="86" rx="70" ry="8" fill="rgba(0,0,0,.15)"/><path d="M24 78 V46 L84 18 L144 46 V78 Z" fill="' + roof + '" stroke="#fff" stroke-width="3"/><rect x="70" y="52" width="28" height="26" rx="3" fill="#fff"/><rect x="40" y="50" width="18" height="14" rx="2" fill="#fff"/><rect x="110" y="50" width="18" height="14" rx="2" fill="#fff"/></svg>';
 }
 
-function gate(msg) { return card(S.current ? "这里进不去" : "请先登录", "<p>" + esc(msg) + "</p>" + '<p><a class="btn" href="#/enter">去登录</a> <a class="btn g" href="#/resources">看公开资源</a></p>'); }
+function gate(msg) { return card(S.current ? "这里进不去" : "请先登录", "<p>" + esc(msg) + "</p>" + '<p>' + (S.current ? '<a class="btn" href="' + homeHash() + '">回到我的首页</a>' : '<a class="btn" href="#/enter">去登录</a>') + ' <a class="btn g" href="#/resources">看公开资源</a></p>'); }
 function errBox() { return S.err ? card("请看一下", "<p>" + esc(S.err) + "</p>") : ""; }
 function flashBox() { var f = S.flash; S.flash = ""; return f ? card("结果", f) : ""; }
 
@@ -675,7 +676,7 @@ async function profilePage(person, self) {
     var circle = [];
     try { circle = await rpc("yz_family_circle", { person: person.id }); } catch (e) { circle = []; }
     var linked = await linkedOthers(person, circle);
-    fam = (linked.length ? card("我关联的人", note("您以家人身份连着的人。还没认领的也能打开。") + linked.map(function (p) {
+    fam = (linked.length ? card("我关联的人", note("您以家人身份连着的人。待认领的也能打开。") + linked.map(function (p) {
       return '<a class="big" href="#/home/' + p.id + '">' + esc(p.display_name) + "<small>" + esc(houseName(p.institution_id)) + " · " + (p.claimed_by ? "已认领" : "待认领") + "</small></a>";
     }).join("")) : "") + card("我的家人", note("只列出和您连在一起的家人。") + ((circle || []).map(function (c) {
       return '<button type="button" class="big" data-act="open-rel" data-id="' + c.relative_id + '">' + esc(c.relation_label || "") + " · " + esc(c.display_name) + "<small>" + (c.can_open ? "可以打开页面" : "按分享的范围看") + "</small></button>";
@@ -820,11 +821,15 @@ async function sharePage(person) {
 async function noticesPage() {
   var list = await rows("yz_consent_requests", { select: "id,person_id,site_id,items,note,status", eq: [["status", "pending"]], nulls: ["deleted_at"] });
   var html = [];
+  var rightsBy = {};
   for (var i = 0; i < list.length; i++) {
     var n = list[i];
     var p = await fetchPerson(n.person_id);
+    if (!(n.person_id in rightsBy)) { try { rightsBy[n.person_id] = await rpc("yz_consent_rights", { person: n.person_id }); } catch (e) { rightsBy[n.person_id] = {}; } }
+    var rt = rightsBy[n.person_id] || {};
+    var mayAnswer = !!(rt.is_self || rt.is_agent || rt.is_child) && !S.webteam;
     var items = (n.items || []).map(function (it) { return ITEM_ZH[it] || it; }).join("、");
-    html.push('<div class="row"><b>' + esc(houseName(n.site_id)) + "</b> 想看 " + esc(p ? p.display_name : "一位家人") + " 的 " + esc(items) + (n.note ? note(esc(n.note)) : "") + '<p><a class="btn" href="#/consent/' + n.person_id + "/" + n.site_id + "?request=" + n.id + '">去同意</a> ' + btnG("decline", "不同意", ' data-id="' + n.id + '"') + "</p></div>");
+    html.push('<div class="row"><b>' + esc(houseName(n.site_id)) + "</b> 想看 " + esc(p ? p.display_name : "一位家人") + " 的 " + esc(items) + (n.note ? note(esc(n.note)) : "") + (mayAnswer ? '<p><a class="btn" href="#/consent/' + n.person_id + "/" + n.site_id + "?request=" + n.id + '">去同意</a> ' + btnG("decline", "不同意", ' data-id="' + n.id + '"') + "</p>" : note("只有本人、本人登记的代理人或子女能同意或不同意。您可以告诉他们这个请求。")) + "</div>");
   }
   return card("房子的请求", html.join("") || note("现在没有待处理的请求。"));
 }
@@ -886,6 +891,10 @@ async function consentPage(personId, siteId, requestId) {
   }).join("");
   var already = (circle || []).some(function (c) { return c.relative_id === mine.id; });
   if (mine.id !== person.id && !already) peopleBoxes = '<label class="chk"><input type="checkbox" name="ct" value="' + mine.id + '">' + esc(rel || "") + " " + esc(mine.display_name) + "</label>" + peopleBoxes;
+  if (!(cr.is_self || cr.is_agent || cr.is_child)) {
+    return card("具名同意", note("分享给：" + esc(houseName(siteId))) + "<p>只有本人、本人登记的代理人或子女能签名同意或撤回同意。其他家人只能提出请求。</p>" +
+      '<p><a class="btn g" href="#/home/' + personId + '/consents">看已给出的同意</a></p>');
+  }
   return card("具名同意", note("同意人：" + esc(rel || "家人") + " " + esc(mine.display_name)) + note("分享给：" + esc(houseName(siteId))) + childNote +
     '<label class="chk"><input type="checkbox" id="ag-contacts" value="family_contacts">家人联系方式</label><div id="ag-people">' + peopleBoxes + "</div>" +
     '<label class="chk"><input type="checkbox" id="ag-album" value="album">家族相册和故事</label>' +
@@ -986,14 +995,14 @@ async function morePage(site) {
   var cur = await uploadPeople(site, currentPeople(pack));
   var aideNote = (roleRow(site) && roleRow(site).house_role === "care_aide") ? note(cur.length ? "下拉里只有今天分给您的人。" : "今天没有分给您的人。请负责人在「照护管理」里写一条护工负责的每日任务。") : "";
   S._uploadChoices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
-  var up = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传本人照片。") + uploadBox(site, "", "yz-test-media")) : "";
+  var up = (!ro() && perm(site, "upload_media")) ? card("上传照片、视频或文件", note("下拉里只有本店、今天还在服务的病人。") + note("测试期只传示意图，不传本人照片。") + uploadBox(site, "", "yz-test-media")) : "";
   var links = '<p><a class="btn g" href="#/h/' + site + '/news">房子动态</a> <a class="btn g" href="#/resources">资源库</a> ';
   if (perm(site, "see_summary") || isHouseLead(site) || S.lead) links += '<a class="btn g" href="#/summary">运营汇总</a> ';
   if (isHouseLead(site)) links += '<a class="btn g" href="#/h/' + site + '/access">谁能看什么</a> <a class="btn g" href="#/h/' + site + '/reset">重置</a>';
   links += "</p>";
   S._uploadChoices = null;
   var choices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
-  var upload = (!ro() && perm(site, "upload_media")) ? card("传照片或视频", (aideNote || note("下拉里只有本店、今天还在服务的病人。")) + note("测试期只传示意图，不传本人照片。") + (cur.length ? '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media") : "")) : "";
+  var upload = (!ro() && perm(site, "upload_media")) ? card("上传照片、视频或文件", (aideNote || note("下拉里只有本店、今天还在服务的病人。")) + note("测试期只传示意图，不传本人照片。") + (cur.length ? '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media") : "")) : "";
   return card(esc(houseName(site)), links) + upload + card("今天的状态", statusButtons(site));
 }
 function statusButtons(site, personId) {
@@ -1018,10 +1027,10 @@ async function patientPage(site, id, section) {
       var claims = await rows("yz_claims", { select: "token,claimed_at", eq: [["person_id", id]] });
       var openClaim = null;
       claims.forEach(function (c) { if (!c.claimed_at) openClaim = c; });
-      if (openClaim) claimNote = note("还没认领。认领口令只给登记的人，请在「登记一位新人」的结果里看。");
+      if (openClaim) claimNote = note("待认领。认领口令只给登记的人，请在「登记一位新人」的结果里看。");
     } catch (e) { claimNote = ""; }
   }
-  var head = card(esc(person.display_name), note((person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + (person.claimed_by ? "已认领" : "还没认领") + (svc ? " · " + (svc.status === "current" ? "正在服务" : "服务已结束") : "")) + claimNote + (ro() ? note("您只能看，不能写、不能传图、不能改药。") : ""));
+  var head = card(esc(person.display_name), note((person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + (person.claimed_by ? "已认领" : "待认领") + (svc ? " · " + (svc.status === "current" ? "正在服务" : "服务已结束") : "")) + claimNote + (ro() ? note("您只能看，不能写、不能传图、不能改药。") : ""));
   if (isFrontDesk(site)) {
     if (section && section !== "photos") return head + gate("前台只看名单和基本资料，不看健康记录。");
     if (section === "photos") return head + await carePhotos(site, person);
@@ -1446,7 +1455,7 @@ async function giveConsent(el) {
 function matchCard(m) {
   var people = (m.candidates || []).map(function (c) {
     return '<div class="row"><b>编号 ' + esc(c.yh_no || "") + "</b>" + (c.birth_year ? " · " + esc(c.birth_year) + " 年" : "") +
-      (c.consent_on_file ? "<br>本人已经同意这家房子。" : "") + "</div>" +
+      (c.consent_on_file ? "<br>本人已经同意这家房子。" : "") + (c.pending_request ? "<br>已经有一条同意请求在等本人回复。" : "") + "</div>" +
       '<div class="row"><p><b>第 1 步：工作人员核对姓名和电话</b></p>' +
       '<label>本人说的姓名<input id="mc-name" autocomplete="off"></label>' +
       '<label>本人说的电话<input id="mc-phone" inputmode="tel" autocomplete="off"></label>' +
