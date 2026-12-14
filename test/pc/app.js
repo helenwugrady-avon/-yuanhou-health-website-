@@ -965,6 +965,7 @@ async function show() {
   if (r.page === "unassigned") return unassignedPage();
   if (r.page === "enter") return enterPage() + (S.current ? "" : card("还没登录", note("还没登录时，只能看公开的资料。") + '<p><a class="btn" href="#/resources">看公开资料</a></p>'));
   if (r.page === "resources") return resourcePage();
+  if (!S.current && (r.page === "h" || r.page === "home")) return enterPage();
   if (!S.current) return gate("请先登录。未登录只能看资源库的公开部分。");
   if (r.page === "web") return (S.webteam || S.lead) ? allHousesPage() : gate("这一页是技术团队用的。");
   if (r.page === "summary") return summaryPage();
@@ -1054,9 +1055,13 @@ async function actDo(act, el) {
 async function onAct(act, el) { try { await actDo(act, el); } catch (e) { fail(e); } }
 
 async function tap(login) {
+  var back = location.hash;
   var res = await sb.auth.signInWithPassword({ email: login + "@test.yuanhou.local", password: "Demo1234" });
   if (res.error) { fail(res.error, "登录"); return; }
   await refreshIdentity();
+  var r = parse();
+  var site = r.page === "h" ? r.parts[1] : "";
+  if (site && canOpenHouse(site)) { go(back); return; }
   go(homeHash());
 }
 async function doClaim() {
