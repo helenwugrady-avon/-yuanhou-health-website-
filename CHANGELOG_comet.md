@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-14 · Cursor** — 照护管理原型（WZ-1214-09，未合并，建在健康记录 PR #23 之上）：每人一页照护管理，挂在同一个人的编号上。生活方式团队照护会议为默认，院后健康医疗团队照护会议由本人或家人选择。就医协助四个大按钮写成每日任务；就诊任务上传病历、检查报告或处方（照片或 PDF）后才算完成，来源记为「上传」。测试库新增站点类型「合作医院」、示例·合作医院老年科，以及一键账号。不改用药规则，不重画身体图。 / Care-management prototype on the shared person record: two team meetings, visit-assist tasks, visit-file upload, and a sample partner-hospital door on the test database only. Body picture unchanged. _(Where: GitHub test/pc/ + supabase/migrations/20261214180000_yz_test_care_mgmt_1214_09.sql)_
+
 Master copy: Google Drive > Jiang > Houyuan Team Workspace_comet > 0_Start Here > 0c_CHANGELOG_comet.
 
 - **2026-12-14 · Cursor** — 同一份健康记录接到测试站（规划稿，待拍板，未合并）：每人的身体图用家脉 v3.14.10 的原图，数据来自已有的健康记录；我的家和每座房子看的是同一份。家人看白话，工作人员看岗位用语。护工看不到药名。图上的说明改成「示意图，不是照片」。 / One shared health record, with the existing body picture, on the test site. Family and staff see the same record in their own words. _(Where: GitHub test/pc/)_
