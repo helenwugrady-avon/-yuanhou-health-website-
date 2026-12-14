@@ -90,7 +90,8 @@ main{max-width:480px;margin:0 auto;padding-bottom:18px}
 </style>
 </head>
 <body>
-<div class="draft">规划稿，待拍板 · 示意图 · 示例数据 · Draft, sample only</div>
+<div class="draft">测试版：请只输入虚构资料 · 规划稿，待拍板</div>
+<div id="yz-err" class="draft" style="background:#fde8e6;color:#8a2b22" hidden></div>
 <div class="top"><b>健康驿站</b><a class="pill" id="pill" href="../index.html?next=yizhan">登录</a></div>
 <div id="menu" class="menu" hidden></div>
 <nav class="nb" id="nb">
@@ -111,7 +112,7 @@ main{max-width:480px;margin:0 auto;padding-bottom:18px}
 <script src="../vendor/supabase.js"></script>
 <script>
 "use strict";
-/* 健康驿站模块。示例客户只有方示范。不写数据库，不写价格。
+/* 健康驿站模块。示例数据在 yz_* 表里，测试人员输入的内容会真的保存并共享。不写价格，不用服务密钥。
    登录沿用主站：先等数据库会话，没有再退回本机已登录的记录，避免直接打开再登录时来回跳。 */
 var SB_URL = "https://irnienajeojeuorimafh.supabase.co";
 var SB_KEY = "sb_publishable_0LNhU4J_kEWdpSyolmxVtQ_rHcRbu3f";
@@ -119,6 +120,247 @@ var SES_KEY = "yuanhou-session-v1";
 var UI_KEY = "houyuan_yizhan_ui_v1";
 var BB_KEY = "yuanhou-v4-backbone-v1";
 var sb = null;
+var INST = "INS-0004";
+var uid = "";
+var yzPeople = [];
+var yzEntries = [];
+var yzMedia = [];
+var yzClaims = [];
+var yzCounts = null;
+var memUi = null;
+var lastSnap = null;
+var picksMem = [];
+var lastReg = null;
+var claimNote = "";
+function errText(err){
+  if (!err) return "没有成功";
+  if (typeof err==="string") return err;
+  return [err.message, err.details, err.hint].filter(Boolean).join(" ") || "没有成功";
+}
+function yzFail(err, where){
+  var raw = errText(err);
+  var keys = ["not_signed_in","role_not_allowed","manager_only","name_required","unknown_house","identity_check_failed","claim_not_found","already_registered_self","bad_sex","bad_mode"];
+  var hit = "";
+  keys.forEach(function(k){ if (raw.indexOf(k)>=0) hit = k; });
+  var zh = {
+    not_signed_in:"请先登录，再保存。",
+    role_not_allowed:"这个身份不能做这件事。",
+    manager_only:"只有站长可以这样做。",
+    name_required:"请填写姓名。",
+    unknown_house:"没有这座房子。",
+    identity_check_failed:"出生年份对不上，请再看一次。",
+    claim_not_found:"没有这个认领口令。",
+    already_registered_self:"您在这座房子已经登记过自己。",
+    bad_sex:"性别请选男、女，或留空。",
+    bad_mode:"登记方式不对。"
+  };
+  var msg = (where ? where + "：" : "") + (zh[hit] || raw);
+  var el = document.getElementById("yz-err");
+  if (el) { el.hidden = false; el.textContent = msg; }
+  toast(msg);
+  return msg;
+}
+function clearErr(){
+  var el = document.getElementById("yz-err");
+  if (el) { el.hidden = true; el.textContent = ""; }
+}
+function yzOk(msg){
+  clearErr();
+  toast(msg || "已保存");
+}
+function fangId(){
+  var id = "";
+  yzPeople.forEach(function(p){ if (p.display_name==="方示范") id = p.id; });
+  return id || (yzPeople[0] && yzPeople[0].id) || null;
+}
+function yzInsert(kind, body, data, personId){
+  if (!sb || !uid) { yzFail("not_signed_in", "保存"); return Promise.resolve(false); }
+  return sb.from("yz_entries").insert({
+    institution_id: INST,
+    person_id: personId || null,
+    kind: kind,
+    body: body || "",
+    data: data || {},
+    author_id: uid,
+    author_role: (current && current.role_key) || ""
+  }).then(function(res){
+    if (res.error) { yzFail(res.error, "保存"); return false; }
+    yzOk("已保存");
+    return true;
+  });
+}
+function yzSaveTask(key, done){
+  var row = null;
+  yzEntries.forEach(function(e){ if (e.kind==="task" && e.data && e.data.key===key) row = e; });
+  var names = {clean:"打扫", meds:"提醒吃药", bp:"量血压", safety:"安全检查"};
+  var req = row
+    ? sb.from("yz_entries").update({ data:{key:key, done:!!done}, body:names[key]||key }).eq("id", row.id)
+    : sb.from("yz_entries").insert({ institution_id:INST, person_id:fangId(), kind:"task", body:names[key]||key, data:{key:key, done:!!done}, author_id:uid, author_role:(current&&current.role_key)||"" });
+  return req.then(function(res){
+    if (res.error) { yzFail(res.error, "任务"); return; }
+    yzOk("已保存");
+    if (!row && res.data && res.data[0]) yzEntries.push(res.data[0]);
+    else if (row) row.data = {key:key, done:!!done};
+  });
+}
+function yzHydrate(){
+  memUi = defaultUi();
+  memUi.messages = [];
+  memUi.quick = [];
+  yzEntries.forEach(function(e){
+    var data = e.data || {};
+    if (e.kind==="task" && data.key && memUi.tasks.hasOwnProperty(data.key)) memUi.tasks[data.key] = !!data.done;
+    if (e.kind==="message") memUi.messages.push({ from:data.from||e.author_role||"", text:e.body||"", at:"已保存" });
+    if (e.kind==="quick") memUi.quick.push(e.body||"");
+    if (e.kind==="call") memUi.call = true;
+    if (e.kind==="checkin") {
+      if (data.who==="family") memUi.familyCheckin = !!data.on;
+      else memUi.checkin = data.on!==false;
+    }
+    if ((e.kind==="note" || e.kind==="health") && data.spec) memUi.spec[data.spec] = e.body||"";
+    if (e.kind==="pick" && data.picks) picksMem = data.picks;
+  });
+  lastSnap = JSON.parse(JSON.stringify(memUi));
+}
+function yzLoad(){
+  if (!sb || !uid) { yzPeople=[]; yzEntries=[]; yzMedia=[]; yzClaims=[]; yzHydrate(); return Promise.resolve(); }
+  function take(res, name){
+    if (res.error) { yzFail(res.error, name); return []; }
+    return res.data || [];
+  }
+  var jobs = [
+    sb.from("yz_people").select("id,yh_no,person_no,display_name,sex,birth_year,contact_phone,login_email,relation_key,side,extra,reg_mode,institution_id").eq("institution_id", INST).order("person_no"),
+    sb.from("yz_entries").select("id,person_id,kind,body,data,author_role,created_at").eq("institution_id", INST).order("created_at", { ascending:false }),
+    sb.from("yz_media").select("id,person_id,storage_path,mime,size_bytes,caption,created_at").eq("institution_id", INST).order("created_at", { ascending:false })
+  ];
+  if (seat()==="manager" || seat()==="nurse" || seat()==="aide") jobs.push(sb.from("yz_claims").select("person_id,token,claimed_at"));
+  else jobs.push(Promise.resolve({ data:[], error:null }));
+  if (seat()==="lead" || (current && current.role_key==="director")) jobs.push(sb.rpc("yz_counts", { inst: INST }));
+  else jobs.push(Promise.resolve({ data:null, error:null }));
+  return Promise.all(jobs).then(function(all){
+    yzPeople = take(all[0], "客户名单");
+    yzEntries = take(all[1], "记录");
+    var media = take(all[2], "照片");
+    yzClaims = (all[3] && !all[3].error) ? (all[3].data||[]) : [];
+    yzCounts = all[4] && !all[4].error ? all[4].data : null;
+    if (all[4] && all[4].error) yzFail(all[4].error, "汇总");
+    else if (!all[0].error && !all[1].error && !all[2].error) clearErr();
+    var signs = media.map(function(m){
+      return sb.storage.from("yz-test-media").createSignedUrl(m.storage_path, 3600).then(function(r){
+        m.signed = r && r.data && r.data.signedUrl || "";
+        if (r && r.error) m.signErr = r.error.message || "链接没有生成";
+        return m;
+      }, function(e){ m.signErr = (e && e.message) || "链接没有生成"; return m; });
+    });
+    return Promise.all(signs).then(function(rows){ yzMedia = rows; yzHydrate(); });
+  });
+}
+function yzPanels(){
+  if (!current) return "";
+  var s = seat();
+  var h = "";
+  if (s==="lead" || (current.role_key==="director")) {
+    var c = yzCounts || {};
+    h += '<div class="card"><h2>汇总</h2><p>人 '+esc(c.people!=null?c.people:"○")+' · 记录 '+esc(c.entries!=null?c.entries:"○")+' · 动态 '+esc(c.news!=null?c.news:"○")+' · 照片 '+esc(c.media!=null?c.media:"○")+'</p><p class="small">总负责人和院长只看汇总，不看个人档案。</p></div>';
+  }
+  h += '<div class="card"><h2>这座房子</h2><p>'
+    + '<button type="button" class="btn'+(INST==="INS-0004"?"":" g")+'" data-act="house" data-inst="INS-0004">健康驿站</button> '
+    + '<button type="button" class="btn'+(INST==="INS-0005"?"":" g")+'" data-act="house" data-inst="INS-0005">我的家</button></p></div>';
+  var news = yzEntries.filter(function(e){ return e.kind==="news" && !e.person_id; });
+  var newsMedia = yzMedia.filter(function(m){ return !m.person_id; });
+  h += '<div class="card" id="yz-news"><h2>房子动态</h2>';
+  if (!news.length && !newsMedia.length) h += '<p class="small">还没有动态。</p>';
+  news.forEach(function(e){ h += '<p>'+esc(e.body||"")+'</p>'; });
+  newsMedia.forEach(function(m){ h += mediaBit(m); });
+  h += '</div>';
+  if (isStaff()) {
+    var opts = yzPeople.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.display_name)+' '+esc(p.yh_no||"")+'</option>'; }).join("");
+    h += '<div class="card" id="yz-upload"><h2>传照片 / 视频</h2><p class="small">只给站长、护士、护工。先选去处。类型只收 jpeg、png、webp、heic、mp4。不超过 25 MB。</p>'
+      + '<div class="fields"><label>去处<select id="yz-up-where"><option value="person">这个人的档案</option><option value="news">房子主页动态</option></select></label>'
+      + '<label>哪一位<select id="yz-up-person">'+opts+'</select></label>'
+      + '<label>说明<input id="yz-up-cap" placeholder="示例说明"></label>'
+      + '<label>文件<input id="yz-up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime"></label>'
+      + '<p><button type="button" class="btn" data-act="upload">上传</button></p></div></div>';
+  }
+  if (s==="nurse") h += '<div class="card"><h2>健康记录</h2><div class="fields"><label>写一条<textarea id="yz-health"></textarea></label><p><button type="button" class="btn" data-act="health-save">保存健康记录</button></p></div>'+recentKind("health")+'</div>';
+  if (s==="aide") h += '<div class="card"><h2>备注</h2><div class="fields"><label>写一条<textarea id="yz-note"></textarea></label><p><button type="button" class="btn" data-act="note-save">保存备注</button></p></div>'+recentKind("note")+'</div>';
+  if (s==="family" || s==="patient") h += profileCard();
+  if (s && s!=="lead" && current.role_key!=="director") h += '<p class="pager"><button type="button" class="btn g" data-act="reset-mine">清掉我输入的</button></p>';
+  if (s==="manager") h += '<p class="pager"><button type="button" class="btn warn" data-act="reset-all">重置测试数据</button></p>';
+  var mineMedia = yzMedia.filter(function(m){ return m.person_id; });
+  if (mineMedia.length && s && s!=="lead" && current.role_key!=="director") {
+    h += '<div class="card"><h2>档案里的照片和视频</h2>';
+    mineMedia.forEach(function(m){ h += mediaBit(m); });
+    h += '</div>';
+  }
+  return h;
+}
+function recentKind(kind){
+  var rows = yzEntries.filter(function(e){ return e.kind===kind && e.body; }).slice(0, 4);
+  if (!rows.length) return '<p class="small">还没有记下。</p>';
+  return rows.map(function(e){ return '<p class="small">已保存：'+esc(e.body)+'</p>'; }).join("");
+}
+function profileCard(){
+  if (!yzPeople.length) return '<div class="card"><h2>可以改的资料</h2><p class="small">这座房子里没有您能改的人。</p></div>';
+  var h = '<div class="card"><h2>可以改的资料</h2>';
+  yzPeople.forEach(function(p){
+    h += '<p><b>'+esc(p.display_name)+'</b> '+esc(p.yh_no||"")+'</p>'
+      + '<label class="fields">联系电话<input id="ph-'+esc(p.id)+'" value="'+esc(p.contact_phone||"")+'"></label>'
+      + '<p><button type="button" class="btn" data-act="save-phone" data-id="'+esc(p.id)+'">保存电话</button></p>';
+  });
+  return h+'</div>';
+}
+function mediaBit(m){
+  var cap = esc(m.caption||"");
+  if (m.signErr) return '<p class="small">'+cap+' · 打不开：'+esc(m.signErr)+'</p>';
+  if (!m.signed) return '<p class="small">'+cap+' · 还没有链接</p>';
+  if ((m.mime||"").indexOf("video/")===0) return '<p>'+cap+'</p><video controls src="'+esc(m.signed)+'" style="width:100%"></video>';
+  return '<p>'+cap+'</p><img alt="'+cap+'" src="'+esc(m.signed)+'" style="width:100%;border-radius:12px">';
+}
+function yzUpload(){
+  if (!isStaff()) { yzFail("role_not_allowed", "上传"); return; }
+  var input = document.getElementById("yz-up-file");
+  var file = input && input.files && input.files[0];
+  if (!file) { yzFail("请先选一个文件。", "上传"); return; }
+  var okType = { "image/jpeg":1, "image/png":1, "image/webp":1, "image/heic":1, "video/mp4":1, "video/quicktime":1 };
+  if (file.size > 25*1024*1024) { yzFail("文件超过 25 MB，请换一个小一点的。", "上传"); return; }
+  var where = val("yz-up-where");
+  var person = where==="news" ? null : val("yz-up-person");
+  if (where!=="news" && !person) { yzFail("请选这一位。", "上传"); return; }
+  var ext = (file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5) || "bin";
+  var type = file.type;
+  if (!type) {
+    var byExt = { jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", webp:"image/webp", heic:"image/heic", mp4:"video/mp4", mov:"video/quicktime" };
+    type = byExt[ext] || "";
+  }
+  if (!okType[type]) { yzFail("这个类型不能传。请用 jpeg、png、webp、heic 或 mp4。", "上传"); return; }
+  var path = where==="news" ? (INST+"/news/"+crypto.randomUUID()+"."+ext) : (INST+"/person/"+person+"/"+crypto.randomUUID()+"."+ext);
+  sb.storage.from("yz-test-media").upload(path, file, { contentType:type, upsert:false }).then(function(up){
+    if (up.error) { yzFail(up.error, "上传"); return; }
+    sb.from("yz_media").insert({ institution_id:INST, person_id:person, storage_path:path, mime:type, size_bytes:file.size, caption:val("yz-up-cap")||file.name, uploaded_by:uid }).then(function(row){
+      if (row.error) { yzFail(row.error, "记下照片"); return; }
+      var after = function(){ yzOk("已保存"); yzLoad().then(function(){ render(); }); };
+      if (where==="news") yzInsert("news", val("yz-up-cap")||"新的动态", {}, null).then(after);
+      else after();
+    });
+  });
+}
+function yzReset(mine){
+  if (mine) {
+    if (seat()==="lead" || (current && current.role_key==="director")) { yzFail("role_not_allowed", "重置"); return; }
+    if (!window.confirm("清掉您这次输入的内容？示例会留下。")) return;
+  } else {
+    if (seat()!=="manager") { yzFail("manager_only", "重置"); return; }
+    if (!window.confirm("重置整座房子的测试数据？您新增的人和记录会清掉，示例会回来。")) return;
+  }
+  sb.rpc("yz_reset", { inst:INST, mine_only:!!mine }).then(function(res){
+    if (res.error) { yzFail(res.error, "重置"); return; }
+    var paths = (res.data && res.data.media_paths) || [];
+    var done = function(){ yzOk("已重置"); lastReg=null; flashId=""; yzLoad().then(function(){ render(); }); };
+    if (!mine && paths.length) sb.storage.from("yz-test-media").remove(paths).then(function(r){ if (r.error) yzFail(r.error, "删除文件"); done(); }, function(e){ yzFail(e, "删除文件"); done(); });
+    else done();
+  });
+}
 var ready = false;
 var leaving = false;
 var current = null;
@@ -258,40 +500,42 @@ function assist(code){
 function defaultUi(){
   return { v:1, tasks:{clean:true, meds:true, bp:false, safety:false}, escort:"", places:{a:"done", b:"next", c:"wait"}, checkin:false, familyCheckin:false, call:false, told:"", quick:[], messages:[{from:"示例女儿", text:"今天早餐吃完了。", at:"今天"}], filesOpen:2, supplementOpen:1, dispatchLeft:1, stepsWalked:2600, spec:{} };
 }
-function ui(){
-  try { var d = JSON.parse(localStorage.getItem(UI_KEY)||"null"); if (d && d.v===1) return d; } catch(e){}
-  return defaultUi();
-}
-function saveUi(d){ try { localStorage.setItem(UI_KEY, JSON.stringify(d)); } catch(e){} }
-function readPicks(){
-  try {
-    var d = JSON.parse(localStorage.getItem(BB_KEY)||"null");
-    if (d && d.stationPicks && d.stationPicks.length) return d.stationPicks;
-  } catch(e){}
-  try { var local = JSON.parse(localStorage.getItem(UI_KEY+"-picks")||"null"); if (local && local.length) return local; } catch(e2){}
-  return [];
-}
-function writePicks(picks){
-  try {
-    var d = JSON.parse(localStorage.getItem(BB_KEY)||"null");
-    if (d && d.v===1) { d.stationPicks = picks; localStorage.setItem(BB_KEY, JSON.stringify(d)); return; }
-  } catch(e){}
-  try { localStorage.setItem(UI_KEY+"-picks", JSON.stringify(picks)); } catch(e2){}
-}
-function ensurePicks(){
-  var picks = readPicks();
-  var seed = [["A2","每周两次","护工"],["B1","每天一次","护工"],["B3","每天三次","护工"],["C2","每周三次","护工"],["C5","每周一次","家人"],["E2","每周一次","护工"]];
-  var changed = false;
-  seed.forEach(function(s){
-    if (!picks.some(function(p){ return p.code===s[0]; })) {
-      var row = BY[s[0]] || {name:s[0], sample:""};
-      picks.push({code:s[0], name:row.name, what:row.sample||"", often:s[1], who:s[2], note:"示例", step:0});
-      changed = true;
-    }
+function ui(){ if (!memUi) memUi = defaultUi(); return memUi; }
+function saveUi(d){
+  var prev = lastSnap ? JSON.parse(JSON.stringify(lastSnap)) : null;
+  memUi = d;
+  lastSnap = JSON.parse(JSON.stringify(d));
+  if (!prev || !uid) return;
+  ["clean","meds","bp","safety"].forEach(function(k){
+    if (prev.tasks[k] !== d.tasks[k]) yzSaveTask(k, !!d.tasks[k]);
   });
-  if (changed) writePicks(picks);
-  return picks;
+  if ((d.messages||[]).length > (prev.messages||[]).length) {
+    var m = d.messages[d.messages.length-1];
+    yzInsert("message", m.text||"", {from:m.from||""}, fangId());
+  }
+  if ((d.quick||[]).length > (prev.quick||[]).length) yzInsert("quick", d.quick[d.quick.length-1]||"", {}, fangId());
+  if (d.call && !prev.call) yzInsert("call", d.told||"呼叫站长", {}, fangId());
+  if (!!d.checkin !== !!prev.checkin) yzInsert("checkin", d.checkin?"今天打卡":"取消打卡", {who:"self", on:!!d.checkin}, fangId());
+  if (!!d.familyCheckin !== !!prev.familyCheckin) yzInsert("checkin", d.familyCheckin?"家人一起打卡":"取消一起打卡", {who:"family", on:!!d.familyCheckin}, fangId());
+  Object.keys(d.spec||{}).forEach(function(k){
+    if (!prev.spec || prev.spec[k]!==d.spec[k]) yzInsert(k==="nurse"?"health":"note", d.spec[k]||"", {spec:k}, fangId());
+  });
 }
+function readPicks(){ return picksMem || []; }
+function writePicks(picks){
+  picksMem = picks || [];
+  if (!uid) { yzFail("not_signed_in", "选服务"); return; }
+  var row = null;
+  yzEntries.forEach(function(e){ if (e.kind==="pick") row = e; });
+  var req = row
+    ? sb.from("yz_entries").update({ data:{picks:picksMem}, body:"选服务" }).eq("id", row.id)
+    : sb.from("yz_entries").insert({ institution_id:INST, person_id:fangId(), kind:"pick", body:"选服务", data:{picks:picksMem}, author_id:uid, author_role:(current&&current.role_key)||"" });
+  req.then(function(res){
+    if (res.error) yzFail(res.error, "选服务");
+    else yzOk("已保存");
+  });
+}
+function ensurePicks(){ return readPicks(); }
 function pickOf(code, picks){ var f=null; (picks||readPicks()).forEach(function(p){ if(p.code===code) f=p; }); return f; }
 
 function mainSession(){
@@ -364,7 +608,8 @@ var TAPS = [
   ["nurse","护士？待定","nurse@"],
   ["family1","家属","family1@"],
   ["patient","本人","patient@"],
-  ["lead","总负责人","lead@"]
+  ["lead","总负责人","lead@"],
+  ["director","院长","director@"]
 ];
 var CLIENT_KEY = "houyuan_yizhan_clients_v1";
 var HOME_FILES = [
@@ -402,9 +647,14 @@ function clientLine(c, withSched){
   var fam = c.family || {};
   var sched = "";
   if (withSched) sched = c.on_schedule ? '<span class="small">已在护工今天的安排里</span>' : '<button type="button" class="btn" data-act="sched" data-id="'+esc(c.id)+'">排给护工</button>';
-  return '<div class="row"><span class="t">'+esc(c.house==="社区养老小院"?"小院":"驿站")+'</span><span><b>'+esc(c.display_name)+'</b>'
+  var phone = "";
+  if (withSched && (seat()==="manager" || seat()==="family" || seat()==="patient")) {
+    phone = '<label class="fields">联系电话<input id="ph-'+esc(c.id)+'" value="'+esc(c.contact_phone||"")+'"></label><button type="button" class="btn g" data-act="save-phone" data-id="'+esc(c.id)+'">保存电话</button>';
+  }
+  return '<div class="row"><span class="t">'+esc(c.yh_no||(c.house==="社区养老小院"?"小院":"驿站"))+'</span><span><b>'+esc(c.display_name)+'</b>'
     + (c.birth_year?' · '+esc(c.birth_year)+'年':'')+' · '+esc(sexLabel(c.sex))
-    + '<br><span class="small">登记人 '+esc(c.registered_by||"")+' · 关系 '+esc(c.relation||"")+'</span>'
+    + '<br><span class="small">登记人 '+esc(c.registered_by||c.source||"")+' · 关系 '+esc(c.relation||"本人")+'</span>'
+    + phone
     + (fam.display_name?'<br><span class="small">家人 '+esc(fam.display_name)+' · '+esc(fam.relation_key)+' · '+esc(sideLabel(fam.side))+'</span>':'')
     + claimHtml(c)
     + '</span>'+sched+'</div>';
@@ -428,22 +678,37 @@ function memberFields(mode){
     + '</div>';
 }
 function savedFlash(){
-  if (!flashId) return "";
+  if (!lastReg && !flashId) return "";
   var c = null;
-  loadClients().forEach(function(x){ if (x.id===flashId) c = x; });
-  if (!c) return "";
-  return '<div class="card"><h2>已记入本驿站的客户名单</h2>'+clientLine(c, false)+'<p class="small">预览只存在本机，示例数据。</p></div>';
+  if (flashId) loadClients().forEach(function(x){ if (x.id===flashId) c = x; });
+  var extra = "";
+  if (lastReg) {
+    extra = '<p><b>编号 '+esc(lastReg.yh_no||"")+'</b> · '+esc(lastReg.name||"")+'</p>';
+    if (lastReg.claim_token) extra += '<p>认领口令：<b>'+esc(lastReg.claim_token)+'</b></p><p class="small">请把口令和出生年份交给本人。这是示例口令，只在这次登记后出现。</p>';
+  }
+  return '<div class="card"><h2>已记入本驿站的客户名单</h2>'+extra+(c?clientLine(c, false):"")+'<p class="small">已保存。别的身份重新打开就能看到。</p></div>';
 }
 function loadClients(){
-  try { var d = JSON.parse(localStorage.getItem(CLIENT_KEY)||"null"); if (d && d.v===1 && Array.isArray(d.clients)) return d.clients; } catch(e){}
-  return [];
+  return yzPeople.map(function(p){
+    var ex = p.extra || {};
+    var claim = null;
+    yzClaims.forEach(function(c){ if (c.person_id===p.id) claim = { token:c.token, status:c.claimed_at?"accepted":"preview", role:"self" }; });
+    return {
+      id:p.id, yh_no:p.yh_no||"", display_name:p.display_name, sex:p.sex||"", birth_year:p.birth_year,
+      contact_phone:p.contact_phone||"", login_email:p.login_email||"", relation:p.relation_key||ex.relation||"",
+      registered_by:ex.registered_by_label||"", family:ex.family||null, visit_address:ex.visit_address||"",
+      house:ex.house||(p.institution_id==="INS-0005"?"我的家":"健康驿站"), on_schedule:!!ex.on_schedule,
+      claim:claim, source:p.reg_mode||"", extra:ex
+    };
+  });
 }
-function saveClients(list){ try { localStorage.setItem(CLIENT_KEY, JSON.stringify({ v:1, clients:list })); } catch(e){} }
+function saveClients(){ /* 名单在数据库里，不再写本机 */ }
 function canRegister(){
   var s = seat();
   if (parse().patrol) return false;
-  return s==="manager" || s==="lead" || s==="nurse";
+  return s==="manager" || s==="nurse";
 }
+function isStaff(){ var s=seat(); return s==="manager"||s==="nurse"||s==="aide"; }
 function sexLabel(v){ return v==="f"?"女":(v==="m"?"男":""); }
 function sideLabel(v){ return v==="father"?"父系":(v==="mother"?"母系":(v==="own"?"自己一辈":"")); }
 function tapLinks(){
@@ -469,7 +734,8 @@ function clientCard(){
     return '<div class="row"><span class="t">档</span>'+esc(f.display_name)+' · '+esc(f.home_file_id)+'<button type="button" class="btn" data-act="link" data-id="'+esc(f.home_file_id)+'">关联</button></div>';
   }).join("");
   return '<div class="card" id="yz-register"><h2>代登记 / 关联客户</h2>'
-    + '<p class="small">工作人员代登记。字段和家脉的 health_members 相同。预览只存在本机，示例数据。</p>'
+    + savedFlash()
+    + '<p class="small">工作人员代登记。字段和家脉的 health_members 相同。保存后别的身份重新打开就能看到。请只填虚构资料。</p>'
     + memberFields("staff")
     + '<p><b>关联已有「我的家」</b></p>'
     + '<div class="fields"><label>搜索姓名或编号<input id="yz-find" value="'+esc(q)+'"></label><p><button type="button" class="btn g" data-act="find">查找</button></p></div>'
@@ -800,7 +1066,7 @@ function familyHome(){
     + '<div class="row"><span class="t">09:00</span>护工 · 助洁、用药提醒<a class="btn g" href="'+go("visitors")+'">已完成 ✓</a></div>'
     + '<div class="row"><span class="t">15:00</span>站长（兼主顾问）· 每周回看<a class="btn" href="'+go("feedback")+'">待上门</a></div></div>'
     + goalsCard()
-    + '<div class="card"><h2>替家人登记</h2><p class="small">像家脉里大人替家人建档。记进同一份驿站客户名单，并留下一份「邀请本人认领」。</p><p><a class="btn" href="#/reg/guardian">替家人登记</a></p></div>'
+    + '<div class="card"><h2>替家人登记</h2><p class="small">像家脉里大人替家人建档。记进同一份驿站客户名单，并留下一份「邀请本人认领」。</p><p><a class="btn" href="#/reg/guardian">替家人登记</a> <a class="btn g" href="#/claim/YZ-DEMO-CLAIM">认领</a></p></div>'
     + '<div class="card"><h2>💬 主顾问的本周反馈</h2><p class="small">示例：本周走路比上周多，睡眠还要再看。下周营养师上门教做低盐菜。</p>'
     + '<div class="row"><a class="btn g" href="'+go("thread")+'">给主顾问留言</a><a class="btn g" href="'+go("review")+'">下次复评：第 6 周</a></div></div>'
     + '<p class="foot">这些记录也在「我的家」里。家人只看到方示范授权的内容。家脉是亲属关系。</p>';
@@ -881,7 +1147,7 @@ function overview(){
     return '<section class="card"><h2>'+title+'</h2>'+lines.map(function(l){ return '<p class="small">'+l+'</p>'; }).join("")+'<p><a class="btn" href="'+href+'">打开这个首页</a></p></section>';
   }
   var managerHref = seat()==="manager" ? "#/home" : "#/p/manager/home";
-  return '<div class="card"><h2>健康驿站：谁登录看到什么</h2><p class="small">四列对照。只给总负责人和站长。左右或上下都能看到四个人的首页。打开后是巡视，只读。</p></div>'
+  return youLine()+'<div class="card"><h2>健康驿站：谁登录看到什么</h2><p class="small">四列对照。只给总负责人和站长。左右或上下都能看到四个人的首页。打开后是巡视，只读。</p></div>'
     + '<div class="ov" id="yz-overview">'
     + col("站长",["管站的事和兼主顾问的事分开。","六步循环停在第 3 步。"], managerHref)
     + col("护工",["今天三处：家里、医院、小院。","第 4 步打勾和告诉站长。"], "#/p/aide/home")
@@ -913,8 +1179,8 @@ function publicHome(){
     + '<div class="card"><h2>这里做什么</h2><p>上门帮助、陪出门、把记录送回「我的家」。不做诊疗。</p><p><a class="btn g" href="#/about">看这一张</a></p></div>'
     + '<div class="card"><h2>谁在这里</h2><p>站长管站，需要时兼主顾问。一位多能护工上门。护士是否留下，还待定。</p><p><a class="btn g" href="#/who">看团队</a></p></div>'
     + '<div class="card"><h2>方示范的一天</h2><p>上午护工来家里，然后陪去医院复查，下午可能到社区养老小院。</p><p><a class="btn g" href="#/day">看这一天</a></p></div>'
-    + '<div class="card"><h2>登记</h2><p class="small">和家脉一样：可以自己登记，也可以替家人登记。都进同一份驿站客户名单。预览只存在本机，示例数据。</p>'
-    + '<p><a class="btn" href="#/reg/self">我自己登记</a> <a class="btn" href="#/reg/guardian">替家人登记</a></p></div>'
+    + '<div class="card"><h2>登记</h2><p class="small">和家脉一样：可以自己登记，也可以替家人登记。都进同一份驿站客户名单，登录后才会保存。请只填虚构资料。</p>'
+    + '<p><a class="btn" href="#/reg/self">我自己登记</a> <a class="btn" href="#/reg/guardian">替家人登记</a> <a class="btn g" href="#/claim/YZ-DEMO-CLAIM">认领</a></p></div>'
     + '<div class="card"><h2>怎么开始</h2><p>点一个试用身份，用 Demo1234 直接进入该身份的首页。也可以去主站登录，登录后回到这里。</p>'
     + tapLinks()
     + '<p><a class="btn" href="../index.html?next=yizhan">登录</a> <a class="btn g" href="#/start">账号对照</a></p></div>'
@@ -968,13 +1234,17 @@ function testLogin(login){
   var ses = { dirId:"sd-"+login, name:row.name, role_code:row.role_code, role_key:row.role_key, kind:"test", login:login, profile_id:null };
   try { localStorage.setItem(SES_KEY, JSON.stringify(ses)); } catch(e){}
   applySession(ses, "tap");
-  ready = true;
-  if (sb && sb.auth && sb.auth.signInWithPassword) {
-    sb.auth.signInWithPassword({ email: login+"@test.yuanhou.local", password:"Demo1234" }).then(function(){}, function(){});
-  }
-  entering = false;
-  if ((location.hash||"") !== "#/home") location.replace("#/home");
-  else render();
+  if (!sb || !sb.auth) { entering = false; yzFail("登录组件没有准备好。", "登录"); ready = true; render(); return; }
+  sb.auth.signInWithPassword({ email: login+"@test.yuanhou.local", password:"Demo1234" }).then(function(res){
+    entering = false;
+    if (!res || res.error || !res.data || !res.data.user) { ready = true; yzFail(res && res.error, "登录"); render(); return; }
+    uid = res.data.user.id;
+    ready = true;
+    yzLoad().then(function(){
+      if ((location.hash||"") !== "#/home") location.replace("#/home");
+      else render();
+    });
+  }, function(e){ entering = false; ready = true; yzFail(e, "登录"); render(); });
 }
 function numYear(v){
   var n = parseInt(v, 10);
@@ -992,87 +1262,100 @@ function regPage(mode){
   var lead = mode==="guardian"
     ? "您替家人建档，和家脉里大人替被照护的人添加一样。登记人是您。别人代登记的，会留一份邀请本人认领。"
     : "给自己建档。登记人就是您，关系是本人。";
-  return '<div class="card" id="yz-register"><h2>'+title+'</h2><p class="small">'+lead+' 预览只存在本机，示例数据。字段和家脉 health_members 相同。</p>'
+  return '<div class="card" id="yz-register"><h2>'+title+'</h2><p class="small">'+lead+' 登录后会保存到这座房子，别的身份重新打开就能看到。请只填虚构资料。字段和家脉 health_members 相同。</p>'
     + memberFields(mode)+'</div>'+savedFlash()
     + pager(current?"#/home":"#/public","返回", "#/public", "回说明");
 }
 function claimPage(token){
-  var c = null;
-  loadClients().forEach(function(x){ if (x.claim && x.claim.token===token) c = x; });
-  if (!c) return '<div class="card"><h2>邀请本人认领</h2><p>没有找到这份示例邀请。</p></div>'+pager("#/public","回说明","#/home","回首页");
-  var btn = c.claim.status==="accepted"
-    ? '<p>本人已认领。记录还在同一份驿站客户名单里。</p>'
-    : '<p><button type="button" class="btn" data-act="accept-claim" data-id="'+esc(c.id)+'">认领这条记录</button></p>';
-  return '<div class="card"><h2>邀请本人认领</h2><p class="small">示例，同家脉 health_invites：role = self。不用等批准。</p>'
-    + '<p><b>'+esc(c.display_name)+'</b></p><p class="small">登记人 '+esc(c.registered_by||"")+' · 关系 '+esc(c.relation||"")+'</p>'
-    + btn + '<p class="small">预览只存在本机，示例数据。</p></div>'
+  var preset = token || "YZ-DEMO-CLAIM";
+  return '<div class="card"><h2>认领</h2><p class="small">输入认领口令和出生年份。示例口令 YZ-DEMO-CLAIM，出生年 1962（示例·待认领 陈阿姨）。</p>'
+    + '<div class="fields"><label>口令<input id="yz-claim-token" value="'+esc(preset)+'"></label>'
+    + '<label>出生年份<input id="yz-claim-year" inputmode="numeric" placeholder="1962"></label>'
+    + '<p><button type="button" class="btn" data-act="do-claim">认领</button></p></div>'
+    + '<p class="small">出生年份不对时会直接告诉您，不会悄悄失败。</p>'
+    + (claimNote?'<p><b>'+esc(claimNote)+'</b></p>':'')+'</div>'
     + pager("#/public","回说明", "#/home", "回首页");
 }
-function registerClient(mode){
-  mode = mode || "staff";
-  if (!regAllowed(mode)) { toast("这个身份不能这样登记"); return; }
+function registerClient(mode, confirmDup){
+  mode = mode==="guardian" ? "family" : (mode || "staff");
+  var gate = mode==="family" ? "guardian" : mode;
+  if (!regAllowed(gate)) { yzFail("role_not_allowed", "登记"); return; }
   var name = val("yz-display_name");
-  if (!name) { toast("请填写姓名"); return; }
+  if (!name) { yzFail("name_required", "登记"); return; }
   var famName = val("yz-fam-display_name");
-  var id = "yz-"+Date.now();
-  var list = loadClients();
-  list.push({
-    id: id,
-    source: mode,
-    home_file_id: "",
-    on_schedule: false,
+  var payload = {
+    institution_id: INST,
     display_name: name,
-    sex: val("yz-sex"),
+    sex: val("yz-sex") || "",
     birth_year: numYear(val("yz-birth_year")),
     contact_phone: val("yz-contact_phone"),
     login_email: val("yz-login_email"),
-    family: famName ? { display_name: famName, relation_key: val("yz-relation_key"), side: val("yz-side"), contact_phone: val("yz-fam-contact_phone") } : null,
-    visit_address: val("yz-visit_address"),
-    house: val("yz-house") || "健康驿站",
-    registered_by: registrarLabel(mode),
-    relation: relationFor(mode),
-    ward_id: mode==="guardian" ? "family1" : "",
-    claim: claimFor(mode, id)
+    relation_key: mode==="self" ? "本人" : (val("yz-relation_key") || ""),
+    side: val("yz-side") || "",
+    extra: {
+      visit_address: val("yz-visit_address"),
+      house: val("yz-house") || "健康驿站",
+      registered_by_label: registrarLabel(gate),
+      family: famName ? { display_name: famName, relation_key: val("yz-relation_key"), side: val("yz-side"), contact_phone: val("yz-fam-contact_phone") } : null
+    }
+  };
+  if (confirmDup) payload.confirm_duplicate = "true";
+  if (!sb || !uid) { yzFail("not_signed_in", "登记"); return; }
+  sb.rpc("yz_register", { mode: mode, payload: payload }).then(function(res){
+    if (res.error) {
+      var raw = errText(res.error);
+      if (raw.indexOf("duplicate_person:")>=0) {
+        if (window.confirm("已有同名、同一出生年的人。仍要再登记一位吗？")) registerClient(gate==="guardian"?"guardian":mode, true);
+        return;
+      }
+      yzFail(res.error, "登记");
+      return;
+    }
+    var data = res.data || {};
+    lastReg = { yh_no: data.yh_no || "", claim_token: data.claim_token || "", name: name };
+    flashId = data.id || "";
+    yzOk("已保存 " + (data.yh_no || ""));
+    yzLoad().then(function(){ render(); });
   });
-  saveClients(list);
-  flashId = id;
-  toast("已记入本驿站的客户名单");
-  render();
-}
-function acceptClaim(id){
-  var list = loadClients();
-  list.forEach(function(c){ if (c.id===id && c.claim) c.claim.status = "accepted"; });
-  saveClients(list);
-  toast("本人已认领");
-  render();
 }
 function linkClient(id){
-  if (!canRegister()) return;
+  if (!canRegister()) { yzFail("role_not_allowed", "关联"); return; }
   var file = null;
   HOME_FILES.forEach(function(f){ if (f.home_file_id===id) file = f; });
   if (!file) return;
-  var list = loadClients();
-  if (list.some(function(c){ return c.home_file_id===id; })) { toast("已经关联过"); return; }
-  var copy = JSON.parse(JSON.stringify(file));
-  copy.id = "yz-"+id;
-  copy.source = "link";
-  copy.on_schedule = false;
-  copy.registered_by = registrarLabel("staff");
-  copy.relation = "关联已有档案";
-  copy.ward_id = "";
-  copy.claim = claimFor("staff", copy.id);
-  list.push(copy);
-  saveClients(list);
-  toast("已关联到本驿站");
-  render();
+  if (loadClients().some(function(c){ return c.display_name===file.display_name; })) { toast("名单里已经有这一位"); return; }
+  sb.rpc("yz_register", { mode:"staff", payload:{ institution_id:INST, display_name:file.display_name, sex:file.sex||"", birth_year:file.birth_year, contact_phone:"", login_email:"", relation_key:(file.family&&file.family.relation_key)||"", side:(file.family&&file.family.side)||"", extra:{ visit_address:file.visit_address||"", house:file.house||"健康驿站", registered_by_label:registrarLabel("staff"), family:file.family||null } } }).then(function(res){
+    if (res.error) { yzFail(res.error, "关联"); return; }
+    lastReg = { yh_no:(res.data&&res.data.yh_no)||"", claim_token:(res.data&&res.data.claim_token)||"", name:file.display_name };
+    yzOk("已保存");
+    yzLoad().then(function(){ render(); });
+  });
 }
 function scheduleClient(id){
-  if (!canRegister()) return;
-  var list = loadClients();
-  list.forEach(function(c){ if (c.id===id) c.on_schedule = true; });
-  saveClients(list);
-  toast("已排进护工今天的安排");
-  render();
+  if (seat()!=="manager") { yzFail("manager_only", "排班"); return; }
+  var p = null;
+  yzPeople.forEach(function(x){ if (x.id===id) p = x; });
+  if (!p) return;
+  var extra = {};
+  try { extra = JSON.parse(JSON.stringify(p.extra||{})); } catch(e){ extra = {}; }
+  extra.on_schedule = true;
+  sb.from("yz_people").update({ extra:extra }).eq("id", id).then(function(res){
+    if (res.error) { yzFail(res.error, "排班"); return; }
+    yzOk("已排进护工今天的安排");
+    yzLoad().then(function(){ render(); });
+  });
+}
+function doClaim(){
+  var token = val("yz-claim-token");
+  var year = numYear(val("yz-claim-year"));
+  if (!token || !year) { yzFail("请填写口令和出生年份。", "认领"); return; }
+  if (!uid) { yzFail("not_signed_in", "认领"); return; }
+  sb.rpc("yz_claim", { token:token, birth_year:year }).then(function(res){
+    if (res.error) { yzFail(res.error, "认领"); return; }
+    claimNote = "已认领";
+    yzOk("已认领");
+    yzLoad().then(function(){ render(); });
+  });
 }
 
 function render(){
@@ -1133,6 +1416,7 @@ function render(){
   if (page!=="public" && page!=="overview" && html.indexOf("acct")<0 && (page==="home"||page==="noseat")) html += accountNote();
   if (parse().patrol && pageOk(page)) html = patrolBanner()+html;
   if (current && page!=="switch" && page!=="public" && page!=="enter") html += switchBar();
+  if (current) html += yzPanels();
   if (showOverview() && page!=="overview" && page!=="public" && html.indexOf('href="#/overview"')<0 && !parse().patrol && (seat()==="lead")) {
     /* lead home already is the overview */
   }
@@ -1158,7 +1442,22 @@ function onClick(e){
   }
   if (act==="switch") { location.hash = "#/switch"; return; }
   if (act==="register") { registerClient(menuBtn.getAttribute("data-mode")||"staff"); return; }
-  if (act==="accept-claim") { acceptClaim(menuBtn.getAttribute("data-id")); return; }
+  if (act==="do-claim") { doClaim(); return; }
+  if (act==="upload") { yzUpload(); return; }
+  if (act==="reset-mine") { yzReset(true); return; }
+  if (act==="reset-all") { yzReset(false); return; }
+  if (act==="house") { INST = menuBtn.getAttribute("data-inst")||"INS-0004"; yzLoad().then(function(){ render(); }); return; }
+  if (act==="save-phone") {
+    var pid = menuBtn.getAttribute("data-id");
+    sb.from("yz_people").update({ contact_phone: val("ph-"+pid) }).eq("id", pid).then(function(res){
+      if (res.error) { yzFail(res.error, "保存电话"); return; }
+      yzOk("已保存");
+      yzLoad().then(function(){ render(); });
+    });
+    return;
+  }
+  if (act==="health-save") { yzInsert("health", val("yz-health"), {spec:"nurse"}, fangId()).then(function(ok){ if (ok) yzLoad().then(function(){ render(); }); }); return; }
+  if (act==="note-save") { yzInsert("note", val("yz-note"), {}, fangId()).then(function(ok){ if (ok) yzLoad().then(function(){ render(); }); }); return; }
   if (act==="find") { findQ = val("yz-find"); render(); return; }
   if (act==="link") { linkClient(menuBtn.getAttribute("data-id")); return; }
   if (act==="sched") { scheduleClient(menuBtn.getAttribute("data-id")); return; }
@@ -1276,9 +1575,12 @@ function boot(){
     if (ready || leaving) return;
     applySession(row, source);
     ready = true;
-    if (row) ensurePicks();
-    if (!parse().page) location.replace(current ? "#/home" : "#/public");
-    else render();
+    var go = function(){
+      if (!parse().page) location.replace(current ? "#/home" : "#/public");
+      else render();
+    };
+    if (row && uid) yzLoad().then(go, function(e){ yzFail(e, "读取"); go(); });
+    else go();
   }
   function attempt(){
     var local = mainSession();
@@ -1286,6 +1588,7 @@ function boot(){
       return { name: src.name||"", role_key: src.role_key||"", role_code: src.role_code||"", login: sourceLogin || src.login || "" };
     }
     function got(user){
+      if (user && user.id) uid = user.id;
       var fromDb = fromEmail(user);
       var mismatch = fromDb && local && local.role_key && fromDb.role_key !== local.role_key;
       if (fromDb && !mismatch) {

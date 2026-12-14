@@ -5626,17 +5626,21 @@ setTimeout(p2Run, 0);
   function yhStartSession(rec, kind) {
     yhSes = { dirId: rec.id || null, name: rec.name || "", role_code: rec.role_code, role_key: rec.role_key, kind: kind || "test", login: rec.login || "", profile_id: rec.profile_id || null };
     yhSaveSes();
-    /* Sign in before any redirect, so the station page can see the same account. */
+    function goNext() {
+      if (yhGoNextModule()) return;
+      location.hash = "home"; yhApplySession();
+    }
     if ((kind || "test") === "test" && rec.login && typeof sb !== "undefined" && sb && sb.auth) {
       try {
         sb.auth.signInWithPassword({ email: rec.login + "@test.yuanhou.local", password: YH_TEST_PASSWORD }).then(function (res) {
           if (res && res.data && res.data.session && typeof sbApplySession === "function") sbApplySession(res.data.session);
           if (typeof yhLoadMyPeople === "function") yhLoadMyPeople();
-        }).catch(function () { /* page still works with sample data */ });
-      } catch (e) { /* ignore */ }
+          goNext();
+        }).catch(function () { goNext(); });
+      } catch (e) { goNext(); }
+      return;
     }
-    if (yhGoNextModule()) return;
-    location.hash = "home"; yhApplySession();
+    goNext();
   }
   /* 家属关联的人：从共享数据库读（人编号），主站和养老院页面用同一个人 */
   var YH_MY_PEOPLE_KEY = "yuanhou-my-people-v1";
