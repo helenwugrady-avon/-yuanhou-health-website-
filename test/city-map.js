@@ -10,7 +10,7 @@
     var soon = function (p) { return T + "soon.html?p=" + p; };
     var INST = [
       { k: "hospital", ic: "🏥", t: "医院", s: "看病、检查、出院后交回社区", x: 170, y: 140, href: soon("hospital"), line: "org" },
-      { k: "clinic", ic: "🚩", t: "健康驿站", s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务。", x: 830, y: 140, href: soon("station"), line: "home" },
+      { k: "clinic", ic: "🚩", t: "健康驿站", s: "居家养老的服务枢纽，非医疗。和我的家在一条线上，上门服务。", x: 830, y: 140, href: T + "yizhan/index.html", line: "home" },
       { k: "lry", ic: "🏡", t: "养老院", s: "院后健康 · 养老院版（示例，可进入）", x: 170, y: 500, href: T + "laorenyuan/", line: "org" },
       { k: "xiaoyuan", ic: "🌿", t: "社区养老小院", s: "服务可以在社区养老小院做，也可以在本人家里做，不必搬进来。", x: 830, y: 500, href: soon("xiaoyuan"), line: "org" }
     ];
