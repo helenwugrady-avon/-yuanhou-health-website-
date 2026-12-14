@@ -27,18 +27,17 @@ h1{margin:.1rem 0 .2rem;font-size:1.75rem;line-height:1.3}.tag{font-size:.9rem;b
 /* people */
 a.pc{display:flex;align-items:center;gap:12px;min-height:78px;padding:8px 12px;border:3px solid var(--c);border-radius:18px;margin:9px 0;text-decoration:none;background:#fff}
 a.pc:hover,a.pc:focus{background:#fffbea;outline:3px solid #f2a900}
-.av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:30px;animation:bob 3.4s ease-in-out infinite}
+.av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:30px}
 .tx{flex:1;min-width:0;display:block}.tx b{display:block;font-size:1.2rem;line-height:1.3}.tx small{display:block;font-size:.95rem;color:#3b5b55;line-height:1.35}
 .go{font-style:normal;font-size:2rem;color:var(--c,#2f9e83);font-weight:800;flex:none}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 /* loop */
 .loop{display:block;width:100%;max-width:480px;margin:0 auto;height:auto}
 .lbl{font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#123b3a}
 a.n{cursor:pointer;outline:none}a.n .pop{transform-box:fill-box;transform-origin:center;transition:transform .2s}a.n:hover .pop,a.n:focus .pop{transform:scale(1.06)}
 .rf{fill:none;stroke:transparent;stroke-width:4}a.n:focus .rf,a.n:hover .rf{stroke:#f2a900}
-.fl{fill:none;stroke-linecap:round;stroke-dasharray:2 14;animation:flow 2s linear infinite}@keyframes flow{to{stroke-dashoffset:-32}}
-.breathe{animation:br 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes br{0%,100%{transform:scale(.97)}50%{transform:scale(1.04)}}
-.step{fill:#fff;stroke:#cfa13a;animation:stp 6s ease-in-out infinite}@keyframes stp{0%,3%{fill:#fff}8%,16%{fill:#ffe08a}24%,100%{fill:#fff}}
+.fl{fill:none;stroke-linecap:round;stroke-dasharray:2 14}
+.breathe{transform-box:fill-box;transform-origin:center}
+.step{fill:#fff;stroke:#cfa13a}
 .rooms{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
 a.rm{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;border:2px solid var(--org);background:#fff8ee;border-radius:16px;text-decoration:none;color:#7a3e00;font-weight:800;font-size:.92rem;line-height:1.3}
 a.rm span{font-size:1.6rem;line-height:1.2}a.rm:hover,a.rm:focus{background:#ffe9a8;outline:3px solid #f2a900}
@@ -72,7 +71,8 @@ a.pl span{font-size:1.9rem;line-height:1.2}a.pl:hover,a.pl:focus{background:#fff
 #pp{right:10px;top:8px;min-height:48px;border-radius:24px}
 #spin{right:10px;bottom:8px}
 #spin.on{background:#2f9e83;color:#fff}
-#cv.live #hint,#cv.live #pp,#cv.live #spin{display:block}
+#cv.live #hint,#cv.live #spin{display:block}
+#pp{display:none}
 #cv.live #spin.mouse{display:none}
 .bar{background:#fff;border:2px solid #cfe7df;border-radius:18px;padding:8px 10px;margin:0 0 8px}
 .bar .brow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -194,7 +194,6 @@ window.YHI = (function () {
     h += '<defs><radialGradient id="hg"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#ffd36b" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
     h += '<circle class="breathe" cx="' + cx + '" cy="' + cy + '" r="150" fill="url(#hg)"/>';
     h += '<path d="' + rp + '" fill="none" stroke="#f2c14e" stroke-width="10" opacity=".35"/><path class="fl" stroke="#e0a000" stroke-width="6" d="' + rp + '"/>';
-    if (!REDUCED) h += '<g><circle r="11" fill="#fff" stroke="#e0a000" stroke-width="4"/><circle r="4" fill="#e0a000"/><animateMotion dur="12s" repeatCount="indefinite" path="' + rp + '"/></g>';
     for (var i = 0; i < 6; i++) {
       var a = (-90 + i * 60) * Math.PI / 180, px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry, ln = LOOP[i];
       h += link("step" + (i + 1), ROOMHREF[STEPROOM[i]], "循环第 " + (i + 1) + " 步：" + LOOPFULL[i] + "（登录后在「我的家」里）",
@@ -402,22 +401,24 @@ function start(THREE) {
     cg.position.set(-30 + ci * 14, 16 + (ci % 2) * 3, -14 + ci * 5); scene.add(cg); clouds.push(cg); }
 
   /* camera and interaction */
-  var az = 0.0, el = 1.0, dist = 36, target = new V3(0, 0.8, 0), idleAt = 0, paused = false, W = 1, H = 1;
+  var az = 0.0, el = 1.0, dist = 36, target = new V3(0, 0.8, 0), W = 1, H = 1, dirty = true;
   function layout() {
-    var r = cv.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); renderer.setSize(W, H, false); labels.forEach(function (L) { L.w = 0; L.fitted = false; L.el.style.fontSize = ""; L.el.style.lineHeight = ""; }); camera.aspect = W / H;
-    var dh = 14.6 / (0.364 * camera.aspect), dv = 37; dist = Math.max(dh, dv); camera.updateProjectionMatrix();
+    var r = cv.getBoundingClientRect(); var nW = Math.max(200, r.width), nH = Math.max(200, r.height);
+    var sizeChanged = nW !== W || nH !== H; W = nW; H = nH; renderer.setSize(W, H, false);
+    if (sizeChanged) labels.forEach(function (L) { L.w = 0; L.fitted = false; L.el.style.fontSize = ""; L.el.style.lineHeight = ""; });
+    camera.aspect = W / H;
+    var dh = 14.6 / (0.364 * camera.aspect), dv = 37; dist = Math.max(dh, dv); camera.updateProjectionMatrix(); dirty = true;
   }
   function place() { camera.position.set(target.x + dist * Math.cos(el) * Math.sin(az), target.y + dist * Math.sin(el), target.z + dist * Math.cos(el) * Math.cos(az)); camera.lookAt(target); }
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pick(cx, cy) { var r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); var h = ray.intersectObjects(pickables, false); return h.length ? h[0].object.userData.k : null; }
   var down = null, ptrs = {}, rotateOn = false;
   function touchCount() { var n = 0; Object.keys(ptrs).forEach(function (id) { if (ptrs[id].type === "touch") n++; }); return n; }
-  function wantRotate(e) { return e.pointerType !== "touch" || rotateOn || touchCount() >= 2; }
+  function wantRotate(e) { return !!rotateOn || (e.pointerType === "touch" && touchCount() >= 2); }
   canvas.addEventListener("pointerdown", function (e) {
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType };
     var rotate = wantRotate(e);
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: e.pointerType, rotate: rotate };
-    idleAt = performance.now();
     if (rotate) { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} if (e.pointerType === "touch") e.preventDefault(); }
   });
   canvas.addEventListener("pointermove", function (e) {
@@ -432,26 +433,22 @@ function start(THREE) {
     }
     if (down.type === "touch" && !down.rotate) { down.moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); return; }
     var dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; down.moved += Math.abs(dx) + Math.abs(dy);
-    if (down.moved > 6) { az -= dx * 0.008; if (down.type === "mouse" || rotateOn) el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); idleAt = performance.now(); }
+    if (down.moved > 6 && down.rotate) { az -= dx * 0.008; if (down.type === "mouse" || rotateOn) el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); dirty = true; }
   }, { passive: false });
   function end(e, cancel) {
     if (e && e.pointerId != null) delete ptrs[e.pointerId];
     if (!down || (e && down.id !== e.pointerId && touchCount() > 0)) { if (touchCount() < 2 && down && down.type === "touch" && !rotateOn) down.rotate = false; return; }
-    var d = down; down = null; idleAt = performance.now(); if (cancel || !e) return;
+    var d = down; down = null; if (cancel || !e) return;
     if (!d.rotate && d.moved > 8) return;
     if (d.moved <= 6 && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) <= 8 && performance.now() - d.t < 700) { var k = pick(e.clientX, e.clientY); if (k && items[k]) location.href = items[k].href; }
   }
   canvas.addEventListener("pointerup", function (e) { end(e, false); }); canvas.addEventListener("pointercancel", function (e) { end(e, true); });
-  var pp = document.getElementById("pp");
-  pp.addEventListener("click", function () { paused = !paused; pp.textContent = paused ? "▶ 继续转动" : "⏸ 暂停"; });
   var spin = document.getElementById("spin");
   function setSpin(on) { rotateOn = on; canvas.style.touchAction = on ? "none" : "pan-y"; if (spin) { spin.classList.toggle("on", on); spin.setAttribute("aria-pressed", on ? "true" : "false"); spin.textContent = on ? "滑动" : "转动"; } }
   if (spin) spin.addEventListener("click", function () { setSpin(!rotateOn); });
   var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-  if (spin && !coarse) spin.classList.add("mouse");
   var hintEl = document.getElementById("hint");
-  if (hintEl && coarse) hintEl.textContent = "单指翻页 · 双指转动";
-  if (REDUCED || STILL) { paused = true; pp.textContent = "▶ 继续转动"; }
+  if (hintEl) hintEl.textContent = coarse ? "单指翻页 · 点「转动」或双指再转，松手就停" : "点「转动」后再拖，松手就停 · 点建筑进入";
   if ("ResizeObserver" in window) new ResizeObserver(layout).observe(cv); else window.addEventListener("resize", layout);
 
   var tmp = new V3(), last = performance.now(), time = 0;
@@ -474,8 +471,10 @@ function start(THREE) {
     if (minX > maxX) x = W / 2; else x = Math.max(minX, Math.min(maxX, x));
     if (minY > maxY) { minY = L.h / 2 + 4; maxY = H - L.h / 2 - 4; }
     if (minY > maxY) y = H / 2; else y = Math.max(minY, Math.min(maxY, y));
-    L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
-    L.sx = x; L.sy = y;
+    var nx = Math.round(x), ny = Math.round(y);
+    var tr = "translate(" + nx + "px," + ny + "px) translate(-50%,-50%)";
+    if (L.el.style.transform !== tr) L.el.style.transform = tr;
+    L.sx = nx; L.sy = ny;
   }
   function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; L.z = tmp.z; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); clampLabel(L, x, y); }
   /* Label fix (Dec 12): the 生活方式中心 tag sat on top of the flower and covered the pillars around it, and the 我的家 tag
@@ -496,7 +495,10 @@ function start(THREE) {
   function hit(a, b, pad) { return a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.y0 - pad < b.y1 && a.y1 + pad > b.y0; }
   function rectOf(L, x, y) { return { x0: x - L.w / 2, x1: x + L.w / 2, y0: y - L.h / 2, y1: y + L.h / 2 }; }
   function placeAll() {
-    var key = az.toFixed(3) + "|" + el.toFixed(3) + "|" + W + "x" + H + "|" + dist.toFixed(1); if (key !== camKey) { camKey = key; avoidCache = {}; }
+    var key = az.toFixed(3) + "|" + el.toFixed(3) + "|" + W + "x" + H + "|" + dist.toFixed(1);
+    var pending = labels.some(function (L) { return !L.fitted && !L.el.offsetWidth; });
+    if (key === camKey && !pending) return false;
+    if (key !== camKey) { camKey = key; avoidCache = {}; }
     labels.forEach(project);
     var boxes = {}; Object.keys(items).forEach(function (k) { boxes[k] = boxOf(k); });
     var smallBoxes = SMALL.map(function (k) { return boxes[k]; }).filter(Boolean);
@@ -532,25 +534,20 @@ function start(THREE) {
         for (var yy = Math.max(L.rect.y0, b.y0); yy <= Math.min(L.rect.y1, b.y1) && !pass; yy += 4) for (var xx = Math.max(L.rect.x0, b.x0); xx <= Math.min(L.rect.x1, b.x1); xx += 4) { if (pick(cvr.left + xx, cvr.top + yy) === b.k) { pass = true; break; } } }
       L.el.style.pointerEvents = pass ? "none" : "";
     });
+    return pending;
   }
-  function frame(now) { if (!inView || document.hidden) { last = now; requestAnimationFrame(frame); return; }
-    var dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
-    if (!paused && !down && now - idleAt > 2500) az += dt * 0.12;
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!dirty || !inView || document.hidden) return;
     place();
-    walkers.forEach(function (w) { w.a += w.w * dt; var x = RR * Math.cos(w.a), z = RR * Math.sin(w.a); w.g.position.set(x, Math.abs(Math.sin(time * 6 + w.ph)) * 0.08, z); w.g.rotation.y = -w.a + (w.w > 0 ? Math.PI : 0); });
-    smoke.forEach(function (s) { var t = (time * 0.3 + s.o) % 1; s.m.position.y = 2.9 + t * 1.8; s.m.scale.setScalar(0.6 + t); s.m.material.opacity = 0.7 * (1 - t); });
-    clouds.forEach(function (c, i) { c.position.x += dt * (0.6 + i * 0.1); if (c.position.x > 40) c.position.x = -40; });
-    var stillHome = { home: 1, health: 1, life: 1, family: 1, ledger: 1, affairs: 1 };
-    Object.keys(items).forEach(function (k) {
-      var it = items[k];
-      if (stillHome[k]) { it.s = 1; it.g.scale.setScalar(it.base); return; }
-      var goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s);
-    });
-    camera.updateMatrixWorld(); placeAll();
-    renderer.render(scene, camera); if (!live) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; } requestAnimationFrame(frame);
+    camera.updateMatrixWorld();
+    var pending = placeAll();
+    renderer.render(scene, camera);
+    dirty = !!pending;
+    if (!live) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; }
   }
   function sample() { renderer.render(scene, camera); var g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4), seen = {}, n = 0, tot = 0; for (var i = 1; i < 24; i++) for (var j = 1; j < 24; j++) { g.readPixels(Math.floor(w * i / 24), Math.floor(h * j / 24), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); tot++; if (px[3] > 0) { n++; seen[px[0] + "," + px[1] + "," + px[2]] = 1; } } return { drawn: n, total: tot, colors: Object.keys(seen).length }; }
   layout(); place(); requestAnimationFrame(frame);
-  Object.assign(window.__yhf, { labels: labels.length, sample: sample, setAz: function (v) { az = v; }, getAz: function () { return az; }, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid|cognition)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
+  Object.assign(window.__yhf, { labels: labels.length, sample: sample, setAz: function (v) { az = v; dirty = true; }, getAz: function () { return az; }, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid|cognition)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
 }
 </script></body></html>
