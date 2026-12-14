@@ -35,6 +35,16 @@ var ZH = {
   nothing_selected: "请至少勾一项。",
   pick_contacts: "请勾选要分享的家人。",
   name_required: "请填写姓名。",
+  family_cannot_edit_identity: "家人不能直接改姓名和出生年，请用「申请更正」。",
+  nothing_to_correct: "请填写和现在不一样的姓名或出生年。",
+  correction_already_pending: "您已经提交过一条申请，还在等核对。",
+  bad_birth_year: "出生年不对，请再看一次。",
+  staff_only: "只有负责人或护士能核对更正。",
+  request_not_pending: "这条申请已经处理过了。",
+  revoke_self_or_agent_only: "这份同意只能由本人或本人登记的代理人撤回。",
+  self_only: "只有本人能登记代理人。",
+  agent_must_be_family: "代理人要从连在一起的家人里选。",
+  agent_has_no_login: "这位家人还没有登录账号，不能当代理人。",
   identity_check_failed: "出生年份对不上，请再看一次。",
   claim_not_found: "没有这个认领口令。",
   already_registered_self: "您在这座房子已经登记过自己。",
@@ -411,8 +421,8 @@ async function resourcePage() {
   return card("资源库", note("公开的谁都能看。内部的只给工作人员。这里没有按人存放的私人卡片。") + tabs + pills) + card("评估工具", toolHtml || note("这一栏还没有。")) + card("资料", resHtml || note("这一栏还没有。")) + add + send + (S.sendPeople ? card("选一位病人", S.sendPeople) : "");
 }
 
-/* one-time test codes: [token, birth year, sample person]. 示例·孙奶奶's code YZ-DEMO-XY01 is used up. */
-var CLAIM_DEMOS = [["YZ-DEMO-ZY01", "1938", "示例·赵爷爷"], ["YZ-DEMO-ZN01", "1942", "示例·周奶奶"], ["YZ-DEMO-WY01", "1945", "示例·吴爷爷"], ["YZ-DEMO-P001", "1984", "示例客户 P001"], ["YZ-DEMO-ZY02", "1941", "示例·周爷爷"], ["YZ-DEMO-DY01", "1940", "示例·李奶奶"]];
+/* one-time test codes: [token, birth year, sample person]. 示例·孙奶奶's old code YZ-DEMO-XY01 is used up; fresh code YZ-DEMO-XY02 (migration 21). */
+var CLAIM_DEMOS = [["YZ-DEMO-XY02", "1945", "示例·孙奶奶"], ["YZ-DEMO-ZY01", "1938", "示例·赵爷爷"], ["YZ-DEMO-ZN01", "1942", "示例·周奶奶"], ["YZ-DEMO-WY01", "1945", "示例·吴爷爷"], ["YZ-DEMO-P001", "1984", "示例客户 P001"], ["YZ-DEMO-ZY02", "1941", "示例·周爷爷"], ["YZ-DEMO-DY01", "1940", "示例·李奶奶"]];
 async function claimPage(preset) {
   if (S.current && !S.familySide) return gate("认领由本人或家人来做。");
   return card("认领", note("输入口令和出生年份。年份不对会直接告诉您。") +
@@ -505,8 +515,7 @@ async function homeRouter(r) {
   var person = null;
   list.forEach(function (p) { if (p.id === id) person = p; });
   if (!person) {
-    var one = await rows("yz_people", { select: PCOLS, eq: [["id", id]] });
-    person = one[0];
+    person = await fetchPerson(id);
   }
   if (!person) {
     var view = await rpc("yz_relative_view", { relative: id });
@@ -525,13 +534,57 @@ async function homeRouter(r) {
   return profilePage(person, self);
 }
 
+var CORR_ZH = { pending: "等负责人或护士核对", applied: "已更正", declined: "没有采纳" };
+function corrLine(c) {
+  var want = [];
+  if (c.new_name) want.push("姓名改为「" + esc(c.new_name) + "」（原「" + esc(c.old_name || "") + "」）");
+  if (c.new_birth_year) want.push("出生年改为 " + esc(c.new_birth_year) + (c.old_birth_year ? "（原 " + esc(c.old_birth_year) + "）" : ""));
+  return want.join("；") + (c.reason ? "<br>说明：" + esc(c.reason) : "");
+}
+async function correctionCard(person) {
+  var list = [];
+  try { list = await rpc("yz_corrections_for", { person: person.id }); } catch (e) { list = []; }
+  var rowsH = (list || []).map(function (c) {
+    return '<div class="row">' + corrLine(c) + "<br>" + esc(CORR_ZH[c.status] || c.status) + " · " + esc(when(c.created_at)) + "</div>";
+  }).join("");
+  var pending = (list || []).some(function (c) { return c.status === "pending"; });
+  var form = pending ? note("已有一条申请在等核对。") : '<label>正确的姓名（不改就空着）<input id="cr-name" autocomplete="off"></label><label>正确的出生年（不改就空着）<input id="cr-year" inputmode="numeric"></label><label>说明<input id="cr-reason" placeholder="例如：登记时写错了一个字"></label><p>' + btn("corr-send", "提交申请更正", ' data-id="' + person.id + '"') + "</p>";
+  return card("申请更正", note("家人不能直接改姓名和出生年。提交申请后，由服务房子的负责人或护士核对，核对后才改。") + form + rowsH);
+}
+async function sendCorrection(id) {
+  var nm = val("cr-name"), yr = val("cr-year");
+  if (!nm && !yr) return fail("请填写要更正的姓名或出生年。");
+  try { await rpc("yz_request_correction", { person: id, new_name: nm || null, new_birth_year: yr ? parseInt(yr, 10) : null, reason: val("cr-reason") || null }); }
+  catch (e) { return fail(e, "提交"); }
+  ok("已提交，等负责人或护士核对");
+  render();
+}
+async function staffCorrections(site) {
+  var list = [];
+  try { list = await rpc("yz_corrections_for", { site: site }); } catch (e) { return ""; }
+  var pend = (list || []).filter(function (c) { return c.status === "pending" && c.can_review; });
+  if (!pend.length) return "";
+  return card("家人申请更正", pend.map(function (c) {
+    return '<div class="row"><b>' + esc(c.person_name) + "</b> " + esc(c.yh_no || "") + "<br>" + corrLine(c) + "<br>申请人：" + esc(c.by_name || "家人") + " · " + esc(when(c.created_at)) + "<p>" +
+      btn("corr-apply", "核对无误，更正", ' data-id="' + c.id + '"') + btnG("corr-decline", "不采纳", ' data-id="' + c.id + '"') + "</p></div>";
+  }).join(""));
+}
+async function reviewCorrection(id, apply) {
+  if (!window.confirm(apply ? "核对过了，按申请更正姓名或出生年？" : "不采纳这条申请？")) return;
+  try { await rpc("yz_review_correction", { request_id: id, apply: apply }); } catch (e) { return fail(e, "核对"); }
+  ok(apply ? "已更正" : "已记录：不采纳");
+  render();
+}
+
 async function profilePage(person, self) {
   var readOnly = S.webteam || (self && self.id !== person.id && false);
   if (S.webteam) readOnly = true;
   var own = self && self.id === person.id;
   var canEdit = !S.webteam && (own || S.familySide);
+  var famEdit = canEdit && !own;
+  var corr = famEdit ? await correctionCard(person) : "";
   var fields = canEdit
-    ? '<label>姓名<input id="pf-name" value="' + esc(person.display_name) + '"></label><label>性别<select id="pf-sex"><option value="">未填</option><option value="f"' + (person.sex === "f" ? " selected" : "") + '>女</option><option value="m"' + (person.sex === "m" ? " selected" : "") + '>男</option></select></label><label>出生年份<input id="pf-year" inputmode="numeric" value="' + esc(person.birth_year || "") + '"></label><label>联系电话<input id="pf-phone" value="' + esc(person.contact_phone || "") + '"></label><label>一句近况<textarea id="pf-note">' + esc(cleanNote((person.extra && person.extra.note) || "")) + "</textarea></label><p>" + btn("save-profile", "保存", ' data-id="' + person.id + '"') + "</p>"
+    ? (famEdit ? "<p>" + esc(person.display_name) + (person.birth_year ? " · " + esc(person.birth_year) + " 年" : "") + "</p>" + note("姓名和出生年由本人或服务房子的负责人、护士核对后更正。要改请在下面「申请更正」。") : '<label>姓名<input id="pf-name" value="' + esc(person.display_name) + '"></label><label>性别<select id="pf-sex"><option value="">未填</option><option value="f"' + (person.sex === "f" ? " selected" : "") + '>女</option><option value="m"' + (person.sex === "m" ? " selected" : "") + '>男</option></select></label><label>出生年份<input id="pf-year" inputmode="numeric" value="' + esc(person.birth_year || "") + '"></label><label>联系电话<input id="pf-phone" value="' + esc(person.contact_phone || "") + '"></label><label>一句近况<textarea id="pf-note">' + esc(cleanNote((person.extra && person.extra.note) || "")) + "</textarea></label><p>" + btn("save-profile", "保存", ' data-id="' + person.id + '"') + "</p>")
     : "<p>" + esc(person.display_name) + " · " + esc(person.yh_no || "") + " · " + sexZh(person.sex) + (person.birth_year ? " · " + esc(person.birth_year) + " 年" : "") + "</p>" + (person.contact_phone ? note(esc(person.contact_phone)) : "");
   var links = '<a class="big" href="#/home/' + person.id + '/health">健康记录<small>同一份记录，我的家和每座房子看的是这一份</small></a>' +
     '<a class="big" href="#/home/' + person.id + '/meds">用药记录<small>药名、剂量和发药记录，只能看</small></a>' +
@@ -551,7 +604,7 @@ async function profilePage(person, self) {
     }).join("") || note("还没有连上的家人。")));
   }
   var whoLine = own ? "这是您自己的页面" : "您是家人，正在看这一位";
-  return card(esc(person.display_name), note(whoLine + " · " + (person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + esc(houseName(person.institution_id)) + " · " + (person.claimed_by ? "已认领" : "待认领")) + fields) + card("接下来", links) + fam + card("分享给服务房子", shareHouses);
+  return card(esc(person.display_name), note(whoLine + " · " + (person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + esc(houseName(person.institution_id)) + " · " + (person.claimed_by ? "已认领" : "待认领")) + fields) + corr + card("接下来", links) + fam + card("分享给服务房子", shareHouses);
 }
 
 async function circlePage(person) {
@@ -579,6 +632,12 @@ async function relPage(id) {
 }
 async function fetchPerson(id) {
   var list = await rows("yz_people", { select: PCOLS, eq: [["id", id]] });
+  if (!list[0] && id) {
+    try {
+      var rid = await rpc("yz_resolve_person", { person: id });
+      if (rid && rid !== id) list = await rows("yz_people", { select: PCOLS, eq: [["id", rid]] });
+    } catch (e) { /* 找不到就照旧 */ }
+  }
   return list[0] || null;
 }
 
@@ -606,9 +665,21 @@ async function albumPage(person, isFamily) {
     var tag = mime.indexOf("video/") === 0 ? '<video controls src="' + esc(url) + '"></video>' : (mime === "application/pdf" ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(url) + '">打开 PDF</a>' : '<img alt="示意图" src="' + esc(url) + '">');
     blocks.push('<div class="media"><p>' + esc(list[i].caption || "示意图") + "</p>" + (url ? tag : note("这个文件现在打不开（测试存储里还没有这份文件）。请重新上传一次。")) + "</div>");
   }
+  var care = "";
+  if (isFamily) {
+    var docs = await rows("yz_media", { select: "id,institution_id,storage_path,mime,caption", eq: [["person_id", person.id]], nulls: ["deleted_at"], order: "created_at", asc: false });
+    var dblocks = [];
+    for (var j = 0; j < docs.length; j++) {
+      var durl = await signed("yz-test-media", docs[j].storage_path);
+      var dm = docs[j].mime || "";
+      var dtag = dm.indexOf("video/") === 0 ? '<video controls src="' + esc(durl) + '"></video>' : (dm === "application/pdf" ? '<a class="btn g" target="_blank" rel="noopener" href="' + esc(durl) + '">打开 PDF</a>' : '<img alt="示意图" src="' + esc(durl) + '">');
+      dblocks.push('<div class="media"><p>' + esc(docs[j].caption || "示意图") + " · " + esc(houseName(docs[j].institution_id)) + "</p>" + (durl ? dtag : note("这个文件现在打不开（测试存储里还没有这份文件）。请重新上传一次。")) + "</div>");
+    }
+    care = card("照护资料", note("服务房子为这一位保存的资料，例如出院小结、体检报告。") + (dblocks.join("") || note("还没有照护资料。")));
+  }
   var up = "";
   if (isFamily && S.familySide && !S.webteam) up = uploadBox("", person.id, bucket);
-  return card(isFamily ? "相册" : "照护照片", note("测试期只传示意图，不传本人照片。") + blocks.join("") + up);
+  return card(isFamily ? "相册" : "照护照片", note("测试期只传示意图，不传本人照片。") + blocks.join("") + up) + care;
 }
 function uploadBox(site, pid, bucket) {
   var extra = "";
@@ -616,7 +687,7 @@ function uploadBox(site, pid, bucket) {
     extra = '<label>这位病人<select id="up-pid">' + S._uploadChoices + "</select></label>";
     pid = "";
   }
-  return '<label>选择文件<input id="up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime"></label><label>说明<input id="up-cap" placeholder="示意图"></label><p>' + btn("upload", "上传", ' data-site="' + esc(site || "") + '" data-person="' + esc(pid || "") + '" data-bucket="' + bucket + '"') + "</p>" + note("只能是 jpeg、png、webp、heic、mp4，并且不超过 25 MB。传不了会写出原因。");
+  return '<label>选择文件<input id="up-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime"></label><label>说明<input id="up-cap" placeholder="示意图"></label><p>' + btn("upload", "上传", ' data-site="' + esc(site || "") + '" data-person="' + esc(pid || "") + '" data-bucket="' + bucket + '"') + "</p>" + note("只能是 jpeg、png、webp、heic、mp4，并且不超过 25 MB。传不了会写出原因。");
 }
 async function signed(bucket, path) {
   var res = await sb.storage.from(bucket).createSignedUrl(path, 3600);
@@ -664,16 +735,40 @@ async function noticesPage() {
   return card("房子的请求", html.join("") || note("现在没有待处理的请求。"));
 }
 async function consentsPage(person) {
+  var rights = { consents: {}, is_self: false, is_agent: false, agent: null };
+  try { rights = await rpc("yz_consent_rights", { person: person.id }); } catch (e) { /* 读不到就按不能撤回 */ }
   var list = await rows("yz_consents", { select: "id,site_id,consenter_relation,items,expiry_kind,expires_at,revoked_at,granted_at", eq: [["person_id", person.id]] });
   var contacts = await rows("yz_consent_contacts", { select: "consent_id,display_name,relation_label" });
   var html = list.map(function (c) {
     var names = contacts.filter(function (x) { return x.consent_id === c.id; }).map(function (x) { return esc(x.relation_label) + " " + esc(x.display_name); }).join("、");
     var items = (c.items || []).map(function (it) { return ITEM_ZH[it] || it; }).join("、");
     var state = c.revoked_at ? "已撤回" : "有效";
-    var button = c.revoked_at || S.webteam ? "" : btn("revoke", "撤回同意", ' data-id="' + c.id + '"');
+    var mayRevoke = !!(rights.consents && rights.consents[c.id]);
+    var button = c.revoked_at || S.webteam ? "" : (mayRevoke ? btn("revoke", "撤回同意", ' data-id="' + c.id + '"') : note("这份同意只能由本人或本人登记的代理人撤回。"));
     return '<div class="row"><b>' + esc(houseName(c.site_id)) + "</b> · 同意人：" + esc(c.consenter_relation || "") + "<br>" + esc(items) + (names ? "<br>联系人：" + names : "") + "<br>" + state + "<br>" + button + "</div>";
   }).join("");
-  return card("已给出的同意", html || note("还没有给出同意。"));
+  var agentCard = "";
+  if (!S.webteam) {
+    var agentNow = rights.agent ? "现在的代理人：" + esc(rights.agent.name || "") : "现在没有登记代理人。";
+    if (rights.is_self) {
+      var circle = [];
+      try { circle = await rpc("yz_family_circle", { person: person.id }); } catch (e) { circle = []; }
+      var opts = (circle || []).map(function (c) { return '<option value="' + c.relative_id + '"' + (rights.agent && rights.agent.person_id === c.relative_id ? " selected" : "") + ">" + esc(c.relation_label || "") + " · " + esc(c.display_name) + "</option>"; }).join("");
+      agentCard = card("我的代理人", note(agentNow + " 代理人可以替您撤回同意。只有本人能登记或更换代理人。") +
+        '<label>选一位家人<select id="ag-person"><option value="">不设代理人</option>' + opts + "</select></label><p>" + btn("agent-set", "保存代理人", ' data-person="' + person.id + '"') + "</p>");
+    } else {
+      agentCard = card("代理人", note(agentNow));
+    }
+  }
+  var rule = note("本人给出的同意，只能由本人或本人登记的代理人撤回。");
+  return card("已给出的同意", rule + (html || note("还没有给出同意。"))) + agentCard;
+}
+async function setAgent(pid) {
+  var sel = document.getElementById("ag-person");
+  var v = sel ? sel.value : "";
+  try { await rpc("yz_set_agent", { person: pid, agent_person: v || null }); } catch (e) { return fail(e, "保存代理人"); }
+  ok(v ? "已保存代理人" : "已取消代理人");
+  render();
 }
 async function consentPage(personId, siteId, requestId) {
   if (S.webteam) return gate("技术团队只查看，不能代为同意。");
@@ -1100,6 +1195,10 @@ async function actDo(act, el) {
   if (act === "claim") return doClaim();
   if (act === "open-rel") return openRel(el.getAttribute("data-id"));
   if (act === "save-profile") return saveProfile(el.getAttribute("data-id"));
+  if (act === "corr-send") return sendCorrection(el.getAttribute("data-id"));
+  if (act === "corr-apply") return reviewCorrection(el.getAttribute("data-id"), true);
+  if (act === "corr-decline") return reviewCorrection(el.getAttribute("data-id"), false);
+  if (act === "agent-set") return setAgent(el.getAttribute("data-person"));
   if (act === "story-new") return storyNew(el.getAttribute("data-person"));
   if (act === "story-save") return storySave(el.getAttribute("data-id"));
   if (act === "share-save") return shareSave(el);
@@ -1179,7 +1278,8 @@ async function saveProfile(id) {
   var year = val("pf-year");
   var person = await fetchPerson(id);
   var extra = Object.assign({}, (person && person.extra) || {}, { note: val("pf-note") });
-  var patch = { display_name: val("pf-name"), sex: val("pf-sex"), contact_phone: val("pf-phone"), extra: extra, birth_year: year ? parseInt(year, 10) : null };
+  var patch = { sex: val("pf-sex"), contact_phone: val("pf-phone"), extra: extra };
+  if (document.getElementById("pf-name")) { patch.display_name = val("pf-name"); patch.birth_year = year ? parseInt(year, 10) : null; }
   var res = await sb.from("yz_people").update(patch).eq("id", id);
   if (res.error) return fail(res.error, "保存");
   S.mine = null;
@@ -1336,8 +1436,8 @@ async function doUpload(el) {
   var input = document.getElementById("up-file");
   var file = input && input.files && input.files[0];
   if (!file) return fail("请先选择文件。");
-  var map = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heic", "video/mp4": "mp4", "video/quicktime": "mov" };
-  if (!map[file.type]) return fail("这个文件类型不能传。只能是 jpeg、png、webp、heic、mp4。");
+  var map = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heic", "application/pdf": "pdf", "video/mp4": "mp4", "video/quicktime": "mov" };
+  if (!map[file.type]) return fail("这个文件类型不能传。只能是 jpeg、png、webp、heic、PDF、mp4。");
   if (file.size > 25 * 1024 * 1024) return fail("文件超过 25 MB。");
   var bucket = el.getAttribute("data-bucket");
   var site = el.getAttribute("data-site");
@@ -1516,3 +1616,10 @@ function boot() {
   refreshIdentity().then(function () { S.ready = true; if (!location.hash) location.hash = "#/enter"; render(); }, function (e) { S.ready = true; fail(e, "登录"); render(); });
 }
 boot();
+
+var prevHouseCorr = houseHome;
+houseHome = async function (site, onlyPeople) {
+  var html = await prevHouseCorr(site, onlyPeople);
+  if (!onlyPeople && !isFrontDesk(site)) html = (await staffCorrections(site)) + html;
+  return html;
+};
