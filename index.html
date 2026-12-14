@@ -281,13 +281,16 @@ window.YHI = (function () {
 var D = YHF.D, STILL = YHF.still(), REDUCED = YHF.reduced();
 var cv = document.getElementById("cv"), msg = document.getElementById("msg"), started = false;
 function say(t, btn) { msg.innerHTML = (window.YHI ? YHI.iconize(t) : t) + (btn ? '<br><button type="button" id="go3d">' + (window.YHI ? YHI.iconize("▶") : "") + " 打开 3D 城市</button>" : ""); msg.className = t ? "on" : ""; var b = document.getElementById("go3d"); if (b) b.addEventListener("click", init); }
-function fail(why) { console.warn("3D 没能打开，改用平面图：", String(why)); window.__yhf.gl = "fallback"; cv.classList.remove("live"); say("3D 画面没能打开（手机太旧或没联网也会这样）。<br>上面的地图和下面的大字入口，一样能进去。"); }
+function fail(why) { console.warn("3D 没能打开，改用平面图：", String(why)); window.__yhf.dead = true; window.__yhf.gl = "fallback"; cv.classList.remove("live"); say("3D 画面没能打开（手机太旧或没联网也会这样）。<br>上面的地图和下面的大字入口，一样能进去。"); }
 function hasGL() { try { var c = document.createElement("canvas"); var g = c.getContext("webgl") || c.getContext("experimental-webgl"); if (!g) return false; var x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return true; } catch (e) { return false; } }
 async function init() {
   if (started) return; started = true; window.__yhf.gl = "loading"; say("正在打开 3D …");
   try { if (!hasGL()) throw new Error("no WebGL"); var THREE = await import("./test/vendor/three.module.min.js"); start(THREE); }
   catch (e) { fail(e); }
+  /* 云端浏览器或旧手机上 3D 可能一直画不出来：9 秒还没画好，就改用平面图和大字入口（不重画 3D）。 */
+  setTimeout(function () { if (window.__yhf.gl === "loading") fail("3D 9 秒没有画好"); }, 9000);
 }
+window.addEventListener("error", function (ev) { if (window.__yhf && window.__yhf.gl === "loading") fail(ev && ev.message || "3D error"); });
 var weak = (navigator.deviceMemory && navigator.deviceMemory <= 1) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.connection && navigator.connection.saveData);
 if (!hasGL()) fail("no WebGL");
 else if (weak) { window.__yhf.gl = "manual"; say("手机比较旧，没有自动打开 3D，免得变慢。想看的话点这里：", true); }
@@ -536,7 +539,7 @@ function start(THREE) {
       var goal = hot === k ? 1.12 : 1; it.s += (goal - it.s) * Math.min(1, dt * 10); it.g.scale.setScalar(it.base * it.s);
     });
     camera.updateMatrixWorld(); placeAll();
-    renderer.render(scene, camera); if (!live) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; } requestAnimationFrame(frame);
+    renderer.render(scene, camera); if (!live && !window.__yhf.dead) { live = true; cv.classList.add("live"); say(""); window.__yhf.gl = "ready"; } requestAnimationFrame(frame);
   }
   function sample() { renderer.render(scene, camera); var g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4), seen = {}, n = 0, tot = 0; for (var i = 1; i < 24; i++) for (var j = 1; j < 24; j++) { g.readPixels(Math.floor(w * i / 24), Math.floor(h * j / 24), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); tot++; if (px[3] > 0) { n++; seen[px[0] + "," + px[1] + "," + px[2]] = 1; } } return { drawn: n, total: tot, colors: Object.keys(seen).length }; }
   layout(); place(); requestAnimationFrame(frame);
