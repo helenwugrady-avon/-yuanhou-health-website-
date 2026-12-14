@@ -3402,7 +3402,7 @@ function sbApplySession(session) {
   var user = session && session.user ? session.user : null;
   if (!user) {
     var wasIn = !!sbUser;
-    sbUser = null; sbProfile = null; sbMode = false; sbEntries = [];
+    sbUser = null; sbProfile = null; sbMode = false; sbEntries = []; sbHomeReset(null);
     if (wasIn && SB_BUILTIN_PATIENTS.length) PATIENTS = SB_BUILTIN_PATIENTS.slice();
     sbRenderPanel();
     if (wasIn && typeof render === "function") render();
@@ -3655,13 +3655,145 @@ function sbRefreshCatchupList() {
         + (pl.note ? " · " + esc(pl.note) : "") + " · " + esc(e.entered_by_name || "") + "</li>";
     }).join("") + "</ul>";
 }
+/* ---------- 我的家 · 今日记录 (Dec 14) ----------
+   The "Notes for today" box on the Today page now really saves for the 本人 and 家人 logins.
+   It writes ONE row into the shared yz_entries table (house 我的家 = INS-0005, kind "quick"), linked to ONE person
+   record (yz_people.id). That is the table and the write rule the 我的家 and 驿站 pages already use, so the note
+   also shows on that person's 服务历史 page and for the other 本人/家人 logins that may see this person.
+   Staff logins keep the box read-only (the database refuses their write). */
+var SB_HOME_SITE = "INS-0005";
+var sbHome = { uid: null, role: "", people: null, notes: [], pick: "", loading: false, saving: false };
+function sbHomeReset(uid) { sbHome = { uid: uid || null, role: "", people: null, notes: [], pick: "", loading: false, saving: false }; }
+function sbHomeLoadNotes() {
+  var ids = (sbHome.people || []).map(function (p) { return p.id; });
+  if (!ids.length) { sbHome.notes = []; return Promise.resolve(); }
+  return sb.from("yz_entries").select("id,person_id,body,data,author_role,created_at")
+    .eq("institution_id", SB_HOME_SITE).eq("kind", "quick").in("person_id", ids).is("deleted_at", null)
+    .order("created_at", { ascending: false }).limit(60)
+    .then(function (res) {
+      sbHome.notes = ((res && res.data) || []).filter(function (e) { return e.data && e.data.source === "home_today_note"; });
+    });
+}
+function sbHomeLoad() {
+  if (!sb || !sbUser || sbHome.loading) return;
+  var uid = sbUser.id;
+  sbHome.loading = true;
+  Promise.all([
+    sb.rpc("yh_my_account"),
+    sb.from("yz_people").select("id,display_name,yh_no").eq("institution_id", SB_HOME_SITE).is("deleted_at", null).order("person_no", { ascending: true })
+  ]).then(function (a) {
+    if (sbHome.uid !== uid) return;
+    var acc = a[0] && a[0].data && a[0].data[0];
+    sbHome.role = acc ? acc.role : "";
+    sbHome.people = (a[1] && a[1].data) || [];
+    if (!sbHome.pick) {
+      var want = sbHome.people.filter(function (p) { return p.yh_no === "YH-000131"; })[0] || sbHome.people[0];
+      sbHome.pick = want ? want.id : "";
+    }
+    return sbHomeLoadNotes();
+  }).catch(function () { if (sbHome.uid === uid && !sbHome.people) sbHome.people = []; })
+    .then(function () { sbHome.loading = false; sbEnhance(); });
+}
+function sbHomeWhen(iso) {
+  var d = new Date(iso); if (isNaN(d.getTime())) return String(iso || "").slice(0, 16);
+  function p2(n) { return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+}
+function sbHomeName(id) {
+  var p = (sbHome.people || []).filter(function (x) { return x.id === id; })[0];
+  return p ? p.display_name + (p.yh_no ? "（" + p.yh_no + "）" : "") : "";
+}
+function sbHomeRenderList(cardEl) {
+  var sig = sbHome.notes.map(function (e) { return e.id; }).join(",") + "|" + (sbHome.people || []).length;
+  var old = document.getElementById("sb-home-notes");
+  if (old && old.getAttribute("data-sig") === sig) return;
+  if (old) old.remove();
+  var sec = document.createElement("section");
+  sec.className = "card"; sec.id = "sb-home-notes"; sec.setAttribute("data-sig", sig);
+  var roleZh = { family: T("家人", "Family"), patient: T("本人", "Self") };
+  sec.innerHTML = "<h3>" + T("已保存的今日记录（存在共用数据库里，刷新后还在）", "Saved today notes (in the shared database; still here after a reload)") + "</h3>"
+    + (sbHome.notes.length
+      ? '<ul class="tight" style="font-size:.92rem">' + sbHome.notes.slice(0, 12).map(function (e) {
+        return "<li>" + esc(sbHomeWhen(e.created_at)) + " · " + esc(sbHomeName(e.person_id)) + " · " + esc(roleZh[e.author_role] || e.author_role || "") + "<br>" + esc(e.body || "") + "</li>";
+      }).join("") + "</ul>"
+      : '<p class="small">' + T("还没有。在上面写一句，点保存。", "None yet. Write a line above and tap Save.") + "</p>");
+  cardEl.parentNode.insertBefore(sec, cardEl.nextSibling);
+}
+function sbHomeMsg(cardEl, text, bad) {
+  var p = document.getElementById("sb-home-msg");
+  if (!p) {
+    p = document.createElement("p"); p.id = "sb-home-msg"; p.className = "small"; p.setAttribute("role", "status"); p.style.margin = ".6rem 0 0";
+    cardEl.appendChild(p);
+  }
+  p.style.color = bad ? "#a63d32" : "";
+  p.textContent = text;
+}
+function sbEnhanceTodayNote() {
+  if (!sbUser) return;
+  if (sbHome.uid !== sbUser.id) sbHomeReset(sbUser.id);
+  var ta = null, tas = document.querySelectorAll("#app textarea");
+  for (var i = 0; i < tas.length; i++) {
+    var ph = tas[i].getAttribute("placeholder") || "";
+    if (ph.indexOf("今天有什么特别情况") >= 0 || ph.indexOf("Anything unusual today") >= 0) { ta = tas[i]; break; }
+  }
+  if (!ta) return;
+  var cardEl = ta.closest ? ta.closest("section.card") : null;
+  if (!cardEl) return;
+  if (sbHome.people === null) { sbHomeLoad(); return; }
+  var allowed = (sbHome.role === "family" || sbHome.role === "patient") && sbHome.people.length > 0;
+  /* Staff logins keep the page's earlier note box (saved by the phase-2 wiring); only 本人/家人 use the person-linked box below. */
+  if (!allowed) return;
+  ta.disabled = false; ta.maxLength = 1000;
+  var btn = null, btns = cardEl.querySelectorAll("button");
+  for (var b = 0; b < btns.length; b++) if (btns[b].textContent.indexOf("保存当班人与备注") >= 0 || btns[b].textContent.indexOf("Save names") >= 0 || btns[b].id === "sb-home-save") { btn = btns[b]; break; }
+  if (btn) {
+    btn.id = "sb-home-save"; btn.disabled = false;
+    /* the read-only pass (yhApplyReadOnly) hid this button for 本人/家人; the note box is now meant to be written */
+    btn.hidden = false; btn.style.display = ""; btn.removeAttribute("aria-hidden");
+    var lbl = T("保存今日记录", "Save today's note");
+    if (btn.textContent !== lbl) btn.textContent = lbl;
+  }
+  if (!document.getElementById("sb-home-who")) {
+    var wrap = document.createElement("label");
+    wrap.className = "fl"; wrap.style.marginTop = ".7rem"; wrap.id = "sb-home-who-wrap";
+    wrap.innerHTML = T("写给哪一位", "Whose day is this") + '<select class="inp" id="sb-home-who">' + sbHome.people.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === sbHome.pick ? " selected" : "") + ">" + esc(p.display_name) + (p.yh_no ? "（" + esc(p.yh_no) + "）" : "") + "</option>";
+    }).join("") + "</select>";
+    ta.parentElement.parentNode.insertBefore(wrap, ta.parentElement);
+    wrap.querySelector("select").addEventListener("change", function () { sbHome.pick = this.value; });
+  }
+  if (btn && !btn._sbHome) {
+    btn._sbHome = true;
+    btn.addEventListener("click", function () {
+      var text = (ta.value || "").trim();
+      var sel = document.getElementById("sb-home-who");
+      var pid = sel ? sel.value : sbHome.pick;
+      if (!text) { sbHomeMsg(cardEl, T("请先写一句。", "Please write a line first."), true); return; }
+      if (!pid) { sbHomeMsg(cardEl, T("请先选一位。", "Please pick a person first."), true); return; }
+      if (sbHome.saving) return;
+      sbHome.saving = true; btn.disabled = true;
+      sb.from("yz_entries").insert({
+        institution_id: SB_HOME_SITE, person_id: pid, kind: "quick", body: text,
+        data: { source: "home_today_note", date: sbTodayStr() },
+        author_id: sbUser.id, author_role: sbHome.role, is_seed: false
+      }).then(function (res) {
+        sbHome.saving = false; btn.disabled = false;
+        if (res && res.error) { sbHomeMsg(cardEl, T("没有保存成功：", "Not saved: ") + (res.error.message || ""), true); return; }
+        ta.value = "";
+        sbHomeMsg(cardEl, T("已保存，记在这个人的同一份记录里。", "Saved to this person's one shared record."), false);
+        return sbHomeLoadNotes().then(function () { sbEnhance(); });
+      }).catch(function () { sbHome.saving = false; btn.disabled = false; sbHomeMsg(cardEl, T("没有保存成功，请检查网络再试一次。", "Saving did not work — please check the connection and try again."), true); });
+    });
+  }
+  sbHomeRenderList(cardEl);
+}
 function sbAfterEntrySaved() { sbEnhance(); }
 function sbEnhance() {
   if (!sbMode || sbEnhancing) return;
   sbEnhancing = true;
   try {
     var hash = (location.hash || "").replace("#", "");
-    if (hash === "today") sbEnhanceToday();
+    if (hash === "today") { sbEnhanceToday(); sbEnhanceTodayNote(); }
     else if (hash === "catchup") sbEnhanceCatchup();
     else if (hash === "app" && typeof VIEW !== "undefined" && VIEW.appSub === "log") sbEnhanceLogDay();
   } catch (e) { /* an enhancement hiccup must never break the page */ }

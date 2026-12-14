@@ -190,7 +190,8 @@ async function saveHealth(el, withFile) {
   var value = withFile ? val("hu-value") : val("ha-value");
   if (!value) return fail("请填写数值。看不清就写「无法识别」。");
   var payload = { person_id: pid, item_code: code, value: value, recorded_on: ymd() };
-  if (site) payload.site_id = site;
+  /* 我的家 pages pass no house. The database only accepts a record with source "self" when it names the 我的家 house (INS-0005), so name it. Without it the save was refused with no message. */
+  payload.site_id = site || "INS-0005";
   if (withFile) {
     var input = document.getElementById("hu-file");
     var file = input && input.files && input.files[0];
@@ -223,8 +224,8 @@ async function healthStoreFile(file, site, pid) {
 var origHealthAct = onAct;
 onAct = async function (act, el) {
   try {
-    if (act === "health-save") return saveHealth(el, false);
-    if (act === "health-upload") return saveHealth(el, true);
+    if (act === "health-save") return await saveHealth(el, false);
+    if (act === "health-upload") return await saveHealth(el, true);
     if (act === "health-hide") {
       await rpc("yz_health_hide", { record_id: el.getAttribute("data-id") });
       S.lastHealthId = "";
@@ -238,6 +239,6 @@ onAct = async function (act, el) {
       render();
       return;
     }
-    return origHealthAct(act, el);
+    return await origHealthAct(act, el);
   } catch (e) { fail(e); }
 };
