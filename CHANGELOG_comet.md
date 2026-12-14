@@ -2,6 +2,7 @@
 
 Master copy: Google Drive > Jiang > Houyuan Team Workspace_comet > 0_Start Here > 0c_CHANGELOG_comet.
 
+- **2026-12-14 · Cursor** — 同一份健康记录接到测试站（规划稿，待拍板，未合并）：每人的身体图用家脉 v3.14.10 的原图，数据来自已有的健康记录；我的家和每座房子看的是同一份。家人看白话，工作人员看岗位用语。护工看不到药名。图上的说明改成「示意图，不是照片」。 / One shared health record, with the existing body picture, on the test site. Family and staff see the same record in their own words. _(Where: GitHub test/pc/)_
 - **2026-12-14 · Cursor** — 城市只用来找房子（规划稿 WZ-1214-06，未合并，单独拉取请求）：房子菜单改成种类再选城市再选机构；机构可以自己登记、加站点和请同事；登记病人时同名同年连到已有的一份记录，不按城市复制。人的页面不写属于哪个城市。 / Cities are only a step for finding a house. One person keeps one record. Organisations can sign themselves up. _(Where: GitHub test/pc/)_
 - **2026-12-14 · Cursor** — 同一测试页补上：语音和紧急收进底部栏，不再挡住内容；「已保存」贴在顶栏下面，两秒后淡出；养老院页面和资源库也改成大按钮。房子菜单仍写德阳、绵阳。不建风险全息图。 / Voice and emergency sit in the bottom bar. The saved notice sits under the header and fades. Nursing-home pages and the resource library use the same large buttons. The house menu still says 德阳 and 绵阳. _(Where: GitHub test/pc/)_
 - **2026-12-14 · Cursor** — 以人为中心的测试页（Helen 已说 build，规划稿 WZ-1214-04g / 04h，未合并）：我的家只给本人和家人；具名同意和撤回；每座服务房子的病人页（七支柱评估、照护、用药、照护照片）；角色分配和谁能看什么；资源库不分人；总负责人只读查看本公司各店的病人记录；社区养老小院列出四位示例老人；网站技术团队可查看全部房子并记下查看。不改数据库，不用服务密钥。 / Person-centered test pages: family home, named consent, house patient charts, role and access screens, a shared resource library, read-only company records for the lead, the courtyard module, and a read-only web team with an audit log. No database change and no service key. _(Where: GitHub test/pc/ + test/yizhan/ + test/v4.js)_
