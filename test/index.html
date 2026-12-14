@@ -5591,7 +5591,7 @@ setTimeout(p2Run, 0);
       + '<p style="margin:.4rem 0 0"><button type="button" class="btn" id="yh-login-btn">' + T("登录", "Sign in") + '</button> '
       + '<button type="button" class="btn-ghost" id="yh-intro-btn">' + T("查看网站介绍", "View the introduction") + "</button></p>"
       + '<div id="yh-intro-slot" style="display:none;margin-top:1rem"></div></div>';
-    h += '<div class="card"><h4 style="margin:.2rem 0 .5rem">' + T("测试账号（示例）", "Test accounts (examples)") + "</h4>"
+    h += '<div class="card" id="yh-test-accounts"><h4 style="margin:.2rem 0 .5rem">' + T("测试账号（示例）", "Test accounts (examples)") + "</h4>"
       + '<p class="small" style="margin:.2rem 0 .6rem">' + T("下面是测试网站的示例账号，密码统一为 " + YH_TEST_PASSWORD + "，只用于试用这个测试版。正式环境里，账号由管理员逐个开通，密码不会公开列出。", "The accounts below are examples for this test site only, all with the password " + YH_TEST_PASSWORD + ". On the real system, accounts are opened one by one by the administrator and passwords are never listed publicly.") + "</p>"
       + '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + T("岗位", "Role") + "</th><th>" + T("登录名", "Sign-in name") + "</th><th>" + T("密码", "Password") + "</th><th>" + T("进入", "Enter") + "</th></tr></thead><tbody>" + yhTestAccountRows() + "</tbody></table></div></div>";
     h += '<p class="small">' + T("这里只有示例数据，请不要填写真实姓名和病历。", "Sample data only — please do not enter real names or medical records.") + "</p>";
@@ -5607,6 +5607,7 @@ setTimeout(p2Run, 0);
     var lz = document.getElementById("yh-lang-zh"); if (lz) lz.addEventListener("click", function () { if (typeof setLang === "function") setLang("zh"); yhRenderGate(); });
     var le = document.getElementById("yh-lang-en"); if (le) le.addEventListener("click", function () { if (typeof setLang === "function") setLang("en"); yhRenderGate(); });
     if (yhGateMsgState) yhGateMsg(yhGateMsgState.zh, yhGateMsgState.en, yhGateMsgState.kind);
+    if (location.hash === "#yh-test-accounts") { var acc = document.getElementById("yh-test-accounts"); if (acc && acc.scrollIntoView) acc.scrollIntoView({ block: "start" }); }
   }
   function yhToggleIntro() {
     var slot = document.getElementById("yh-intro-slot"); if (!slot) return;
