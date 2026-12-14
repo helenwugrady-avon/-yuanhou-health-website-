@@ -41,6 +41,9 @@ var ZH = {
   consent_by_required: "请选择是谁同意的。",
   consent_self_agent_or_child_only: "只有本人、本人登记的代理人或子女能签名同意或不同意。",
   dose_only_by_give_dose: "发药只能用「发这一剂」记下。",
+  aide_remind_only: "在健康驿站和我的家，护工只提醒吃药，不发药，也看不到药名和剂量。",
+  repeat_nurse_only: "「今天再发一次」只有护士、护理主管或医师可以做。",
+  invite_self_agent_or_child_only: "只有本人、本人登记的代理人或子女可以邀请或取消邀请技术团队。",
   dose_already_given_today: "这种药今天已经发过了。要再发一次，请再确认一次。",
   revoke_self_agent_or_child_only: "这份同意只能由本人、本人登记的代理人或子女撤回。",
   override_self_or_agent_only: "只有本人或本人登记的代理人能不同意这次签名。",
@@ -480,7 +483,7 @@ async function claimPage(preset) {
 async function allHousesPage() {
   var list = await rpc("yz_all_houses", {});
   var intro = S.webteam
-    ? card("全部房子", note("技术团队可以查看每一座房子、每一位病人和家人的页面，包括两边的照片和视频。打开一个人的页面时，这次查看会被记下。不能分配岗位，也不能改用药。") + '<p><a class="btn" href="#/audit">审计日志</a></p>')
+    ? card("全部房子", note("技术团队可以查看每一座服务房子和病人的页面。我的家的页面、照片和视频，只有家人邀请以后才能看。打开一个人的页面时，这次查看会被记下。不能分配岗位，也不能改用药。") + '<p><a class="btn" href="#/audit">审计日志</a></p>')
     : card("各店总览", note("总负责人可以查看本公司各店的病人资料、照护、评估、用药和剂量、服务历史和同意。只能看，不能录入、上传或改用药。家人自己的页面和故事不在这里。"));
   var rank = { "INS-0004": 0, "INS-0003": 1, "INS-0002": 2, "INS-0006": 3, "INS-0005": 4 };
   var ordered = (list || []).slice().sort(function (a, b) { return (rank[a.site_id] == null ? 9 : rank[a.site_id]) - (rank[b.site_id] == null ? 9 : rank[b.site_id]); });
@@ -548,6 +551,12 @@ async function auditPage() {
 async function homeRouter(r) {
   if (S.lead && !S.webteam) return gate("总负责人不看家人自己的页面，也不看故事。请从各店打开病人。");
   if (!S.familySide && !S.webteam) return gate("我的家只给本人和家人。员工不能打开家人的页面。");
+  if (S.webteam) {
+    var wid = r.parts[1] && r.parts[1] !== "me" ? r.parts[1] : "";
+    var wok = false;
+    if (wid) { try { wok = !!(await rpc("yz_webteam_invite_get", { person: wid })).invited; } catch (e) { wok = false; } }
+    if (!wok) return card("我的家", note("技术团队不能打开我的家的页面、照片和视频，除非家人邀请了技术团队。") + note("家人邀请以后，再用这个链接打开，就能查看。查看仍会记在审计日志里。")) + '<p><a class="btn" href="#/web">回到全部房子</a></p>';
+  }
   var list = S.webteam ? await rows("yz_people", { select: PCOLS, eq: [["institution_id", "INS-0005"]], nulls: ["deleted_at"] }) : await myPeople();
   var self = S.webteam ? null : mySelf(list);
   var id = r.parts[1] && r.parts[1] !== "me" ? r.parts[1] : (r.parts[1] === "me" ? (self && self.id) : "");
@@ -683,7 +692,17 @@ async function profilePage(person, self) {
     }).join("") || note("还没有连上的家人。")));
   }
   var whoLine = own ? "这是您自己的页面" : "您是家人，正在看这一位";
-  return card(esc(person.display_name), note(whoLine + " · " + (person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + esc(houseName(person.institution_id)) + " · " + (person.claimed_by ? "已认领" : "待认领")) + fields) + corr + card("接下来", links) + fam + card("分享给服务房子", shareHouses);
+  var inviteCard = "";
+  if (!S.webteam) {
+    var inv = null;
+    try { inv = await rpc("yz_webteam_invite_get", { person: person.id }); } catch (e) { inv = null; }
+    if (inv) {
+      var st = inv.invited ? "现在：已邀请。技术团队可以打开这一位我的家的页面、照片和视频，每次查看都会记下。" : "现在：没有邀请。技术团队打不开这一位我的家的页面、照片和视频。";
+      var ib = inv.can_change ? "<p>" + (inv.invited ? btnG("webteam-invite", "取消邀请技术团队", ' data-person="' + person.id + '" data-on="0"') : btn("webteam-invite", "邀请技术团队查看", ' data-person="' + person.id + '" data-on="1"')) + "</p>" : note("只有本人、本人登记的代理人或子女可以改这个邀请。");
+      inviteCard = card("邀请技术团队", note("技术团队平时看不到我的家。需要帮忙时，可以邀请他们查看；随时可以取消。") + "<p>" + st + "</p>" + ib);
+    }
+  }
+  return inviteCard + card(esc(person.display_name), note(whoLine + " · " + (person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + esc(houseName(person.institution_id)) + " · " + (person.claimed_by ? "已认领" : "待认领")) + fields) + corr + card("接下来", links) + fam + card("分享给服务房子", shareHouses);
 }
 
 async function linkedOthers(person, circle) {
@@ -837,6 +856,7 @@ async function consentsPage(person) {
   var rights = { consents: {}, is_self: false, is_agent: false, agent: null };
   try { rights = await rpc("yz_consent_rights", { person: person.id }); } catch (e) { /* 读不到就按不能撤回 */ }
   var list = await rows("yz_consents", { select: "id,site_id,consenter_relation,items,expiry_kind,expires_at,revoked_at,granted_at", eq: [["person_id", person.id]] });
+  list = list.filter(function (c) { return c.site_id !== "INS-0005"; });
   var contacts = await rows("yz_consent_contacts", { select: "consent_id,display_name,relation_label" });
   var html = list.map(function (c) {
     var names = contacts.filter(function (x) { return x.consent_id === c.id; }).map(function (x) { return esc(x.relation_label) + " " + esc(x.display_name); }).join("、");
@@ -1095,10 +1115,12 @@ async function medsSection(site, person) {
     /* 护工：只有提醒和时间，没有药名和剂量。打开这一页不会自动记任何东西。 */
     var slots = [];
     try { slots = await rpc("yz_dose_slots", { site: site, person: person.id }); } catch (e) { slots = []; }
+    var remindOnly = !!(HOUSE[site] && (HOUSE[site].type === "yizhan" || HOUSE[site].type === "home"));
     html = (slots || []).map(function (m, i) {
+      if (remindOnly) return '<div class="row"><b>提醒吃药 ' + (i + 1) + "</b>" + (m.schedule ? " · " + esc(m.schedule) : "") + note("到时间提醒本人吃药。这里不发药，也不显示药名和剂量。") + "</div>";
       return '<div class="row"><b>提醒吃药 ' + (i + 1) + "</b>" + (m.schedule ? " · " + esc(m.schedule) : "") + (m.given_today ? " · 今天已发 " + esc(m.given_today) + " 次" : "") + "<br>" + btn("give-dose", "发这一剂", ' data-id="' + m.id + '"') + "</div>";
     }).join("");
-    html = note("这里不显示药名和剂量。点「发这一剂」，先看清这一剂，再点确认才记下。") + html;
+    html = note(remindOnly ? "护工在这里只提醒吃药，不发药，也不显示药名和剂量。" : "这里不显示药名和剂量。点「发这一剂」，先看清这一剂，再点确认才记下。") + html;
   }
   var given = await rows("yz_entries", { select: "id,body,data,created_at,author_id,author_role", eq: [["institution_id", site], ["person_id", person.id], ["kind", "med_remind"]], nulls: ["deleted_at"], order: "created_at", asc: false, limit: 10 });
   given = given.filter(function (e) { return e.data && e.data.given; });
@@ -1332,6 +1354,7 @@ async function actDo(act, el) {
   if (act === "quick-care") return quickCare(el);
   if (act === "task-status") return saveTask(el);
   if (act === "med-add") return addMed(el);
+  if (act === "webteam-invite") return setWebteamInvite(el);
   if (act === "give-dose") return giveDose(el.getAttribute("data-id"));
   if (act === "dose-confirm") return confirmDose(el.getAttribute("data-id"));
   if (act === "dose-confirm-again") return confirmDose(el.getAttribute("data-id"), true);
@@ -1552,15 +1575,20 @@ async function addMed(el) {
   ok("已保存");
   render();
 }
+async function setWebteamInvite(el) {
+  var on = el.getAttribute("data-on") === "1";
+  try { await rpc("yz_webteam_invite_set", { person: el.getAttribute("data-person"), invite: on }); ok(on ? "已邀请技术团队" : "已取消邀请"); render(); }
+  catch (e) { fail(e); }
+}
 async function giveDose(id) {
   var data = await rpc("yz_dose_preview", { med_id: id });
   var warn = data.already_given
-    ? '<section class="card errline"><h2>请注意</h2><p>这种药今天已经发过 ' + esc(data.given_today) + ' 次（用法：' + esc(data.schedule || "每日一次") + '）。不要重复发。只有确实需要再发一次时，才点「今天再发一次」。</p></section>'
+    ? '<section class="card errline"><h2>请注意</h2><p>这种药今天已经发过 ' + esc(data.given_today) + ' 次（用法：' + esc(data.schedule || "每日一次") + '）。不要重复发。</p>' + (data.can_repeat ? "" : "<p>确实需要再发一次时，由护士、护理主管或医师来记。</p>") + "</section>"
     : "";
   var nums = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
   var slotLine = S.aide ? "<p><b>第" + (nums[(data.slot_no || 1) - 1] || data.slot_no) + "剂</b>" + (data.schedule ? " · " + esc(data.schedule) : "") + "</p>" : "";
   var confirmBtn = data.already_given
-    ? btn("dose-confirm-again", "今天再发一次", ' data-id="' + esc(id) + '"')
+    ? (data.can_repeat ? btn("dose-confirm-again", "今天再发一次", ' data-id="' + esc(id) + '"') : note("「今天再发一次」只有护士、护理主管或医师可以做。请告诉护士或护理主管。"))
     : btn("dose-confirm", "确认已发", ' data-id="' + esc(id) + '"');
   openModal(data.already_given ? "今天已经发过这一剂" : "发这一剂之前，先核对", slotLine + warn + "<p>药名：<b>" + esc(data.drug_name) + "</b></p><p>剂量：<b>" + esc(data.dose) + "</b></p>" + (data.schedule ? "<p>用法：" + esc(data.schedule) + "</p>" : "") +
     note("还没有记下。真的发到本人手里之后，再点确认。") + "<p>" + confirmBtn + " " + btnG("close-modal", data.already_given ? "不再发，关掉" : "还没发，关掉") + "</p>");
