@@ -213,26 +213,11 @@
     return card(title, body);
   }
   function resourceExtra() {
-    var s = B.state();
     var list = B.pubs.map(function (r) { return "<li><span class=\"tag\">" + B.esc(r.slot) + "</span> " + B.esc(r.title) + "</li>"; }).join("");
-    var linked = s.links.map(function (l) {
-      var title = l.resourceId;
-      B.pubs.forEach(function (r) { if (r.id === l.resourceId) title = r.title; });
-      return "<li>链给方示范：" + B.esc(title) + "。原因：" + B.esc(l.why) + "</li>";
-    }).join("");
     var cog = B.pillars[6];
     var h = card("第七支柱 · " + cog.name, "<p>" + B.esc(cog.plain) + "。" + B.esc(cog.note) + "</p><p class=\"small\">标准六支柱仍在上面的分栏里。心理健康内容在减压，不在这一柱。编号暂用 07c。</p>" + ph("07c_1"));
     h += card("公开教育资源", "<p class=\"small\">谁都能看，不含个人信息。</p><ul class=\"tight\">" + list + "</ul>" + ph("01_1") + ph("04_1"));
-    if (sampleHere() || subject() === "team") {
-      var whoPlan = subject() === "self" ? "我的个人计划（示例）：这周在家里慢走三次。" : "方示范的个人计划（示例）：这周在家里慢走三次。";
-      h += card("私人资源", "<p class=\"small\">只给本人、经授权的家人和相关团队。</p><ul class=\"tight\"><li>" + whoPlan + "</li>" + linked + "</ul>" + ph("RS_1"));
-    } else {
-      h += card("私人资源", '<p class="small">这一位还没有示例私人资源。</p>' + ph("RS_1"));
-    }
     h += stationBlock() + courtyardBlock();
-    if ((sampleHere() || subject() === "team") && !readOnly() && { manager: 1, nurse: 1, dietitian: 1, exercise: 1, counselor: 1, lifestyle_navigator: 1, lead: 1, director: 1, physician: 1, clerk: 1, supervisor: 1 }[role()]) {
-      h += card("链给方示范", '<label class="fl">哪一条<select class="inp" id="v4-link-id">' + B.pubs.map(function (r) { return '<option value="' + r.id + '">' + B.esc(r.title) + "</option>"; }).join("") + '</select></label><label class="fl">为什么<input class="inp" id="v4-link-why" type="text" placeholder="' + TEST_NOTE + '"></label><p class="small">' + TEST_NOTE + "</p><p>" + btn("link", "链上") + "</p>");
-    }
     return h;
   }
   function serviceLine(withSample) {
@@ -289,7 +274,7 @@
     var title = sub === "self" ? "我的健康驿站" : (sub === "family" ? "方示范的健康驿站" : (sub === "team" ? "示例客户 · 方示范 · 健康驿站" : "健康驿站"));
     var homeName = sub === "self" ? "我的家" : "方示范的「我的家」";
     return card(title, '<p class="small">规划稿，待拍板。健康驿站做居家上门的调度，不做诊疗，不写价格。</p>'
-      + "<p>上门服务、六步循环和每个岗位的首页，都在健康驿站这座房子里。记录回到" + homeName + "。家脉仍在我的家。</p>"
+      + "<p>上门服务、六步循环和每个岗位的首页，都在健康驿站这座房子里。记录回到" + homeName + "。</p>"
       + '<p><a class="btn" href="yizhan/index.html">打开健康驿站 →</a></p>');
   }
 
@@ -310,7 +295,8 @@
       return '<li><a href="soon.html?p=' + page + '">' + B.esc(p.name) + "</a></li>";
     }).join("");
     var refs = ST_REF.map(function (name) { return "<li>" + B.esc(name) + " · 只做就医协助</li>"; }).join("");
-    return card(title, '<p class="small">规划稿，待拍板。社区养老小院做日间照料和活动，不做重症照护，不写价格。</p>' + day
+    return card(title, '<p class="small">规划稿，待拍板。社区养老小院做日间照料和活动，不做重症照护，不写价格。</p>'
+      + '<p><a class="btn" href="pc/index.html#/h/INS-0003">打开社区养老小院 →</a></p>' + day
       + "<p><strong>日间照料与活动</strong></p><ul class=\"tight\">" + list + "</ul>"
       + "<p><strong>共用的生活方式服务</strong></p><ul class=\"tight\">" + pillars + "</ul>"
       + "<p class=\"small\">日间照料员、活动组织者在小院驻点。生活方式医生、健康管理师等共用团队跨房子调度。药师不设平台岗位。</p>"

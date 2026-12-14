@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#123b3a" />
+<link rel="icon" href="data:," />
+<title>我的家与服务房子 · 规划稿</title>
+<style>
+:root{--bg:#f5f2ec;--surface:#fff;--text:#1b2321;--dim:#535b58;--border:#e2ddd2;--teal:#1d6762;--deep:#123b3a;--soft:#e3efec}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:16px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--teal);text-decoration:none}
+[hidden]{display:none !important}
+.banner{background:#c2570b;color:#fff;text-align:center;font-size:16px;font-weight:700;padding:6px 10px}
+.draft{background:#fff3d6;color:#7a5200;text-align:center;font-size:14px;font-weight:700;padding:4px 8px}
+.appbar{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;display:flex;align-items:center;gap:8px;padding:8px 10px;min-height:52px}
+.appbar .back{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:8px 10px;font-size:16px;font-weight:700}
+.appbar .ttl{flex:1;min-width:0}
+.appbar .ttl b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .ttl small{display:block;font-size:14px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .sw{background:#fff;color:var(--deep);border-radius:999px;padding:8px 12px;font-size:16px;font-weight:800;flex:none}
+.houses{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--border)}
+.houses a{flex:1 1 calc(33.33% - 6px);max-width:calc(33.33% - 4px);text-align:center;border:1px solid var(--border);border-radius:999px;padding:8px 4px;font-size:15px;font-weight:800;color:var(--text);min-width:0}
+.houses a.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+main{max-width:720px;margin:0 auto;padding:10px 10px 8.5rem}
+.hero{border-radius:18px;padding:14px;color:#fff;background:linear-gradient(160deg,var(--deep),var(--teal));margin-bottom:10px}
+.hero h1{margin:0 0 4px;font-size:22px}
+.hero p{margin:0;font-size:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.card h2{margin:0 0 8px;font-size:18px}
+.note{font-size:14px;color:var(--dim);margin:4px 0}
+.btn{display:inline-block;background:var(--teal);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:800;margin:4px 4px 4px 0}
+.btn.g{background:#fff;color:var(--teal);border:2px solid var(--teal)}
+.btn.warn{background:#a63d32}
+.btn.lock{background:#eeeae2;color:#8a8178}
+.btn:disabled{opacity:.55}
+.big{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid var(--teal);border-radius:16px;padding:14px 12px;font-size:20px;font-weight:800;margin:0 0 8px;color:var(--text);min-height:64px;line-height:1.3}
+.big small{display:block;font-size:14px;font-weight:500;color:var(--dim)}
+label{display:block;font-weight:700;margin:8px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;background:#fff;font-size:16px}
+textarea{min-height:80px}
+.row{padding:8px 0;border-top:1px dashed var(--border)}
+.chk{display:flex;align-items:flex-start;gap:8px;padding:6px 0;font-weight:700}
+.chk input{width:22px;height:22px;flex:none}
+.pill{display:inline-block;background:var(--soft);color:var(--deep);border-radius:999px;padding:2px 8px;font-size:14px;font-weight:800;margin:0 4px 4px 0}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--border);display:flex;z-index:30;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bottom a{flex:1;text-align:center;font-size:14px;font-weight:800;color:var(--dim);padding:6px 2px}
+.bottom a.on{color:var(--teal)}
+.fab{position:fixed;right:12px;bottom:4.6rem;background:#a63d32;color:#fff;border:0;border-radius:999px;padding:12px 14px;font-size:16px;font-weight:800;z-index:32}
+.voicefab{position:fixed;left:12px;bottom:4.6rem;background:#3b5fa8;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 12px;font-size:16px;font-weight:800;z-index:32}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:#fff;width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px;max-height:88vh;overflow:auto}
+.toast{position:fixed;left:0;right:0;top:0;background:var(--deep);color:#fff;padding:8px 12px;z-index:70;font-size:16px;font-weight:700;text-align:center}
+.media img,.media video{width:100%;border-radius:12px;margin-top:6px;background:#eee}
+.grp{border-left:4px solid var(--teal);padding:4px 0 4px 8px;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="banner">测试版：请只输入虚构资料</div>
+<div class="draft">规划稿，待拍板</div>
+<header class="appbar">
+  <button type="button" class="back" data-act="back">返回</button>
+  <div class="ttl"><b id="ttl">我的家</b><small id="sub">规划稿，待拍板</small></div>
+  <a class="sw" id="sw" href="#/enter">登录</a>
+</header>
+<nav class="houses" id="houses"></nav>
+<main id="app"></main>
+<nav class="bottom" id="bottom"></nav>
+<button type="button" class="fab" data-act="sos">紧急</button>
+<button type="button" class="voicefab" data-act="voice">语音</button>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<script src="../vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

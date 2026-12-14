@@ -18,6 +18,7 @@ a{color:inherit}
 .top b{font-size:15px}
 .pill{border:2px solid #2f9e83;border-radius:999px;padding:3px 10px;font-weight:700;color:#123b3a;font-size:13px;background:#fff}
 .menu{position:absolute;right:10px;top:46px;background:#fff;border:2px solid #d6ece3;border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(18,59,58,.12);z-index:6;display:flex;flex-direction:column;gap:6px;min-width:140px}
+.menu[hidden]{display:none !important}
 .menu a,.menu button{text-align:left;background:#fff;border:0;border-radius:10px;padding:8px 10px;font-weight:700;text-decoration:none}
 .sky{background:linear-gradient(#b9e6f4 0%,#e6f6ee 80%);padding:12px 14px 8px;text-align:center}
 .sky h1{margin:4px 0 2px;font-size:22px}
@@ -96,9 +97,9 @@ main{max-width:480px;margin:0 auto;padding-bottom:18px}
 <div id="menu" class="menu" hidden></div>
 <nav class="nb" id="nb">
   <a href="../../index.html">🏙 健康城</a>
-  <a href="../index.html#home">🏠 我的家</a>
+  <a href="../pc/index.html#/home">🏠 我的家</a>
   <a class="on" href="#/public">🚩 健康驿站</a>
-  <a href="../soon.html?p=xiaoyuan">🌿 社区养老小院</a>
+  <a href="../pc/index.html#/h/INS-0003">🌿 社区养老小院</a>
   <a href="../laorenyuan/index.html">🏡 养老院</a>
   <a href="../index.html?next=yizhan">登录</a>
 </nav>
@@ -757,9 +758,9 @@ function setChrome(){
   var onPublic = !current;
   var items = [
     ['../../index.html','🏙 健康城', false],
-    ['../index.html#home','🏠 我的家', false],
+    ['../pc/index.html#/home','🏠 我的家', false],
     [onPublic?'#/public':'#/home','🚩 健康驿站', true],
-    ['../soon.html?p=xiaoyuan','🌿 社区养老小院', false],
+    ['../pc/index.html#/h/INS-0003','🌿 社区养老小院', false],
     ['../laorenyuan/index.html','🏡 养老院', false]
   ];
   if (!current) items.push(['../index.html?next=yizhan','登录', false]);
