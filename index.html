@@ -53,21 +53,40 @@ a.cc .av{background:var(--gold);width:52px;height:52px}
 @media (min-width:1100px){.pils{grid-template-columns:repeat(2,1fr)}}
 a.pl{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;padding:6px 4px;border:3px solid var(--c);border-radius:16px;background:#fff;text-decoration:none;font-weight:800;font-size:1rem;text-align:center;line-height:1.25}
 a.pl span{font-size:1.9rem;line-height:1.2}a.pl:hover,a.pl:focus{background:#fffbea;outline:3px solid #f2a900}
-/* 3D / fallback */
-#cv{position:relative;width:100%;height:min(132vw,620px);min-height:420px;border-radius:20px;overflow:hidden;background:linear-gradient(#b9e6f4 0%,#e6f6ee 70%);box-shadow:0 6px 24px rgba(18,59,58,.14)}
+/* 3D / fallback — first screen. One finger scrolls the page; the canvas does not become a scroll trap. */
+#city.cityfirst{padding:0;border:none;background:transparent;margin:0 0 8px;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+#cv{position:relative;width:100%;height:min(58vh,520px);min-height:320px;border-radius:20px;overflow:hidden;background:linear-gradient(#b9e6f4 0%,#e6f6ee 70%);box-shadow:0 6px 24px rgba(18,59,58,.14)}
 @media (min-width:700px){#cv{height:min(72vh,600px);min-height:460px}}
 #cv .fb{position:absolute;inset:0;width:100%;height:100%}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden;touch-action:pan-y;cursor:grab}
 #cv.live #gl{visibility:visible}#cv.live .fb{display:none}
 #lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#lab a{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;background:rgba(255,255,255,.94);border:2px solid #2f9e83;border-radius:16px;padding:0 .6rem;font-weight:800;font-size:18px;line-height:32px;min-height:36px;color:#123b3a;text-decoration:none;box-shadow:0 2px 8px rgba(18,59,58,.18);will-change:transform}
+#lab a{position:absolute;left:0;top:0;pointer-events:auto;touch-action:pan-y;white-space:nowrap;background:rgba(255,255,255,.94);border:2px solid #2f9e83;border-radius:16px;padding:0 .6rem;font-weight:800;font-size:18px;line-height:32px;min-height:36px;color:#123b3a;text-decoration:none;box-shadow:0 2px 8px rgba(18,59,58,.18);will-change:transform}
 #lab a.big{font-size:20px;border-width:3px;line-height:36px;min-height:42px}
 #lab a.pl3{font-size:15px;line-height:26px;min-height:30px;padding:0 .4rem;border-width:2px;display:block;text-align:left;flex-direction:initial;font-weight:800}
 #lab a.ctr{white-space:normal;text-align:center;line-height:20px;font-size:17px;padding:.15rem .5rem;border-color:#e0a000;background:#fff6c8}
 #lab a.hot,#lab a:focus{background:#ffe9a8;outline:3px solid #f2a900}
 #hint{display:none;position:absolute;left:10px;top:8px;font-size:14px;color:#0f4a40;background:rgba(255,255,255,.75);border-radius:10px;padding:2px 8px;pointer-events:none;max-width:calc(100% - 130px)}
-#pp{display:none;position:absolute;right:10px;top:8px;min-width:48px;min-height:48px;border-radius:24px;border:2px solid #2f9e83;background:#fff;color:#0f5f50;font-size:16px;font-weight:800;padding:0 .8rem;cursor:pointer}
-#cv.live #hint,#cv.live #pp{display:block}
+#pp,#spin{display:none;position:absolute;min-width:48px;min-height:44px;border-radius:22px;border:2px solid #2f9e83;background:#fff;color:#0f5f50;font-size:16px;font-weight:800;padding:0 .7rem;cursor:pointer}
+#pp{right:10px;top:8px;min-height:48px;border-radius:24px}
+#spin{right:10px;bottom:8px}
+#spin.on{background:#2f9e83;color:#fff}
+#cv.live #hint,#cv.live #pp,#cv.live #spin{display:block}
+#cv.live #spin.mouse{display:none}
+.bar{background:#fff;border:2px solid #cfe7df;border-radius:18px;padding:8px 10px;margin:0 0 8px}
+.bar .brow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.login.mini{display:inline-block;width:auto;min-height:44px;line-height:44px;padding:0 1rem;margin:0;font-size:1.05rem;border-radius:14px}
+.bar .jump{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+a.chip{display:inline-block;background:#fff;border:2px solid #cfe7df;border-radius:14px;padding:.2rem .55rem;font-weight:800;font-size:.92rem;line-height:1.35;text-decoration:none;color:#0f5f50}
+a.chip:hover,a.chip:focus{background:#fffbea;outline:3px solid #f2a900}
+.barline{margin:.35rem 0 0;font-size:.95rem;color:#3b5b55;font-weight:700}
+.flow ol{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.flow li{margin:0}
+.flow a{display:block;min-height:44px;padding:.45rem .65rem;border:2px solid #2f9e83;border-radius:14px;background:#fff;font-weight:800;text-decoration:none;color:#0f5f50;line-height:1.35}
+.flow a:hover,.flow a:focus{background:#fffbea;outline:3px solid #f2a900}
+@media (min-width:800px){.flow ol{flex-direction:row}.flow li{flex:1 1 0}}
 #msg{display:none;margin-top:8px;text-align:center;font-size:1.05rem;background:#fff;border:2px solid var(--teal);border-radius:16px;padding:.4rem .6rem;line-height:1.45}
 #msg.on{display:block}#msg button{min-height:48px;border-radius:24px;border:2px solid var(--teal);background:#2f9e83;color:#fff;font-weight:800;font-size:1.1rem;padding:0 1.2rem;margin-top:.2rem;cursor:pointer}
 /* orgs */
@@ -82,7 +101,7 @@ details.lst h3{font-size:1.05rem;color:#2f7a6a;margin:.8rem 0 .1rem}details.lst 
 details.lst a{font-weight:800;color:#0f5f50;display:inline-block;min-height:44px;line-height:44px;padding:0 .3rem}details.lst span{color:#3b5b55;font-size:1rem}
 .nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.nav a{display:inline-block;min-height:48px;line-height:44px;padding:0 1.1rem;border-radius:14px;background:#fff;color:#0f5f50;border:2px solid #2f9e83;font-weight:800;text-decoration:none;font-size:1.02rem}
 .note{font-size:1rem;color:#4a5f5a;margin-top:.6rem}
-@media (max-width:600px){#lab a.pl3{display:none}h1{font-size:1.5rem}.w{padding:8px 10px 24px}.blk{padding:12px}}
+@media (max-width:600px){#lab a.pl3{display:none}#lab a.big{font-size:14px;line-height:26px;min-height:32px;padding:0 .4rem}h1{font-size:1.5rem}.w{padding:8px 10px 24px}.blk{padding:12px}#city.cityfirst{padding:0}}
 @media (prefers-reduced-motion:reduce){.fl,.breathe,.step,.av{animation:none}}
 svg.ico{display:inline-block;width:1em;height:1em;vertical-align:-0.18em;overflow:visible}
 svg.ico path:not([fill="none"]),svg.ico circle:not([fill="none"]),svg.ico rect:not([fill="none"]){fill:currentColor}
@@ -202,44 +221,54 @@ window.YHI = (function () {
     return '<a class="n" data-g="fb" data-k="' + k + '" href="' + href + '" aria-label="' + esc(aria) + '"><title>' + esc(aria) + '</title><g class="pop"><circle cx="' + x + '" cy="' + y + '" r="' + (R + 6) + '" fill="transparent"/><circle cx="' + x + '" cy="' + y + '" r="' + R + '" fill="#fff" stroke="' + stroke + '" stroke-width="5"/><circle class="rf" cx="' + x + '" cy="' + y + '" r="' + (R + 4) + '"/>'
       + YHI.glyph(ic, x, y, R * 1.15, stroke) + '<rect x="' + bx + '" y="' + by + '" width="' + w + '" height="' + (fs * 1.6) + '" rx="' + fs * 0.8 + '" fill="#fff" stroke="' + stroke + '" stroke-width="3"/><text class="lbl" x="' + x + '" y="' + (by + fs * 0.82) + '" font-size="' + fs + '">' + label + "</text></g></a>";
   }
+  function houseName(o) { return o && o.k === "hospital" ? "合作医院" : (o ? o.t : ""); }
   function fallback() {
-    var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：医院、健康驿站、养老院、社区养老小院围着中间的生活方式中心，下面是我的家。">';
-    h += '<ellipse cx="200" cy="240" rx="188" ry="206" fill="#cdeedd"/><ellipse cx="200" cy="240" rx="160" ry="180" fill="#f4fcf6"/><ellipse cx="200" cy="232" rx="120" ry="118" fill="none" stroke="#faf3df" stroke-width="14"/>';
-    var P = { hospital: [88, 100], clinic: [312, 100], lry: [80, 300], xiaoyuan: [320, 300] }, c = [200, 215];
-    ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { h += '<path class="fl" style="animation-delay:' + (-i * 0.4) + 's" stroke="#f2a900" stroke-width="5" opacity=".8" d="M' + P[k][0] + " " + P[k][1] + " Q 200 " + (i < 2 ? 150 : 255) + " " + c[0] + " " + c[1] + '"/>'; });
-    h += '<path class="fl" stroke="#17a2b8" stroke-width="5" opacity=".8" d="M200 270 L200 372"/>';
-    ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { var fs = O[k].t.length > 4 ? 15 : 22; h += fbLink(k, O[k].href, O[k].t + "：" + O[k].s, P[k][0], P[k][1], 34, O[k].ic, O[k].t, fs, "#2f9e83"); });
-    h += '<circle class="breathe" cx="200" cy="215" r="70" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
-    h += fbLink("center", D.center.href, "生活方式中心：六根标准支柱，另加认知·脑健康", 200, 205, 40, D.center.ic, "生活方式中心", 20, "#e0a000");
-    h += fbLink("home", LOGIN, "我的家：登录后进入自己的首页", 200, 380, 34, D.home.ic, "我的家", 22, "#e08a3c");
+    var h = '<svg class="fb" viewBox="0 0 400 460" preserveAspectRatio="xMidYMid meet" role="group" aria-label="生活方式健康城的平面图：我的家在中间，健康驿站、合作医院、养老院、社区养老小院均匀围在四周。点房子进入。">';
+    h += '<ellipse cx="200" cy="220" rx="188" ry="200" fill="#cdeedd"/><ellipse cx="200" cy="220" rx="160" ry="172" fill="#f4fcf6"/><ellipse cx="200" cy="220" rx="118" ry="108" fill="none" stroke="#faf3df" stroke-width="14"/>';
+    h += '<circle class="breathe" cx="200" cy="214" r="58" fill="url(#hg2)"/><defs><radialGradient id="hg2"><stop offset="0" stop-color="#fff2b8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>';
+    /* even square around the home. 驿站 and 小院 are a little larger. No connecting lines. */
+    var P = { clinic: [86, 78], hospital: [314, 78], lry: [314, 352], xiaoyuan: [86, 352] };
+    var R = { clinic: 42, hospital: 36, lry: 36, xiaoyuan: 42 };
+    ["clinic", "hospital", "lry", "xiaoyuan"].forEach(function (k) {
+      var name = houseName(O[k]);
+      var fs = name.length > 4 ? 15 : 20;
+      var sub = String(O[k].s || "").replace("和我的家在一条线上，", "");
+      h += fbLink(k, O[k].href, name + "：" + sub, P[k][0], P[k][1], R[k], O[k].ic, name, fs, "#2f9e83");
+    });
+    h += fbLink("home", LOGIN, "我的家：登录后进入自己的首页", 200, 200, 38, D.home.ic, "我的家", 22, "#e08a3c");
     return h + "</svg>";
   }
-  function instOrgs() { return D.orgs.filter(function (o) { return !o.homeLine; }); }
-  function homeOrgs() { return D.orgs.filter(function (o) { return o.homeLine; }); }
-  function orgCard(o) { return '<a class="oc" data-g="orgs" data-k="' + o.k + '" href="' + o.href + '"><span>' + o.ic + "</span><b>" + o.t + "</b><small>" + o.s + "</small></a>"; }
-  function orgs() {
-    return '<p class="sub" style="margin:.2rem 0 .4rem"><b>居家线</b>　我的家 + 健康驿站</p><div class="orgs">' + orgCard(D.home) + homeOrgs().map(orgCard).join("") + "</div>"
-      + '<p class="sub" style="margin:.9rem 0 .4rem"><b>机构线</b>　医院 · 养老院 · 社区养老小院</p><div class="orgs">' + instOrgs().map(orgCard).join("") + "</div>";
-  }
   function biglist() {
-    function li(x) { return '<li><a data-g="list" data-k="' + x.k + '" href="' + x.href + '">' + x.ic + " " + x.t + "</a> <span>" + (x.s || "") + "</span></li>"; }
-    var h = "<h3>陪着你的人</h3><ul>" + D.team.map(li).join("") + "</ul>";
-    h += "<h3>机构线（医院 · 养老院 · 社区养老小院）</h3><ul>" + instOrgs().map(li).join("") + li(D.center) + "</ul>";
-    h += "<h3>六根标准支柱，另加认知·脑健康（在生活方式中心里）</h3><ul>" + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-g="list" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + "</a></li>" : "") + "</ul>";
-    h += "<h3>居家线（我的家 + 健康驿站）</h3><ul>" + li(D.home) + homeOrgs().map(li).join("") + D.rooms.map(function (r) { return '<li><a data-g="list" data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
+    function li(x, label) {
+      var t = label || x.t;
+      var s = String(x.s || "").replace("和我的家在一条线上，", "");
+      return '<li><a data-g="list" data-k="' + x.k + '" href="' + x.href + '">' + x.ic + " " + t + "</a> <span>" + s + "</span></li>";
+    }
+    var by = {}; D.orgs.forEach(function (o) { by[o.k] = o; });
+    var houses = [D.home, by.clinic, by.hospital, by.lry, by.xiaoyuan].filter(Boolean);
+    var h = "<h3>房子</h3><ul>" + houses.map(function (x) { return li(x, houseName(x)); }).join("") + "</ul>";
+    h += "<h3>陪着你的人</h3><ul>" + D.team.map(function (x) { return li(x); }).join("") + "</ul>";
+    h += "<h3>生活方式中心</h3><ul>" + li(D.center) + D.pil.map(function (p) { return '<li><a data-g="list" data-k="' + p.k + '" href="' + p.href + '">' + p.ic + " " + p.full + "</a></li>"; }).join("") + (D.seventh ? '<li><a data-g="list" data-k="' + D.seventh.k + '" href="' + D.seventh.href + '">' + D.seventh.ic + " " + D.seventh.t + "</a></li>" : "") + "</ul>";
+    h += "<h3>我的家五间房</h3><ul>" + D.rooms.map(function (r) { return '<li><a data-g="list" data-k="' + r.k + '" href="' + r.href + '">' + r.ic + " " + r.t + "</a></li>"; }).join("") + "</ul>";
     return h;
   }
-  var h = '<div class="hero"><div class="l"><p class="brand">院后健康 · Yuanhou</p><h1>生活方式健康城（示例）</h1></div>'
-    + '<div class="r"><a class="login" data-g="top" data-k="login" href="' + LOGIN + '">🔑 登录，进入我的家</a><a class="jump" data-g="top" data-k="jump3d" href="#city">🌆 看 3D 健康城 ↓</a></div>'
-    + '<p class="one l">医生给建议，顾问做咨询，照护团队和家人一起陪着；「我的家」是你自己的，你是主人。</p></div>'
+  var TRY = "test/index.html?next=home#yh-test-accounts";
+  var PC = "test/pc/index.html#/enter";
+  var h = '<section class="blk cityfirst" id="city"><h1 class="sr">生活方式健康城（示例）</h1>'
+    + '<div id="cv">' + fallback() + '<canvas id="gl" aria-label="3D 城市：我的家在中间，健康驿站、合作医院、养老院、社区养老小院均匀围在四周。点建筑或名字进入。单指滑动翻页。"></canvas><div id="lab"></div><div id="hint">拖一拖 · 点一点进入</div><button id="pp" type="button" aria-label="暂停或继续转动">⏸ 暂停</button><button id="spin" type="button" aria-pressed="false" aria-label="用单指转动城市">转动</button></div><div id="msg" role="status"></div></section>'
+    + '<div class="bar" id="bar"><div class="brow"><a class="login mini" data-g="top" data-k="login" href="' + LOGIN + '">🔑 登录</a><a class="jump" data-g="top" data-k="try" href="' + TRY + '">试用账号（一键进入）</a></div>'
+    + '<div class="chips"><a class="chip" data-g="goal" data-k="record" href="' + PC + '">① 一份记录（以人为中心）</a><a class="chip" data-g="goal" data-k="center" href="#core">② 生活方式中心（日常照护 · 就医协助）</a><a class="chip" data-g="goal" data-k="med" href="' + PC + '">③ 医疗把关（医疗团队照护会议，可选）</a></div>'
+    + '<p class="barline">人在中间 · 每个房子一样，按需要的服务选</p></div>'
+    + '<section class="blk flow" id="flow"><ol>'
+    + '<li><a data-g="flow" data-k="reg" href="test/yizhan/index.html#/enter/manager">① 房子给新来的人登记</a></li>'
+    + '<li><a data-g="flow" data-k="link" href="test/yizhan/index.html#/claim/YZ-DEMO-CLAIM">② 如已有院后健康 / 家脉记录，找到并连上（本人同意 · 工作人员确认是同一人）</a></li>'
+    + '<li><a data-g="flow" data-k="one" href="' + PC + '">③ 一份记录</a></li>'
+    + "</ol></section>"
     + '<div class="grid">'
     + '<section class="blk" id="people"><h2>👪 陪着你的人</h2><p class="sub">先看到人：点谁都能进去</p>' + people() + "</section>"
     + '<section class="blk" id="loop"><h2>🏠 我的家 · 我是主人</h2><p class="sub">一个循环，一圈一圈围着你和你的家转</p>' + loopSvg() + rooms() + "</section>"
     + '<section class="blk core" id="core"><h2>🌼 生活方式中心 · 核心</h2><p class="flowtip">⇢ 循环里每一步，都用到这六根标准支柱，另加认知·脑健康</p>' + core() + "</section>"
     + "</div>"
-    + '<section class="blk" id="city"><h2>🌆 走进生活方式健康城（示例）</h2><p class="sub">拖一拖，转一转；点建筑或名字，就能进入对应的页面。这是示意图，用的都是示例数据。</p>'
-    + '<div id="cv">' + fallback() + '<canvas id="gl" aria-label="3D 城市示意图：地图和下面的大字入口可以进入同样的页面"></canvas><div id="lab"></div><div id="hint">拖一拖 · 点一点进入</div><button id="pp" type="button" aria-label="暂停或继续转动">⏸ 暂停</button></div><div id="msg" role="status"></div></section>'
-    + '<section class="blk" id="orgs"><h2>两条线</h2><p class="sub">居家线是我的家和健康驿站。机构线是医院、养老院、社区养老小院。医院仍在。</p>' + orgs() + "</section>"
     + '<section class="blk"><div class="use"><b>三种用法：</b><span>✍️ 自己记</span><span>🧑‍⚕️ 顾问陪</span><span>👩‍⚕️ 医生审阅</span></div></section>'
     + '<section class="blk"><details class="lst"><summary>大字列表（点这里也能进去）</summary>' + biglist() + "</details></section>"
     + '<p class="note">说明：全部是示例数据。每条建议都写明是谁给的、是否已审阅；网站不是 24 小时有人看护，医生的建议由医生本人给出并签名。</p>'
@@ -262,8 +291,7 @@ async function init() {
 var weak = (navigator.deviceMemory && navigator.deviceMemory <= 1) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.connection && navigator.connection.saveData);
 if (!hasGL()) fail("no WebGL");
 else if (weak) { window.__yhf.gl = "manual"; say("手机比较旧，没有自动打开 3D，免得变慢。想看的话点这里：", true); }
-else if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); init(); } }, { rootMargin: "300px 0px" }); io.observe(cv); }
-else window.addEventListener("load", function () { setTimeout(init, 800); });
+else init();
 window.__yhf.init3d = init;
 
 function start(THREE) {
@@ -322,11 +350,14 @@ function start(THREE) {
   var cross = function (g, c, x, y, z, s) { bx(g, 0.7 * s, 0.22 * s, 0.06, c, x, y, z); bx(g, 0.22 * s, 0.7 * s, 0.06, c, x, y, z); };
   function windows(g, n, y, z, w, c) { for (var i = 0; i < n; i++) bx(g, 0.28, 0.28, 0.05, c || 0x8fd3f4, -w + (2 * w) * (i / Math.max(1, n - 1)), y, z); }
 
-  /* five landmarks on a pentagon: hospital, clinic, nursing home, small courtyard, my home */
-  var ANG = { hospital: 126, clinic: 54, lry: 198, xiaoyuan: 342, home: 270 };
+  /* 我的家 in the centre. Four houses evenly around it (front-left, front-right, back-right, back-left). No connecting lines. */
+  var ANG = { clinic: 225, hospital: 315, lry: 45, xiaoyuan: 135 };
   var tops = {}, smoke = [];
   function build(k, fn, hitR, labelY, text, cls, href, aria, scale) {
-    var g = new THREE.Group(); g.position.copy(pos(ANG[k], R, 0)); faceCenter(g); g.scale.setScalar(scale || 1.45); fn(g); addHit(k, g, hitR, 1.2);
+    var g = new THREE.Group();
+    g.position.copy(k === "home" ? new V3(0, 0, 0) : pos(ANG[k], R, 0));
+    if (k !== "home") faceCenter(g);
+    g.scale.setScalar(scale || 1.45); fn(g); addHit(k, g, hitR, 1.2);
     scene.add(g); register(k, g, href);
     var wp = g.position.clone(); wp.y = labelY * g.scale.x; addLabel(k, text, cls, wp, href, aria); tops[k] = g.position.clone().setY(labelY * g.scale.x * 0.9); return g;
   }
@@ -334,11 +365,11 @@ function start(THREE) {
   build("hospital", function (g) {
     bx(g, 3.2, 2.0, 2.0, 0xf7fbff, 0, 1.0, 0); bx(g, 1.5, 1.2, 1.6, 0xeaf4fb, 0, 2.6, 0); bx(g, 3.4, 0.2, 2.2, 0x2ab7ca, 0, 2.05, 0); bx(g, 1.7, 0.18, 1.8, 0x2ab7ca, 0, 3.25, 0);
     cross(g, 0xe5484d, 0, 2.6, 0.82, 1.1); windows(g, 4, 1.3, 1.02, 1.1); bx(g, 0.6, 0.8, 0.06, 0x7fb6d9, 0, 0.4, 1.02);
-  }, 2.1, 4.2, "🏥 " + O.hospital.t, "big", O.hospital.href, "医院：" + O.hospital.s); /* icon via YHI */
+  }, 2.1, 4.2, "🏥 合作医院", "big", O.hospital.href, "合作医院：" + O.hospital.s);
   build("clinic", function (g) {
     bx(g, 2.4, 1.5, 1.8, 0xeafff4, 0, 0.75, 0); cone(g, 2.0, 1.1, 0x3fbf8f, 0, 2.05, 0, 4, Math.PI / 4); bx(g, 0.5, 0.75, 0.06, 0x7fcaa8, 0, 0.38, 0.93); windows(g, 2, 1.1, 0.93, 0.8, 0x9fe0c4);
     cyl(g, 0.06, 0.06, 1.5, 0x2f6b5e, 1.35, 2.3, 0); bx(g, 0.7, 0.42, 0.06, 0xf2a900, 1.75, 2.7, 0);
-  }, 1.8, 3.4, "🚩 " + O.clinic.t, "big", O.clinic.href, "健康驿站：" + O.clinic.s);
+  }, 1.8, 3.4, "🚩 " + O.clinic.t, "big", O.clinic.href, "健康驿站：" + O.clinic.s, 1.95);
   build("lry", function (g) {
     bx(g, 3.2, 1.4, 1.7, 0xfff1dc, 0, 0.7, 0); var r1 = cone(g, 2.3, 1.1, 0xf08a4b, 0, 1.95, 0, 4, Math.PI / 4); r1.scale.set(1.35, 1, 0.8);
     bx(g, 1.3, 1.0, 1.4, 0xffe6c2, -1.4, 0.5, 1.3); cone(g, 1.1, 0.7, 0xf08a4b, -1.4, 1.3, 1.3, 4, Math.PI / 4); bx(g, 0.35, 0.8, 0.35, 0xb5651d, 1.0, 2.3, -0.3); windows(g, 3, 0.9, 0.88, 1.1, 0xffd36b);
@@ -348,7 +379,7 @@ function start(THREE) {
     bx(g, 1.8, 1.1, 1.5, 0xf6ffe6, 0, 0.55, 0); cone(g, 1.6, 0.95, 0x6dbb6a, 0, 1.55, 0, 4, Math.PI / 4); bx(g, 0.4, 0.65, 0.06, 0x9fcf8f, 0, 0.33, 0.78);
     [[-1.7, 1.0], [1.7, 0.9]].forEach(function (t) { cyl(g, 0.12, 0.14, 0.7, 0x8b5a2b, t[0], 0.35, t[1]); sph(g, 0.55, 0x4fae6a, t[0], 1.1, t[1]); });
     for (var i = 0; i < 5; i++) sph(g, 0.1, [0xff8fa3, 0xffd36b, 0xffffff][i % 3], -0.8 + i * 0.4, 0.12, 1.3);
-  }, 1.8, 3.0, "🌿 " + O.xiaoyuan.t, "big", O.xiaoyuan.href, "社区养老小院：" + O.xiaoyuan.s);
+  }, 1.8, 3.0, "🌿 " + O.xiaoyuan.t, "big", O.xiaoyuan.href, "社区养老小院：" + O.xiaoyuan.s, 2.4);
   var roomCubes = [];
   build("home", function (g) {
     bx(g, 1.9, 1.3, 1.8, 0xfff6e6, 0, 0.65, 0); cone(g, 1.8, 1.2, 0xe08a3c, 0, 1.9, 0, 4, Math.PI / 4); bx(g, 0.5, 0.8, 0.06, 0xc58a52, 0, 0.4, 0.93); windows(g, 2, 0.9, 0.93, 0.6, 0xffd36b);
@@ -356,50 +387,9 @@ function start(THREE) {
     D.rooms.forEach(function (r, i) { var a = -80 + i * 40; var cubeG = new THREE.Group(); var px = 2.9 * Math.sin(a * Math.PI / 180), pz = 1.6 + 2.4 * Math.cos(a * Math.PI / 180) * 0.5;
       cubeG.position.set(px * 1.0, 0.7, -(1.9 + 0.5 * Math.cos(a * Math.PI / 180))); bx(cubeG, 0.8, 0.8, 0.8, rc[i], 0, 0, 0); g.add(cubeG); roomCubes.push(cubeG);
       var h = new THREE.Mesh(new THREE.SphereGeometry(0.75, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); h.userData.k = r.k; cubeG.add(h); pickables.push(h); items[r.k] = { g: cubeG, href: r.href, s: 1, base: 1 }; });
-  }, 2.0, 3.3, "🏠 " + D.home.t, "big", D.home.href, "我的家：登录后进入自己的首页", 1.5);
+  }, 2.0, 3.3, "🏠 " + D.home.t, "big", D.home.href, "我的家：登录后进入自己的首页", 1.55);
 
-  /* centre: lifestyle medicine flower + six pillars + loop ring */
-  var centre = new THREE.Group(); scene.add(centre);
-  var petals = new THREE.Group(); centre.add(petals);
-  for (var i = 0; i < 6; i++) { var pe = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mat(i % 2 ? 0xffd36b : 0xffc23f)); pe.scale.set(1.15, 0.22, 0.5); var a = i * 60 * Math.PI / 180; pe.position.set(Math.cos(a) * 1.15, 0.55, Math.sin(a) * 1.15); pe.rotation.y = -a; petals.add(pe); }
-  var core = sph(centre, 0.62, 0xffe08a, 0, 0.85, 0); core.material.emissive = new THREE.Color(0xffb800); core.material.emissiveIntensity = 0.55;
-  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd36b, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); glow.scale.set(5, 5, 1); glow.position.y = 1.0; centre.add(glow);
-  cross(centre, 0xffffff, 0, 2.15, 0, 1.0); centre.children[centre.children.length - 1].material.color.set(0xffffff);
-  addHit("center", centre, 1.9, 1.0); register("center", centre, D.center.href);
-  addLabel("center", "生活方式\n中心", "ctr", new V3(0, 0.6, 0), D.center.href, "生活方式中心：六根标准支柱，另加认知·脑健康");
-  labels[labels.length - 1].el.innerHTML = (window.YHI ? YHI.iconize("🌼") : "") + " 生活方式<br>中心";
-  var loopBeads = new THREE.Group(); centre.add(loopBeads);
-  var ringT = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.05, 8, 96), bmat(0xe0a000, 0.55)); ringT.rotation.x = Math.PI / 2; ringT.position.y = 0.3; centre.add(ringT);
-  for (var j = 0; j < 6; j++) { var b = sph(loopBeads, 0.2, 0xffffff, 3.0 * Math.cos(j * Math.PI / 3), 0.3, 3.0 * Math.sin(j * Math.PI / 3)); b.material.emissive = new THREE.Color(0xffb800); b.material.emissiveIntensity = 0.8; }
-  D.pil.forEach(function (p, i) {
-    var a = (i * 60 + 30) * Math.PI / 180, px = 4.9 * Math.cos(a), pz = 4.9 * Math.sin(a), g = new THREE.Group(); g.position.set(px, 0, pz);
-    cyl(g, 0.3, 0.38, 1.7, new THREE.Color(p.c), 0, 0.85, 0, 20); sph(g, 0.34, new THREE.Color(p.c), 0, 1.85, 0); bx(g, 0.9, 0.12, 0.9, 0xffffff, 0, 0.06, 0);
-    addHit(p.k, g, 1.3, 1.0); scene.add(g); register(p.k, g, p.href);
-    addLabel(p.k, p.ic + " " + p.t, "pl3", new V3(px, 2.45, pz), p.href, p.full + "（生活方式支柱之一）");
-  });
-  if (D.seventh) {
-    var sv = D.seventh, sa = 0, sr = 6.6, spx = sr * Math.cos(sa), spz = sr * Math.sin(sa), sg = new THREE.Group();
-    sg.position.set(spx, 0, spz);
-    cyl(sg, 0.3, 0.38, 1.7, new THREE.Color(sv.c), 0, 0.85, 0, 20); sph(sg, 0.34, new THREE.Color(sv.c), 0, 1.85, 0); bx(sg, 0.9, 0.12, 0.9, 0xffffff, 0, 0.06, 0);
-    addHit(sv.k, sg, 1.3, 1.0); scene.add(sg); register(sv.k, sg, sv.href);
-    addLabel(sv.k, sv.ic + " " + sv.t, "pl3", new V3(spx, 2.45, spz), sv.href, sv.full + "（第七支柱，和六根标准支柱互链）");
-  }
-
-  /* flows: gold = lifestyle services; cyan = results back home; purple = referral/review */
-  var flows = [];
-  function addFlow(p0, p1, lift, color, op, n, speed) {
-    var mid = p0.clone().lerp(p1, 0.5); mid.y += lift; var c = new THREE.QuadraticBezierCurve3(p0.clone(), mid, p1.clone());
-    scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.07, 6, false), bmat(color, op)));
-    var ps = []; for (var i = 0; i < n; i++) { var s = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: color })); scene.add(s); ps.push(s); }
-    flows.push({ c: c, ps: ps, n: n, speed: speed });
-  }
-  var centerTop = new V3(0, 1.2, 0);
-  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k, i) { addFlow(tops[k].clone().setY(1.4), centerTop, 2.6, 0xf2a900, 0.5, 3, 0.16 + i * 0.01); });
-  addFlow(centerTop, tops.home.clone().setY(1.6), 2.4, 0xf2a900, 0.5, 3, 0.17);
-  ["hospital", "clinic", "lry", "xiaoyuan"].forEach(function (k) { addFlow(tops[k].clone().setY(1.0), tops.home.clone().setY(1.3), 4.2, 0x17a2b8, 0.28, 2, 0.12); });
-  [["hospital", "clinic"], ["clinic", "xiaoyuan"], ["hospital", "lry"]].forEach(function (e) { addFlow(tops[e[0]].clone().setY(2.0), tops[e[1]].clone().setY(2.0), 2.2, 0x8a63d2, 0.5, 2, 0.14); });
-
-  /* real people walking the ring road */
+  /* people walking the ring road */
   var walkers = [], WC = [0x2f9e83, 0xe08a3c, 0x4a90d9, 0x8a63d2, 0xe0607e, 0x2f9e83, 0x4a90d9];
   WC.forEach(function (c, i) {
     var g = new THREE.Group(); put(g, new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 10), mat(c)), 0, 0.5, 0); sph(g, 0.19, 0xffd9b8, 0, 1.0, 0);
@@ -414,27 +404,80 @@ function start(THREE) {
   /* camera and interaction */
   var az = 0.0, el = 1.0, dist = 36, target = new V3(0, 0.8, 0), idleAt = 0, paused = false, W = 1, H = 1;
   function layout() {
-    var r = cv.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); renderer.setSize(W, H, false); labels.forEach(function (L) { L.w = 0; }); camera.aspect = W / H;
+    var r = cv.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); renderer.setSize(W, H, false); labels.forEach(function (L) { L.w = 0; L.fitted = false; L.el.style.fontSize = ""; L.el.style.lineHeight = ""; }); camera.aspect = W / H;
     var dh = 14.6 / (0.364 * camera.aspect), dv = 37; dist = Math.max(dh, dv); camera.updateProjectionMatrix();
   }
   function place() { camera.position.set(target.x + dist * Math.cos(el) * Math.sin(az), target.y + dist * Math.sin(el), target.z + dist * Math.cos(el) * Math.cos(az)); camera.lookAt(target); }
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pick(cx, cy) { var r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); var h = ray.intersectObjects(pickables, false); return h.length ? h[0].object.userData.k : null; }
-  var down = null;
-  canvas.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: e.pointerType }; idleAt = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
-  canvas.addEventListener("pointermove", function (e) {
-    if (down) { var dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; down.moved += Math.abs(dx) + Math.abs(dy); if (down.moved > 6) { az -= dx * 0.008; if (down.type === "mouse") el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); idleAt = performance.now(); } }
-    else if (e.pointerType === "mouse") setHot(pick(e.clientX, e.clientY));
+  var down = null, ptrs = {}, rotateOn = false;
+  function touchCount() { var n = 0; Object.keys(ptrs).forEach(function (id) { if (ptrs[id].type === "touch") n++; }); return n; }
+  function wantRotate(e) { return e.pointerType !== "touch" || rotateOn || touchCount() >= 2; }
+  canvas.addEventListener("pointerdown", function (e) {
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType };
+    var rotate = wantRotate(e);
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: e.pointerType, rotate: rotate };
+    idleAt = performance.now();
+    if (rotate) { try { canvas.setPointerCapture(e.pointerId); } catch (x) {} if (e.pointerType === "touch") e.preventDefault(); }
   });
-  function end(e, cancel) { if (!down) return; var d = down; down = null; idleAt = performance.now(); if (cancel) return; if (d.moved <= 6 && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) <= 8 && performance.now() - d.t < 700) { var k = pick(e.clientX, e.clientY); if (k && items[k]) location.href = items[k].href; } }
+  canvas.addEventListener("pointermove", function (e) {
+    if (ptrs[e.pointerId]) { ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY; }
+    if (e.pointerType === "touch" && !rotateOn && touchCount() >= 2) e.preventDefault();
+    if (!down || (down.id !== e.pointerId && !(e.pointerType === "touch" && touchCount() >= 2))) {
+      if (e.pointerType === "mouse") setHot(pick(e.clientX, e.clientY));
+      return;
+    }
+    if (e.pointerType === "touch" && !rotateOn && touchCount() >= 2 && !down.rotate) {
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, type: "touch", rotate: true };
+    }
+    if (down.type === "touch" && !down.rotate) { down.moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); return; }
+    var dx = e.clientX - down.lx, dy = e.clientY - down.ly; down.lx = e.clientX; down.ly = e.clientY; down.moved += Math.abs(dx) + Math.abs(dy);
+    if (down.moved > 6) { az -= dx * 0.008; if (down.type === "mouse" || rotateOn) el = Math.max(0.55, Math.min(1.3, el + dy * 0.005)); idleAt = performance.now(); }
+  }, { passive: false });
+  function end(e, cancel) {
+    if (e && e.pointerId != null) delete ptrs[e.pointerId];
+    if (!down || (e && down.id !== e.pointerId && touchCount() > 0)) { if (touchCount() < 2 && down && down.type === "touch" && !rotateOn) down.rotate = false; return; }
+    var d = down; down = null; idleAt = performance.now(); if (cancel || !e) return;
+    if (!d.rotate && d.moved > 8) return;
+    if (d.moved <= 6 && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) <= 8 && performance.now() - d.t < 700) { var k = pick(e.clientX, e.clientY); if (k && items[k]) location.href = items[k].href; }
+  }
   canvas.addEventListener("pointerup", function (e) { end(e, false); }); canvas.addEventListener("pointercancel", function (e) { end(e, true); });
   var pp = document.getElementById("pp");
   pp.addEventListener("click", function () { paused = !paused; pp.textContent = paused ? "▶ 继续转动" : "⏸ 暂停"; });
+  var spin = document.getElementById("spin");
+  function setSpin(on) { rotateOn = on; canvas.style.touchAction = on ? "none" : "pan-y"; if (spin) { spin.classList.toggle("on", on); spin.setAttribute("aria-pressed", on ? "true" : "false"); spin.textContent = on ? "滑动" : "转动"; } }
+  if (spin) spin.addEventListener("click", function () { setSpin(!rotateOn); });
+  var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  if (spin && !coarse) spin.classList.add("mouse");
+  var hintEl = document.getElementById("hint");
+  if (hintEl && coarse) hintEl.textContent = "单指翻页 · 双指转动";
   if (REDUCED || STILL) { paused = true; pp.textContent = "▶ 继续转动"; }
   if ("ResizeObserver" in window) new ResizeObserver(layout).observe(cv); else window.addEventListener("resize", layout);
 
   var tmp = new V3(), last = performance.now(), time = 0;
-  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; if (!L.w) { L.w = L.el.offsetWidth || 80; L.h = L.el.offsetHeight || 40; } x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(22, Math.min(H - 22, y)); L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)"; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); L.sx = x; L.sy = y; L.z = tmp.z; }
+  function fitLabel(L) {
+    if (L.fitted) return;
+    var measured = L.el.offsetWidth;
+    if (!measured) { L.w = 80; L.h = L.el.offsetHeight || 36; return; }
+    L.fitted = true;
+    L.w = measured; L.h = L.el.offsetHeight || 36;
+    var guard = 0;
+    while (L.w > W - 12 && guard < 5) {
+      var cur = parseFloat(getComputedStyle(L.el).fontSize) || 18;
+      L.el.style.fontSize = Math.max(12, Math.floor(cur * (W - 12) / L.w)) + "px";
+      L.w = L.el.offsetWidth || (W - 12); L.h = L.el.offsetHeight || 30; guard++;
+    }
+  }
+  function clampLabel(L, x, y) {
+    fitLabel(L);
+    var minX = L.w / 2 + 10, maxX = W - L.w / 2 - 10, minY = L.h / 2 + 48, maxY = H - L.h / 2 - 52;
+    if (minX > maxX) x = W / 2; else x = Math.max(minX, Math.min(maxX, x));
+    if (minY > maxY) { minY = L.h / 2 + 4; maxY = H - L.h / 2 - 4; }
+    if (minY > maxY) y = H / 2; else y = Math.max(minY, Math.min(maxY, y));
+    L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
+    L.sx = x; L.sy = y;
+  }
+  function project(L) { tmp.copy(L.p).project(camera); var x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H; L.z = tmp.z; L.el.style.zIndex = String(Math.round((1 - tmp.z) * 1000)); clampLabel(L, x, y); }
   /* Label fix (Dec 12): the 生活方式中心 tag sat on top of the flower and covered the pillars around it, and the 我的家 tag
      could land on the room cubes (at the sides / back while the city turns). Both tags are now moved to the nearest free spot,
      and every tag lets taps through to a pillar or room cube that is drawn in front of it. */
@@ -473,10 +516,9 @@ function start(THREE) {
         var best = null;
         for (var ci = 0; ci < cands.length && !best; ci++) if (!bad(cands[ci][0], cands[ci][1])) best = cands[ci];
         for (var rad = 12; !best && rad <= 260; rad += 8) { for (var di = 0; di < DIRS.length; di++) { var xx = cands[0][0] + DIRS[di][0] * rad, yy = cands[0][1] + DIRS[di][1] * rad * 0.8; if (!bad(xx, yy)) { best = [xx, yy]; break; } } }
-        if (best) { x = Math.max(L.w / 2 + 3, Math.min(W - L.w / 2 - 3, best[0])); y = Math.max(L.h / 2 + 3, Math.min(H - L.h / 2 - 3, best[1])); }
+        if (best) { x = best[0]; y = best[1]; }
         if (Math.abs(x - L.sx) > 1 || Math.abs(y - L.sy) > 1) moved = true;
-        L.sx = x; L.sy = y;
-        L.el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px) translate(-50%,-50%)";
+        clampLabel(L, x, y);
       }
       placed.push(rectOf(L, L.sx, L.sy));
       L.rect = rectOf(L, L.sx, L.sy);
@@ -495,9 +537,7 @@ function start(THREE) {
     var dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
     if (!paused && !down && now - idleAt > 2500) az += dt * 0.12;
     place();
-    petals.rotation.y += dt * 0.25; loopBeads.rotation.y -= dt * 0.5; glow.scale.setScalar(4.6 + Math.sin(time * 2) * 0.5); core.scale.setScalar(1 + Math.sin(time * 2) * 0.06);
     roomCubes.forEach(function (c, i) { c.position.y = 0.7 + Math.sin(time * 1.6 + i) * 0.08; c.rotation.y += dt * 0.5; });
-    flows.forEach(function (f) { for (var i = 0; i < f.n; i++) { var t = (time * f.speed + i / f.n) % 1; f.ps[i].position.copy(f.c.getPoint(t)); f.ps[i].scale.setScalar(0.6 + Math.sin(t * Math.PI) * 0.7); } });
     walkers.forEach(function (w) { w.a += w.w * dt; var x = RR * Math.cos(w.a), z = RR * Math.sin(w.a); w.g.position.set(x, Math.abs(Math.sin(time * 6 + w.ph)) * 0.08, z); w.g.rotation.y = -w.a + (w.w > 0 ? Math.PI : 0); });
     smoke.forEach(function (s) { var t = (time * 0.3 + s.o) % 1; s.m.position.y = 2.9 + t * 1.8; s.m.scale.setScalar(0.6 + t); s.m.material.opacity = 0.7 * (1 - t); });
     clouds.forEach(function (c, i) { c.position.x += dt * (0.6 + i * 0.1); if (c.position.x > 40) c.position.x = -40; });
@@ -507,6 +547,6 @@ function start(THREE) {
   }
   function sample() { renderer.render(scene, camera); var g = renderer.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4), seen = {}, n = 0, tot = 0; for (var i = 1; i < 24; i++) for (var j = 1; j < 24; j++) { g.readPixels(Math.floor(w * i / 24), Math.floor(h * j / 24), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); tot++; if (px[3] > 0) { n++; seen[px[0] + "," + px[1] + "," + px[2]] = 1; } } return { drawn: n, total: tot, colors: Object.keys(seen).length }; }
   layout(); place(); requestAnimationFrame(frame);
-  Object.assign(window.__yhf, { labels: labels.length, sample: sample, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid|cognition)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
+  Object.assign(window.__yhf, { labels: labels.length, sample: sample, setAz: function (v) { az = v; }, getAz: function () { return az; }, screen: function (k) { var L = labels.filter(function (l) { return l.k === k; })[0]; var h = null; if (items[k]) { var p = new V3(); items[k].g.getWorldPosition(p); p.y += k === "center" ? 1 : (items[k].base > 1 ? 1.2 * items[k].base : (/^(sleep|food|move|stress|connect|avoid|cognition)$/.test(k) ? 1.0 : 0.3)); p.project(camera); var r = canvas.getBoundingClientRect(); h = { x: r.left + (p.x * 0.5 + 0.5) * r.width, y: r.top + (-p.y * 0.5 + 0.5) * r.height }; } return h; }, pickAt: function (x, y) { return pick(x, y); }, labelRects: function () { return labels.map(function (L) { return { k: L.k, r: L.rect, pe: L.el.style.pointerEvents, shown: getComputedStyle(L.el).display !== "none" }; }); } });
 }
 </script></body></html>

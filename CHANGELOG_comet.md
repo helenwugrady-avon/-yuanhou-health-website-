@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-14 · Cursor** — 首页打开就是 3D 健康城（Helen 已批准，未合并）：去掉标题和「看 3D」按钮。我的家在中间，健康驿站、合作医院、养老院、社区养老小院均匀围在四周，没有连线；生活方式中心移出城，仍在下面的核心一栏。城下是登录、试用账号和三步。手机单指滑动翻页，标签留在画面里。登录页地图的大字列表不再分居家线、机构线。不改数据库。 / The front page opens on the 3D city: home in the centre, four houses evenly around it, no connecting lines. Phone scrolling is one finger. No database change. _(Where: GitHub index.html + test/city-map.js + test/index.html + test/soon.html)_
+
 - **2026-12-14 · Cursor** — 照护管理原型（WZ-1214-09，未合并，建在健康记录 PR #23 之上）：每人一页照护管理，挂在同一个人的编号上。生活方式团队照护会议为默认，院后健康医疗团队照护会议由本人或家人选择。就医协助四个大按钮写成每日任务；就诊任务上传病历、检查报告或处方（照片或 PDF）后才算完成，来源记为「上传」。测试库新增站点类型「合作医院」、示例·合作医院老年科，以及一键账号。不改用药规则，不重画身体图。 / Care-management prototype on the shared person record: two team meetings, visit-assist tasks, visit-file upload, and a sample partner-hospital door on the test database only. Body picture unchanged. _(Where: GitHub test/pc/ + supabase/migrations/20261214180000_yz_test_care_mgmt_1214_09.sql)_
 
 Master copy: Google Drive > Jiang > Houyuan Team Workspace_comet > 0_Start Here > 0c_CHANGELOG_comet.
