@@ -80,7 +80,7 @@ async function carePage(person, site, base) {
   var contactWho = pack.nurse_on_team ? "护士" : "房子负责人";
   var healthBase = site ? ("#/h/" + site + "/p/" + person.id + "/health") : ("#/home/" + person.id + "/health");
   var hidden = holo.has_hidden ? card("部分记录未授权", note("还有一些记录，当前这个身份看不到。小结只用看得到的记录。")) : "";
-  var badge = confirmed ? '<span class="tag-ai">团队已确认</span>' : '<span class="tag-ai">AI草稿，待团队确认</span>';
+  var badge = confirmed ? '<span class="tag-ok" style="display:inline-block;background:#dff3e6;color:#1d6b3a;border-radius:999px;padding:4px 10px;font-weight:800;margin:4px 0">✓ 团队已确认</span>' : '<span class="tag-ai">AI草稿，待团队确认</span>';
   var nurseLine = nurseOk ? note("护士已确认和医生有关的部分。") : note("和医生有关的部分，要等护士确认。");
   var condHtml = conditions.map(function (c) {
     var d = c.data || {};

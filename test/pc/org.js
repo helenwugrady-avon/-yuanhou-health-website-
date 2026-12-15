@@ -89,6 +89,7 @@ show = async function () {
 var origHouseHome = houseHome;
 houseHome = async function (site, onlyPeople) {
   var html = await origHouseHome(site, onlyPeople);
+  if (S.orgIds && S.orgIds.length) html = '<p><a class="big" href="#/myorgs">我的机构<small>看本机构的站点和同事</small></a></p>' + html;
   if (isHouseLead(site) || (S.current && S.current.login === "orglead")) {
     html += '<p><a class="big" href="#/h/' + site + '/matches">核对同名<small>同名同年的人，连到已有的一份记录</small></a></p>';
   }

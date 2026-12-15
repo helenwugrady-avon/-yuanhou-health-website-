@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#123b3a" />
 <link rel="icon" href="data:," />
-<title>养老院版 · Yuanhou - LaoRenYuan（构建 build v1 · 示例数据）</title>
+<title>养老院版（构建 v1 · 示例数据）</title>
 <style>
 /* Theme copied from the Houyuan test site (same CSS variables) */
 :root { color-scheme: light; --bg:#f5f2ec; --surface:#ffffff; --surface-alt:#efe7d8; --text:#1b2321; --dim:#535b58; --border:#e2ddd2; --teal:#1d6762; --deep:#123b3a; --accent-light:#e3efec; --green:#2e7a4f; --amber:#9a6b10; --amber-bg:#fbf3d9; --orange:#c2570b; --orange-bg:#fcefe2; --red:#a63d32; --red-bg:#fdf0ee; --green-bg:#eaf4ec; --shadow:0 1px 2px rgba(18,59,58,.05),0 6px 20px rgba(18,59,58,.05); }
@@ -164,7 +164,7 @@ main{padding-bottom:8rem}
 </style>
 </head>
 <body>
-<div class="samplebar">示例数据 · 全部为虚构 · 非真实老人 SAMPLE DATA · BUILD 构建 build v1</div>
+<div class="samplebar">示例数据 · 全部为虚构 · 非真实老人 · 构建 v1</div>
 <header class="appbar" id="appbar"></header>
 <main id="app"></main>
 <nav class="bottom" id="bottom" hidden></nav>
@@ -820,7 +820,7 @@ function renderBottom(role, cur){
 
 /* ---- Role picker (entry) ---- */
 function viewPicker(){
-  renderBar({title:"养老院版 · Yuanhou - LaoRenYuan", sub:"构建 build v1（按已定稿的原型 v4）· 请选择身份进入", switchRole:false});
+  renderBar({title:"养老院版", sub:"构建 v1（按已定稿的原型 v4）· 请选择身份进入", switchRole:false});
   bottom.hidden = true;
   var html = '<section class="card hero"><h1>养老院版 · 角色首页</h1>'
     + '<p>在现有平台上增加的「养老院」模块：一位老人一份档案，每个角色登录后进入自己的首页。任何角色的操作都会写回老人档案，其他角色马上看到。</p>'
@@ -838,10 +838,10 @@ function viewPicker(){
   html += '</div>';
   html += '<section class="card"><h3>评估 → 等级 → 时刻表（v2 起）</h3><p class="small muted">护士或医生录入简化能力评估 → 能力等级和巡查频次自动改变 → 每日健康时刻表自动重算 → 发布后护工看到新任务。<b>锁：无基线报告，时刻表不能发布。</b>从「护士」或「医生」首页进入。</p></section>';
   html += '<section class="card"><h3>老人档案（共用）</h3><p class="small muted">基本信息 · 国标能力等级 · 九防风险 · 健康风险四级 · 每日时刻表 · 任务打卡 · 用药医嘱与给药记录 · 警示 · 交接班 · 家属通知。护工、护士、医生、家属、管理层各自看到与自己相关的部分。</p>'
-    + '<details><summary class="small">原型说明 · About this prototype</summary><p class="small">Build candidate v1 (构建 build v1), made from the approved prototype v4, of the nursing-home module added on top of the current Yuanhou site. Each role has its own front page; all pages read and write one shared resident file, saved to the shared test database (本机浏览器留一份缓存）。Sample data only. <a href="../index.html">← 返回主站 Back to main site</a> 页面时钟用本机当前时间；测试时可在地址后加 ?clock=12:00。The page clock uses the real time; tests can add ?clock=12:00.</p><p class="small">· 数据：养老院老人的数据保存到共享的测试数据库（Supabase 的 lry_ 表，与主站同一个测试项目），本机浏览器只留缓存；连不上数据库时先用本机数据。正式版要把养老院字段挂在同一个患者编号上。<br>· 权限：原型只在页面上限制（前端跳转）；正式版必须在数据库层做隔离。<br>· 标签：常设风险只用风险标签和颜色（如「噎食风险·高」）；「紧急 / 较重 / 关注 / 提示」只用于事件。</p></details>'
+    + '<details><summary class="small">原型说明</summary><p class="small">构建 v1，按已定稿的原型 v4 做成，是加在院后健康网站上的养老院模块。每个岗位有自己的首页；所有页面读写同一份共用的老人档案，保存到共享的测试数据库（本机浏览器留一份缓存）。只用示例数据。<a href="../index.html">← 返回主站</a> 页面时钟用本机当前时间；测试时可在地址后加 ?clock=12:00。页面时钟用真实时间。</p><p class="small">· 数据：养老院老人的数据保存到共享的测试数据库（Supabase 的 lry_ 表，与主站同一个测试项目），本机浏览器只留缓存；连不上数据库时先用本机数据。正式版要把养老院字段挂在同一个患者编号上。<br>· 权限：原型只在页面上限制（前端跳转）；正式版必须在数据库层做隔离。<br>· 标签：常设风险只用风险标签和颜色（如「噎食风险·高」）；「紧急 / 较重 / 关注 / 提示」只用于事件。</p></details>'
     + '<p class="tiny muted">恢复示例数据：请用「护理主管」或「院长」进入，在页面底部操作（只有这两个角色可以恢复、导出、导入）。</p></section>';
   html += resetFoot();
-  html += '<p class="foot">Yuanhou - LaoRenYuan version · Kiwi 构建 build v1 · 2026-12-11 · 构建候选，未上线</p>';
+  html += '<p class="foot">养老院版 · Kiwi 构建 v1 · 2026-12-11 · 构建候选，未上线</p>';
   app.innerHTML = html;
 }
 
@@ -1632,7 +1632,7 @@ function addBtn(act, label, arg){ return '<button class="btn sm addb" data-act="
 function resetFoot(){
   var role = getRole();
   if(!role || role==="f1") return '';   /* Duet v3 item 1: no change log, export, import or restore for families (or before sign-in) */
-  if(isMgmt(role)) return '<p class="foot"><button class="btn sm" data-act="reset">↺ 恢复示例数据 / Reset sample data</button><br><span class="tiny">原型编辑：可以添加、修改、删除任务和自定义字段；所有修改只保存在本机浏览器，点这里可以恢复。恢复、导出、导入只有护理主管和院长可以做。</span><br><button class="btn sm" data-act="gochanges" style="margin-top:.3rem">📒 改动记录 · 导出 / 导入</button></p>';
+  if(isMgmt(role)) return '<p class="foot"><button class="btn sm" data-act="reset">↺ 恢复示例数据</button><br><span class="tiny">原型编辑：可以添加、修改、删除任务和自定义字段；所有修改只保存在本机浏览器，点这里可以恢复。恢复、导出、导入只有护理主管和院长可以做。</span><br><button class="btn sm" data-act="gochanges" style="margin-top:.3rem">📒 改动记录 · 导出 / 导入</button></p>';
   return '<p class="foot"><span class="tiny">改错了？请找护理主管或院长恢复示例数据。</span><br><button class="btn sm" data-act="gochanges" style="margin-top:.3rem">📒 '+(isCg(role)?'我的改动记录':'改动记录（与我有关）')+'</button></p>';
 }
 function residentOptions(sel, includeShift, cg){
@@ -1817,7 +1817,7 @@ function changesBlock(role){
   } else
   html += '<section class="card"><div class="grid2"><button class="btn pri" data-act="exp-json">⬇ 导出改动（JSON）</button><button class="btn pri" data-act="exp-csv">⬇ 导出改动（CSV/Excel）</button></div>'
     + '<div style="margin-top:.4rem"><label class="btn sm" style="display:inline-block">⬆ 导入改动（JSON）<input type="file" id="imp-file" accept=".json,application/json" style="display:none" data-act="imp-file"></label></div>'
-    + '<p class="tiny muted">导出的文件保存在本机「下载」文件夹，可以上传到 LaoRenYuan 云端文件夹保存，用来改进程序。如果一次点了两个导出、浏览器只下载了一个文件，请允许「下载多个文件」，或分开再点一次。导入会先确认，然后用文件里的数据替换本机原型数据（只在本机浏览器，不连接数据库）。</p></section>';
+    + '<p class="tiny muted">导出的文件保存在本机「下载」文件夹，可以上传到养老院版的云端文件夹保存，用来改进程序。如果一次点了两个导出、浏览器只下载了一个文件，请允许「下载多个文件」，或分开再点一次。导入会先确认，然后用文件里的数据替换本机原型数据（只在本机浏览器，不连接数据库）。</p></section>';
   html += '<section class="card small">'+(cs.length?'<table class="tb"><tr><th>#</th><th>时间</th><th>角色</th><th>类型</th><th>内容</th></tr>'+cs.map(function(c){ return '<tr><td>'+c.n+'</td><td>'+esc(c.real)+'<div class="tiny muted">示例 '+esc(c.proto)+'</div></td><td>'+esc(c.role)+'</td><td>'+esc(c.kind)+'</td><td>'+esc(c.text)+'</td></tr>'; }).join("")+'</table>':'<p class="muted">还没有改动。</p>')+'</section>';
   return html;
 }
@@ -1952,7 +1952,7 @@ document.addEventListener("click", function(e){
   if(act==="modalbg"){ if(e.target===b) closeModal(); return; }
   if(act==="close"){ closeModal(); return; }
   if(act==="login"){ return; /* 点选身份、不要密码，不再是入口 */ }
-  if(act==="switch"){ setRole(""); go("#/"); render(); return; }
+  if(act==="switch"){ setRole(""); try{ localStorage.removeItem(LRY_MAIN_SES_KEY); }catch(e){} lrySetVia(null); lrySetDemo(false); go("#/"); var c8=(sb&&sb.auth)?sb:null; if(c8){ c8.auth.signOut().then(function(){ lrySbUser=null; render(); }).catch(function(){ lrySbUser=null; render(); }); } else { lrySbUser=null; render(); } return; }
   if(act==="back"){ go(b.getAttribute("data-to")); return; }
   if(act==="nav"){ var to=b.getAttribute("data-to"); if(to==="home" && typeof lryTabSel!=="undefined"){ Object.keys(lryTabSel).forEach(function(k){ if(k.indexOf(role+"|home")===0) delete lryTabSel[k]; }); } if(to==="report"){ reportModal(); return; } go("#/"+to); return; }
   if(isReadOnly(role) && act!=="modalbg" && act!=="close" && act!=="login" && act!=="switch" && act!=="back" && act!=="nav" && act!=="openres" && act!=="gochanges"){ toast(role==="au1"?"审核员只复核，不能修改记录":"健康管理师只能查看，不能修改"); return; }
@@ -2269,7 +2269,7 @@ function viewHealth(view){
 function viewAuditor(view){
   renderBar({title:"审核员 · 只复核", sub:STAFF.au1.name+" · 复核院长的记录，不能修改"});
   renderBottom("au1", "home");
-  var html = '<section class="card small">审核员只做复核，不能修改用药、任务或其他记录。复核时限：示例，待确认。没有审核员时，由巡诊医生复核院长的记录。</section>';
+  var html = '<section class="card small">审核员只做复核，不能修改用药、任务或其他记录。早班护士要在 4 小时内复核夜班给药。没有审核员时，由巡诊医生复核院长的记录。</section>';
   html += '<div class="sec"><h2><span class="dot"></span>老人名单（只读）</h2></div>' + bySeverity(DB.residents).map(function(r){ return residentCard(r); }).join("");
   app.innerHTML = html;
 }
@@ -2403,7 +2403,7 @@ function lryResolveSession(){
   return null;
 }
 function lryShowWaiting(){
-  renderBar({title:"养老院版 · Yuanhou - LaoRenYuan", sub:"正在确认登录", switchRole:false});
+  renderBar({title:"养老院版", sub:"正在确认登录", switchRole:false});
   bottom.hidden = true;
   app.innerHTML = '<section class="card hero"><h1>正在进入…</h1><p>正在用您已登录的账号进入养老院版。</p></section>';
 }
@@ -2459,17 +2459,17 @@ function lryAlignEntry(){
 }
 
 function lryViewSigninPrompt(){
-  renderBar({title:"养老院版 · Yuanhou - LaoRenYuan", sub:"院后健康主平台的一个模块 · 请先登录主站", switchRole:false});
+  renderBar({title:"养老院版", sub:"院后健康主平台的一个模块 · 请先登录主站", switchRole:false});
   bottom.hidden = true;
   app.innerHTML = '<section class="card hero"><h1>请先从主站登录</h1>'
     + '<p>养老院版是院后健康主平台里的一个模块，用同一个登录。您还没有在主站登录（或登录已经退出），所以这里先停一下。</p>'
     + '<p><a class="btn pri" href="../index.html?next=laorenyuan" style="display:inline-block;text-decoration:none;padding:.6rem 1.3rem;border-radius:10px;background:#fff;color:#123b3a">去主站登录 →</a></p>'
     + '<p class="small" style="color:#fff">登录后会回到这一页，并按岗位进入：护士看给药，护理主管看全院安排，院长看全院，审核员只复核，健康管理师只查看，护工看自己负责的老人，家属看自己的家人。</p></section>'
     + '<p class="small">请先在主站登录。登录后会按岗位进入这一页。</p>'
-    + '<p class="foot">Yuanhou - LaoRenYuan · 平台对齐版（2026-12-12）</p>';
+    + '<p class="foot">养老院版 · 平台对齐版（2026-12-12）</p>';
 }
 function lryViewNoSeat(via){
-  renderBar({title:"养老院版 · Yuanhou - LaoRenYuan", sub:"主站登录："+(via.name||""), switchRole:false});
+  renderBar({title:"养老院版", sub:"主站登录："+(via.name||""), switchRole:false});
   bottom.hidden = true;
   var future = {dietitian:1, rehab_therapist:1, psychologist:1, lifestyle_navigator:1};
   var roleZh = LRY_ROLE_ZH[via.role_code] || via.role_code || "";
@@ -2481,7 +2481,7 @@ function lryViewNoSeat(via){
   app.innerHTML = '<section class="card hero"><h1>这个岗位不在养老院工作</h1><p>'+esc(msg)+'</p>'
     + '<p><a class="btn pri" href="../index.html" style="display:inline-block;text-decoration:none;padding:.6rem 1.3rem;border-radius:10px">回主站</a></p></section>'
     + '<p class="small">请回主站继续。这一页不再提供免密选身份。</p>'
-    + '<p class="foot">Yuanhou - LaoRenYuan · 平台对齐版（2026-12-12）</p>';
+    + '<p class="foot">养老院版 · 平台对齐版（2026-12-12）</p>';
 }
 viewPicker = function(){
   if(!lryAuthReady){ lryShowWaiting(); return; }
@@ -2570,8 +2570,8 @@ function lryReviewSection(){
     if(x.reviewFor==="auditor" || x.by==="m1") return me==="au1" || me==="m1" || me==="m2" || me==="n1" || (me==="d1" && !lryAuditorExists());
     return me!=="au1";
   });
-  if(!list.length) return '<div class="sec"><h2>📝 待复核</h2><span class="r">0 条 · 时限：示例，待确认</span></div><section class="card small"><p class="small muted">目前没有待复核的记录。夜班记录，以及院长当班写下的记录，会出现在这里。复核时限：示例，待确认。</p></section>';
-  return '<div class="sec"><h2>📝 待复核</h2><span class="r">'+list.length+' 条 · 时限：示例，待确认</span></div><section class="card">'
+  if(!list.length) return '<div class="sec"><h2>📝 待复核</h2><span class="r">0 条 · 早班护士 4 小时内复核夜班给药</span></div><section class="card small"><p class="small muted">目前没有待复核的记录。夜班记录，以及院长当班写下的记录，会出现在这里。早班护士要在 4 小时内复核夜班给药。</p></section>';
+  return '<div class="sec"><h2>📝 待复核</h2><span class="r">'+list.length+' 条 · 早班护士 4 小时内复核夜班给药</span></div><section class="card">'
     + list.map(function(x){
         var act;
         if(!lryCanReviewItem(me, x)){
@@ -2579,7 +2579,7 @@ function lryReviewSection(){
         } else {
           act = '<button class="btn sm pri" data-lryact="reviewok" data-kind="'+esc(x.kind)+'" data-id="'+esc(x.id)+'">已复核</button>';
         }
-        return '<div class="row"><div class="c"><b>'+esc(x.kind)+'</b> · '+esc(x.label)+'<div class="tiny muted">'+esc(x.who)+' · 待复核 · 时限：示例，待确认</div></div><div class="a">'+act+'</div></div>';
+        return '<div class="row"><div class="c"><b>'+esc(x.kind)+'</b> · '+esc(x.label)+'<div class="tiny muted">'+esc(x.who)+' · 待复核 · 早班护士 4 小时内复核夜班给药</div></div><div class="a">'+act+'</div></div>';
       }).join("") + '</section>';
 }
 
@@ -2611,7 +2611,7 @@ function lryTabify(){
     else if(role==="d1") want = "待签发";
     else if(role==="f1") want = "每日小结";
     for(var j=0;j<titles.length;j++){ if(want && titles[j].indexOf(want)>=0){ active = j; break; } }
-    if(role==="n1" || isMgmt(role) || role==="au1"){ for(var k=0;k<titles.length;k++){ if(titles[k].indexOf("待复核")>=0 && segs[k].indexOf("时限：示例，待确认")>=0 && segs[k].indexOf(">0 条")<0){ active = k; break; } } }
+    if(role==="n1" || isMgmt(role) || role==="au1"){ for(var k=0;k<titles.length;k++){ if(titles[k].indexOf("待复核")>=0 && segs[k].indexOf("早班护士 4 小时内复核夜班给药")>=0 && segs[k].indexOf(">0 条")<0){ active = k; break; } } }
   }
   var barHtml = '<p class="lry-tabs-hint">标签较多时可以换行，也可以左右滑动</p><div class="lry-tabs" role="tablist">' + titles.map(function(t,i){ return '<button type="button" class="lry-tab'+(i===active?" on":"")+'" data-lryact="tab" data-i="'+i+'">'+esc(t)+'</button>'; }).join("") + '</div>';
   var bodyHtml = segs.map(function(s,i){ return '<div class="lry-panel" id="lry-panel-'+i+'"'+(i===active?"":' style="display:none"')+'>'+s+'</div>'; }).join("");
@@ -2671,7 +2671,13 @@ document.addEventListener("click", function(e){
   if(via && via.via==="main" && !lryDemoOpen()){
     if(e.stopPropagation) e.stopPropagation();
     if(e.preventDefault) e.preventDefault();
-    location.href = "../index.html";
+    /* Round 8: 「切换角色」回到养老院的一点进入，换一个测试账号；「切换角色 → 看护工首页」仍按原来的做法 */
+    if((b.textContent||"").indexOf("看护工首页")>=0){ location.href = "../index.html"; return; }
+    try{ localStorage.removeItem(LRY_MAIN_SES_KEY); }catch(err){}
+    setRole(""); lrySetVia(null); go("#/");
+    var c9 = sb;
+    if(c9 && c9.auth && c9.auth.signOut){ c9.auth.signOut().then(function(){ lrySbUser=null; render(); }).catch(function(){ lrySbUser=null; render(); }); }
+    else { lrySbUser=null; render(); }
   }
 }, true);
 
@@ -2707,7 +2713,7 @@ document.addEventListener("click", function(e){
       var gate = {kind:kind, id:id, label:"", who:rec.by?whoRole(rec.by):"", by:rec.by||"", reviewFor:rec.reviewFor||""};
       if(!lryCanReviewItem(role, gate)){ toast(rec.by==="m1" ? (lryAuditorExists()?"院长的记录由审核员复核":"目前没有审核员，由巡诊医生复核") : "这个岗位不能复核这条记录"); render(); return; }
       rec.review=""; rec.reviewBy = role; rec.reviewAt = now();
-      logIt(role, "复核通过："+kind+" · "+id+"（记录人："+(rec.by?whoRole(rec.by):"")+"；复核人："+whoRole(role)+"；时限：示例，待确认）");
+      logIt(role, "复核通过："+kind+" · "+id+"（记录人："+(rec.by?whoRole(rec.by):"")+"；复核人："+whoRole(role)+"；早班护士 4 小时内复核夜班给药）");
       save(DB);
     }
     render(); return;

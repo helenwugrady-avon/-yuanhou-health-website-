@@ -138,7 +138,7 @@ async function healthPage(person, site, base) {
   var add = healthCanAdd(site) ? '<a class="big" href="' + base + '/add">添加一条记录<small>点一项，填一个数</small></a><a class="big" href="' + base + '/upload">上传一份报告<small>照片或文件，和这条记录放在一起</small></a>' : "";
   if (S.lastHealthId) add += btnG("health-hide", "收起我刚加的这一条", ' data-id="' + S.lastHealthId + '"');
   return hidden + card("健康记录", note(esc(holo.label || "筛查提示，不是诊断；只做就医协助")) + note("我的家和每座房子看的是同一份。") + holoHtml(base, holo.systems || [])) +
-    card("点一个系统", bodyBtns + other) + card("按支柱看", pillars || note("还没有。")) + (add ? card("记一条", add) : "");
+    card("点一个系统", bodyBtns + other) + card("按支柱看", pillars || note("还没有。")) + (add ? card(site && isAideViewer() ? "记一条：看到的情况" : "记一条", site && isAideViewer() ? note("护工只记看到的情况：吃饭、睡眠、情绪、活动。不写诊断，也不写用药。") + '<a class="big" href="' + base + '/add">记一条看到的情况<small>吃饭、睡眠、情绪、活动</small></a>' : add) : "");
 }
 
 function pillarForSystem(block, s) {
