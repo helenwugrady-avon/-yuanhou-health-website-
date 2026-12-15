@@ -43,7 +43,10 @@ var ZH = {
   dose_only_by_give_dose: "发药只能用「发这一剂」记下。",
   aide_remind_only: "在健康驿站和我的家，护工只提醒吃药，不发药，也看不到药名和剂量。",
   repeat_nurse_only: "「今天再发一次」只有护士、护理主管或医师可以做。",
-  invite_self_agent_or_child_only: "只有本人、本人登记的代理人或子女可以邀请或取消邀请技术团队。",
+  invite_self_agent_or_child_only: "只有本人或本人登记的代理人可以邀请或取消邀请技术团队。",
+  invite_self_or_agent_only: "只有本人或本人登记的代理人可以邀请或取消邀请技术团队。",
+  hospital_only: "只有合作医院可以发送转介。",
+  bad_target: "请选择要转到的服务房子。",
   dose_already_given_today: "这种药今天已经发过了。要再发一次，请再确认一次。",
   revoke_self_agent_or_child_only: "这份同意只能由本人、本人登记的代理人或子女撤回。",
   override_self_or_agent_only: "只有本人或本人登记的代理人能不同意这次签名。",
@@ -484,13 +487,14 @@ async function allHousesPage() {
   var list = await rpc("yz_all_houses", {});
   var intro = S.webteam
     ? card("全部房子", note("技术团队可以查看每一座服务房子和病人的页面。我的家的页面、照片和视频，只有家人邀请以后才能看。打开一个人的页面时，这次查看会被记下。不能分配岗位，也不能改用药。") + '<p><a class="btn" href="#/audit">审计日志</a></p>')
-    : card("各店总览", note("总负责人可以查看本公司各店的病人资料、照护、评估、用药和剂量、服务历史和同意。只能看，不能录入、上传或改用药。家人自己的页面和故事不在这里。"));
+    : card("各店总览", note("总负责人只看各店的总数，不看姓名、记录和剂量。家人自己的页面和故事不在这里。"));
   var rank = { "INS-0004": 0, "INS-0003": 1, "INS-0002": 2, "INS-0006": 3, "INS-0005": 4 };
   var ordered = (list || []).slice().sort(function (a, b) { return (rank[a.site_id] == null ? 9 : rank[a.site_id]) - (rank[b.site_id] == null ? 9 : rank[b.site_id]); });
   var html = intro;
   ordered.forEach(function (h) {
     var body = note("正在服务 " + h.services_current + " 人 · 一共 " + h.people + " 人");
     if (h.site_id === "INS-0005" && S.lead && !S.webteam) body += note("家人自己的页面和故事不在这里。");
+    else if (S.lead && !S.webteam) body += note("员工 " + (h.staff_active || 0) + " 人 · 记录 " + (h.entries || 0) + " 条 · 评估 " + (h.assessments || 0) + " 次");
     else body += '<a class="big" href="#/h/' + h.site_id + '">打开' + esc(h.display_name) + "</a>";
     html += card(esc(h.display_name), body);
   });
@@ -665,6 +669,11 @@ async function profilePage(person, self) {
   var readOnly = S.webteam || (self && self.id !== person.id && false);
   if (S.webteam) readOnly = true;
   var own = self && self.id === person.id;
+  var agentHere = false;
+  if (!own && S.familySide && !S.webteam) {
+    try { agentHere = !!(await rpc("yz_consent_rights", { person: person.id })).is_agent; } catch (e) { agentHere = false; }
+  }
+  if (agentHere) own = true; /* 代理人可以做本人能做的事，用药除外 */
   var canEdit = !S.webteam && (own || S.familySide);
   var famEdit = canEdit && !own;
   var corr = famEdit ? await correctionCard(person) : "";
@@ -691,15 +700,16 @@ async function profilePage(person, self) {
       return '<button type="button" class="big" data-act="open-rel" data-id="' + c.relative_id + '">' + esc(c.relation_label || "") + " · " + esc(c.display_name) + "<small>" + (c.can_open ? "可以打开页面" : "按分享的范围看") + "</small></button>";
     }).join("") || note("还没有连上的家人。")));
   }
-  var whoLine = own ? "这是您自己的页面" : "您是家人，正在看这一位";
+  var whoLine = agentHere ? "您是本人登记的代理人，可以像本人一样处理这一位的事（用药除外）" : (own ? "这是您自己的页面" : "您是家人，正在看这一位");
   var inviteCard = "";
   if (!S.webteam) {
     var inv = null;
     try { inv = await rpc("yz_webteam_invite_get", { person: person.id }); } catch (e) { inv = null; }
     if (inv) {
-      var st = inv.invited ? "现在：已邀请。技术团队可以打开这一位我的家的页面、照片和视频，每次查看都会记下。" : "现在：没有邀请。技术团队打不开这一位我的家的页面、照片和视频。";
-      var ib = inv.can_change ? "<p>" + (inv.invited ? btnG("webteam-invite", "取消邀请技术团队", ' data-person="' + person.id + '" data-on="0"') : btn("webteam-invite", "邀请技术团队查看", ' data-person="' + person.id + '" data-on="1"')) + "</p>" : note("只有本人、本人登记的代理人或子女可以改这个邀请。");
-      inviteCard = card("邀请技术团队", note("技术团队平时看不到我的家。需要帮忙时，可以邀请他们查看；随时可以取消。") + "<p>" + st + "</p>" + ib);
+      var untilTxt = inv.until ? "邀请到 " + when(inv.until) + " 为止，7 天后自动到期。" : "邀请 7 天后自动到期。";
+      var st = inv.invited ? "现在：已邀请。技术团队只能查看这一位我的家的页面、照片和视频，不能改。每次查看都会记下。" + untilTxt : "现在：没有邀请。技术团队打不开这一位我的家的页面、照片和视频。";
+      var ib = inv.can_change ? "<p>" + (inv.invited ? btnG("webteam-invite", "取消邀请技术团队", ' data-person="' + person.id + '" data-on="0"') : btn("webteam-invite", "邀请技术团队查看", ' data-person="' + person.id + '" data-on="1"')) + "</p>" : note("只有本人或本人登记的代理人可以改这个邀请。");
+      inviteCard = card("邀请技术团队", note("技术团队平时看不到我的家。需要帮忙时，本人或登记的代理人可以邀请他们查看，7 天后自动到期，也可以随时取消。技术团队只能看，不能改。") + "<p>" + st + "</p>" + ib);
     }
   }
   return inviteCard + card(esc(person.display_name), note(whoLine + " · " + (person.yh_no ? "编号 " + esc(person.yh_no) + " · " : "") + esc(houseName(person.institution_id)) + " · " + (person.claimed_by ? "已认领" : "待认领")) + fields) + corr + card("接下来", links) + fam + card("分享给服务房子", shareHouses);
@@ -935,6 +945,7 @@ async function houseRouter(r) {
     if (S.lead) return gate("总负责人不看家人自己的页面，也不看故事。");
     return gate("我的家只给本人和家人。这里没有员工入口。");
   }
+  if (S.lead && !S.webteam) return gate("总负责人只看各店的总数，不看姓名、记录和剂量。") + '<p><a class="btn" href="#/summary">回到各店总览</a></p>';
   if (S.familySide) return gate("家人请在我的家查看服务历史。这座服务房子的病人页不给家人改。");
   if (!canOpenHouse(site)) return gate("您不在这座房子工作，所以看不到这里的人。");
   var kind = r.parts[2] || "home";
@@ -963,7 +974,8 @@ async function houseHome(site, onlyPeople) {
   var empty = "这里还没有人。可以先登记一位。";
   var actions = "";
   if (!onlyPeople && !ro()) {
-    if (perm(site, "register")) actions += '<a class="big" href="#/h/' + site + '/reg">登记一位新人<small>记下姓名和出生年，得到认领口令</small></a>';
+    if (perm(site, "register") && !(HOUSE[site] && HOUSE[site].type === "hezuo")) actions += '<a class="big" href="#/h/' + site + '/reg">登记一位新人<small>记下姓名和出生年，得到认领口令</small></a>';
+    if (HOUSE[site] && HOUSE[site].type === "hezuo") actions += '<a class="big" href="#/h/' + site + '/reg">发送转介<small>合作医院不登记新人。转给服务房子，由房子取得同意后登记</small></a>';
     if (!desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>只传示意图</small></a>';
     if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>前台可以传图，不看健康记录</small></a>';
     if (isHouseLead(site)) actions += '<a class="big" href="#/h/' + site + '/access">谁能看什么<small>给同事打开或关上</small></a>';
@@ -972,6 +984,7 @@ async function houseHome(site, onlyPeople) {
 }
 async function regPage(site) {
   if (ro()) return gate("这个身份不能代登记。");
+  if (HOUSE[site] && HOUSE[site].type === "hezuo") return referralPage(site);
   if (!perm(site, "register")) return gate(site === "INS-0002" ? "护工不能在养老院代登记。" : "这个身份不能在这里代登记。");
   var saved = "";
   if (S.lastReg) {
@@ -1023,7 +1036,7 @@ async function morePage(site) {
   S._uploadChoices = null;
   var choices = cur.map(function (p) { return '<option value="' + p.id + '">' + esc(p.display_name) + "</option>"; }).join("");
   var upload = (!ro() && perm(site, "upload_media")) ? card("上传照片、视频或文件", (aideNote || note("下拉里只有本店、今天还在服务的病人。")) + note("测试期只传示意图，不传本人照片。") + (cur.length ? '<label>这位病人<select id="up-pid">' + choices + "</select></label>" + uploadBox(site, "", "yz-test-media") : "")) : "";
-  return card(esc(houseName(site)), links) + upload + card("今天的状态", statusButtons(site));
+  return card(esc(houseName(site)), links) + upload + (isFrontDesk(site) ? note("前台可以看运营汇总里的数字，不看「今天的状态」，因为那里有健康相关的内容。") : card("今天的状态", statusButtons(site)));
 }
 function statusButtons(site, personId) {
   return ["待去", "进行中", "已完成"].map(function (st) {
@@ -1101,7 +1114,7 @@ async function careSection(site, person, svc) {
 }
 async function medsSection(site, person) {
   var see = perm(site, "see_dose") || S.lead || S.webteam;
-  var canGive = !ro() && perm(site, "write_care");
+  var canGive = !ro() && perm(site, "write_care") && !(roleRow(site) && roleRow(site).house_role === "yuanzhang"); /* 院长只看用药和记录，不发药 */
   var html = "";
   if (see) {
     var meds = [];
@@ -1802,4 +1815,66 @@ houseHome = async function (site, onlyPeople) {
   var html = await prevHouseCorr(site, onlyPeople);
   if (!onlyPeople && !isFrontDesk(site)) html = (await staffCorrections(site)) + html;
   return html;
+};
+
+/* 合作医院：发送转介。服务房子：看到转来的人，再按同意登记。 */
+async function referralPage(site) {
+  var list = [];
+  try { list = await rpc("yz_referrals_for", { site: site }) || []; } catch (e) { list = []; }
+  var targets = ["INS-0004", "INS-0003", "INS-0002", "INS-0006"].map(function (id) { return '<option value="' + id + '">' + esc(HOUSE[id].name) + "</option>"; }).join("");
+  var sent = list.map(function (x) {
+    return '<div class="row"><b>' + esc(x.display_name) + "</b>" + (x.birth_year ? " · " + esc(x.birth_year) + " 年" : "") + "<br>转到：" + esc(x.target_name || x.target_site) + (x.note ? note("说明：" + esc(x.note)) : "") + note(esc(when(x.created_at))) + "</div>";
+  }).join("");
+  return card("发送转介", note("合作医院不登记新人。把这位转给服务房子，由房子在本人（或代理人、子女）同意后登记。只用虚构资料。") +
+    '<label>姓名<input id="rf-name" autocomplete="off"></label><label>出生年份<input id="rf-year" inputmode="numeric" placeholder="例如 1945"></label>' +
+    '<label>转到哪座房子<select id="rf-site">' + targets + '</select></label><label>说明（可不填）<input id="rf-note"></label>' +
+    "<p>" + btn("referral-send", "发送转介", ' data-site="' + site + '"') + "</p>") +
+    card("已发送的转介", sent || note("还没有发送转介。"));
+}
+async function sendReferral(site) {
+  var nm = val("rf-name");
+  if (!nm) return fail("请填写姓名。");
+  var yr = val("rf-year");
+  try { await rpc("yz_send_referral", { target_site: val("rf-site"), payload: { display_name: nm, birth_year: yr || null, note: val("rf-note") || "" } }); }
+  catch (e) { return fail(e, "转介"); }
+  ok("已发送转介");
+  render();
+}
+async function referralsCard(site) {
+  if (!HOUSE[site] || HOUSE[site].type === "hezuo" || HOUSE[site].type === "home") return "";
+  var list = [];
+  try { list = await rpc("yz_referrals_for", { site: site }) || []; } catch (e) { return ""; }
+  if (!list.length) return "";
+  return card("合作医院转来的人", note("由本店在本人（或代理人、子女）同意后，用「登记一位新人」登记。") + list.map(function (x) {
+    return '<div class="row"><b>' + esc(x.display_name) + "</b>" + (x.birth_year ? " · " + esc(x.birth_year) + " 年" : "") + note("来自：" + esc(x.from_name || "合作医院") + " · " + esc(when(x.created_at))) + (x.note ? note("说明：" + esc(x.note)) : "") + "</div>";
+  }).join("") + '<p><a class="btn" href="#/h/' + site + '/reg">登记一位新人</a></p>');
+}
+/* 最高风险筛查提醒 */
+async function riskCard(site) {
+  var row = roleRow(site);
+  if (!row || ["physician", "yuanzhang", "nurse", "supervisor"].indexOf(row.house_role) < 0) return "";
+  var list = [];
+  try { list = await rpc("yz_risk_alerts", { site: site }) || []; } catch (e) { return ""; }
+  if (!list.length) return "";
+  var urgent = list.filter(function (x) { return x.level === "urgent"; });
+  var nurse = list.filter(function (x) { return x.level === "nurse"; });
+  function line(x) {
+    return '<div class="row"><b>' + esc(x.name) + "</b> " + esc(x.yh_no || "") + "<br>" + esc(x.item === "phq9" ? "PHQ-9" : "GAD-7") + " " + esc(x.score) + " 分 · " + esc(x.recorded_on || "") +
+      ' <a class="btn g" href="#/h/' + site + "/p/" + x.person_id + '">打开</a></div>';
+  }
+  var html = "";
+  if (urgent.length) html += '<section class="card errline"><h2>马上提醒：医师和院长</h2>' + urgent.map(line).join("") + "</section>";
+  if (nurse.length) html += card("当天交给护士", note("分数偏高，今天请护士跟进。筛查提示，不是诊断。") + nurse.map(line).join(""));
+  return html;
+}
+var prevHouseR7 = houseHome;
+houseHome = async function (site, onlyPeople) {
+  var html = await prevHouseR7(site, onlyPeople);
+  if (!onlyPeople) html = (await riskCard(site)) + (await referralsCard(site)) + html;
+  return html;
+};
+var prevActR7 = onAct;
+onAct = async function (act, el) {
+  if (act === "referral-send") return sendReferral(el.getAttribute("data-site"));
+  return prevActR7(act, el);
 };

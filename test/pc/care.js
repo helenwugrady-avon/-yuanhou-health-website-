@@ -172,25 +172,40 @@ async function carePage(person, site, base) {
   }
   var clear = (actor === "family" || actor === "lead" || actor === "nurse" || actor === "physician" || actor === "aide")
     ? "<p>" + btnG("care-clear", "清掉我加的照护", ' data-person="' + person.id + '"') + "</p>" : "";
-  return hidden + card("照护管理", note("规划稿，待拍板") +
+  var cHead = hidden + card("照护管理", note("规划稿，待拍板") +
     note("我们是照护管理者（类似家庭医生的统筹角色），不诊断、不开药、不调药；医疗事项只做就医协助。") +
-    note("现在的身份：" + esc(careActorZh(actor) || "查看")) + badge) +
-    card("AI 健康小结", '<div class="sum"><p><b>' + esc(person.display_name) + "</b>" + (age ? " · " + age : "") + " · " + esc(houses) + "</p>" +
-      nurseLine + confirmBtn + " " + nurseBtn + "</div>") +
-    card("1 已有情况", note("已知的情况，和谁在照护。控制良好就维持和支持；没有控制好就跟进。") + (condHtml || note("还没有记下。"))) +
-    card("2 新情况", note("最多 3 条。已经有医疗团队照护的，这里不再另外提示就医。") + (findings || note("这次没有另外的新发现。"))) +
-    card("3 我们可以直接做的（不需要医生）", note("今天就能开始。") + (planHtml || note("还没有。"))) +
-    card("4 需要和就诊医生/医院配合的", note("等医生意见后再定。我们这边由" + contactWho + "联系。没有护士时，由房子负责人联系，或请本人和家人联系。只做就医协助，不改药。") +
-      ((actor === "nurse" || actor === "lead" || actor === "family") ? btn("care-follow", "记下要联系的事", ' data-person="' + person.id + '" data-mode="cooperate" data-label="和就诊医生或医院核对，只做就医协助" data-owner="' + contactWho + '"') : "")) +
-    card("信息来源", note("来自这个人的同一份健康记录，以及正在服务的房子。医疗事项只做就医协助。")) +
-    card("① 生活方式团队照护会议", note("默认都有。勾选这次请哪些支柱的人参加。健康管理师或房子负责人召集，并确认上面的草稿。") + meetBoxes + "<p>" + meetSave + "</p>") +
-    card("② 院后健康医疗团队照护会议", note("可选。由院后健康提供，本人或家属勾选。只有医师写医疗建议。") + optBox) +
-    (sugRows ? card("医疗建议", sugRows) : "") + suggestHtml + assist +
-    card("每日任务", note("约车、预约挂号、陪诊、远程问诊，以及跟进，都在这里。各扇门看的是同一份。") + (tasks || note("还没有。")) + clear) +
-    addCond + (actor === "lead" || actor === "nurse" ? card("照护计划里的做法", note("写下这一支柱谁来做、怎么做。不写改药。") +
+    note("现在的身份：" + esc(careActorZh(actor) || "查看")) + badge);
+  var cSummary = card("AI 健康小结", '<div class="sum"><p><b>' + esc(person.display_name) + "</b>" + (age ? " · " + age : "") + " · " + esc(houses) + "</p>" +
+      nurseLine + confirmBtn + " " + nurseBtn + "</div>");
+  var cCond = card("1 已有情况", note("已知的情况，和谁在照护。控制良好就维持和支持；没有控制好就跟进。") + (condHtml || note("还没有记下。")));
+  var cFind = card("2 新情况", note("最多 3 条。已经有医疗团队照护的，这里不再另外提示就医。") + (findings || note("这次没有另外的新发现。")));
+  var cPlan = card("3 我们可以直接做的（不需要医生）", note("今天就能开始。") + (planHtml || note("还没有。")));
+  var cCoop = card("4 需要和就诊医生/医院配合的", note("等医生意见后再定。我们这边由" + contactWho + "联系。没有护士时，由房子负责人联系，或请本人和家人联系。只做就医协助，不改药。") +
+      ((actor === "nurse" || actor === "lead" || actor === "family") ? btn("care-follow", "记下要联系的事", ' data-person="' + person.id + '" data-mode="cooperate" data-label="和就诊医生或医院核对，只做就医协助" data-owner="' + contactWho + '"') : ""));
+  var cSource = card("信息来源", note("来自这个人的同一份健康记录，以及正在服务的房子。医疗事项只做就医协助。"));
+  var cMeet1 = card("① 生活方式团队照护会议", note("默认都有。勾选这次请哪些支柱的人参加。健康管理师或房子负责人召集，并确认上面的草稿。") + meetBoxes + "<p>" + meetSave + "</p>");
+  var cMeet2 = card("② 院后健康医疗团队照护会议", note("可选。由院后健康提供，本人或家属勾选。只有医师写医疗建议。") + optBox);
+  var cSug = (sugRows ? card("医疗建议", sugRows) : "") + suggestHtml;
+  var cTasks = card("每日任务", note("约车、预约挂号、陪诊、远程问诊，以及跟进，都在这里。各扇门看的是同一份。") + (tasks || note("还没有。")) + clear);
+  var cPlanForm = (actor === "lead" || actor === "nurse" ? card("照护计划里的做法", note("写下这一支柱谁来做、怎么做。不写改药。") +
       '<label>支柱<select id="cm-pillar">' + MEET_EXPERTS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + "</option>"; }).join("") + "</select></label>" +
       ownerSelect("cm-plan-owner", "护工") +
       '<label>做法<input id="cm-approach" placeholder="例如：少盐饮食"></label><p>' + btn("care-plan-form", "保存做法", ' data-person="' + person.id + '"') + "</p>") : "");
+  /* 五个标签，和 Helen 同意的样子一样。每个能看照护管理的身份都有标签。 */
+  var tabs = {
+    overview: cHead + cSummary + cSource,
+    health: cCond + cFind + addCond,
+    plan: cPlan + cCoop + cPlanForm,
+    meet: cMeet1 + cMeet2 + (cSug || card("医疗建议", note("还没有医疗建议。"))),
+    tasks: assist + cTasks
+  };
+  var names = [["overview", "总览"], ["health", "健康情况"], ["plan", "照护计划"], ["meet", "会议和建议"], ["tasks", "每日任务"]];
+  var cur = S.careTab && tabs[S.careTab] !== undefined ? S.careTab : "overview";
+  if (S.careTabPerson !== person.id) { cur = "overview"; S.careTab = "overview"; S.careTabPerson = person.id; }
+  var bar = '<nav class="care-tabs" aria-label="照护管理分页">' + names.map(function (t) {
+    return '<button type="button" class="care-tab' + (t[0] === cur ? " on" : "") + '" data-act="care-tab" data-tab="' + t[0] + '">' + t[1] + "</button>";
+  }).join("") + "</nav>";
+  return bar + tabs[cur];
 }
 
 function careFindings(holo, conditions) {
@@ -357,3 +372,15 @@ onAct = async function (act, el) {
   } catch (e) { fail(e); }
 };
 if (document.getElementById("houses")) render();
+
+/* 照护管理的标签：大按钮，手机上好点。 */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = ".care-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.care-tab{min-height:48px;padding:10px 18px;border-radius:24px;border:2px solid #1d6762;background:#fff;color:#1d6762;font-size:17px;font-weight:600;cursor:pointer}.care-tab.on{background:#1d6762;color:#fff}";
+  document.head.appendChild(st);
+})();
+var prevCareTabAct = onAct;
+onAct = async function (act, el) {
+  if (act === "care-tab") { S.careTab = el.getAttribute("data-tab"); render(); return; }
+  return prevCareTabAct(act, el);
+};
