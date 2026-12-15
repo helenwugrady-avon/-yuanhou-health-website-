@@ -193,6 +193,7 @@ function healthPillar(block, base, code) {
 
 function healthAdd(person, site, base, kind, code) {
   if (!healthCanAdd(site)) return card("添加记录", note("这个身份只能看。") + '<a class="big" href="' + base + '">返回健康记录</a>');
+  if (isAideViewer() && site) return aideObservePage(person, site, base);
   if (kind === "upload") {
     return card("上传一份报告", note("筛查提示，不是诊断；只做就医协助。测试期只传示意图，不传本人照片。") +
       '<label>这份是什么<select id="hu-item">' + HEALTH_ITEMS.map(function (it) { return '<option value="' + it[0] + '">' + it[1] + "</option>"; }).join("") + "</select></label>" +
@@ -274,4 +275,39 @@ onAct = async function (act, el) {
     }
     return await origHealthAct(act, el);
   } catch (e) { fail(e); }
+};
+
+/* 护工「记一条」：只记看到的情况（吃饭、睡眠、情绪、活动）。不写诊断，不写用药。护士在照护记录里能看到每一条。 */
+var OBS = [["eating", "吃饭"], ["sleep", "睡眠"], ["mood", "情绪"], ["activity", "活动"]];
+function aideObservePage(person, site, base) {
+  var btns = OBS.map(function (o) {
+    return '<button type="button" class="big" data-act="aide-observe" data-site="' + site + '" data-person="' + person.id + '" data-obs="' + o[1] + '">' + o[1] + "<small>记下看到的" + o[1] + "情况</small></button>";
+  }).join("");
+  return card("记一条：看到的情况", note("护工只记看到的情况：吃饭、睡眠、情绪、活动。不写诊断，也不写用药。护士能看到每一条。") +
+    '<label>哪一类<select id="ob-kind">' + OBS.map(function (o) { return "<option>" + o[1] + "</option>"; }).join("") + "</select></label>" +
+    '<label>看到了什么<textarea id="ob-text" placeholder="例如：早饭吃了一碗粥"></textarea></label>' +
+    "<p>" + btn("aide-observe-save", "保存", ' data-site="' + site + '" data-person="' + person.id + '"') + "</p>" + btns) +
+    '<a class="big" href="' + base + '">返回健康记录</a>';
+}
+async function saveObservation(site, pid, kind, text) {
+  var body = "护工观察 · " + kind + (text ? "：" + text : "");
+  var res = await sb.from("yz_entries").insert({ institution_id: site, person_id: pid, kind: "care", body: body,
+    data: { observation: kind }, author_id: S.uid, author_role: "care_aide" });
+  if (res.error) throw res.error;
+}
+
+var prevHealthActR7 = onAct;
+onAct = async function (act, el) {
+  try {
+    if (act === "aide-observe" || act === "aide-observe-save") {
+      var kind = act === "aide-observe" ? el.getAttribute("data-obs") : (val("ob-kind") || "吃饭");
+      var text = act === "aide-observe" ? "" : val("ob-text");
+      if (act === "aide-observe-save" && !text) return fail("请写下看到了什么。");
+      await saveObservation(el.getAttribute("data-site"), el.getAttribute("data-person"), kind, text);
+      ok("已记下，护士能看到");
+      render();
+      return;
+    }
+  } catch (e) { fail(e, "记一条"); return; }
+  return prevHealthActR7(act, el);
 };
