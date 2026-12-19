@@ -223,7 +223,8 @@ function careFindings(holo, conditions) {
       if (["high", "mid", "low"].indexOf(it.tier) < 0) return;
       if ((it.name || "").indexOf("药") >= 0) return;
       if (typeof healthRecordLocked === "function" && healthRecordLocked(it)) {
-        out.push({ name: it.name, value: "", sym: "需授权" });
+        var risk = (typeof healthRiskText === "function") ? healthRiskText(it) : ((it.label && String(it.label).replace(/^\s+|\s+$/g, "")) || "暂无等级");
+        out.push({ name: it.name, value: "原始分需授权", sym: risk });
         return;
       }
       out.push({ name: it.name, value: (it.value || "") + (it.unit || ""), sym: it.label || "" });

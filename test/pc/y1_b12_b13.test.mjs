@@ -297,7 +297,7 @@ if (sample) {
   await go(page, "#/h/" + sample.site_id + "/assess/" + sample.person_id);
   const assessHtml = await page.locator("#app").innerHTML();
   const assessText = await text(page);
-  check("Morse result hides the score and the level", assessText.indexOf("Morse") >= 0 && assessText.indexOf("需授权") >= 0 && assessText.indexOf("需授权，授权前不显示结果") >= 0 && assessText.indexOf("中风险") < 0 && !/(^|[^0-9])45([^0-9]|$)/.test(assessText.replace(/1945/g, "")), assessText.slice(0, 500));
+  check("Morse result shows the level and hides the score", assessText.indexOf("Morse") >= 0 && assessText.indexOf("需授权") >= 0 && assessText.indexOf("原始分需授权") >= 0 && assessText.indexOf("中风险") >= 0 && assessText.indexOf("需授权，授权前不显示结果") < 0 && !/(^|[^0-9])45([^0-9]|$)/.test(assessText.replace(/1945/g, "")), assessText.slice(0, 500));
   check("Morse row does not print the score in HTML", assessHtml.indexOf(">45<") < 0 && assessHtml.indexOf("· 45") < 0);
   const freeCodes = resultRows.filter((r) => r.person_id === sample.person_id && r.site_id === sample.site_id && (r.tool_code === "barthel" || r.tool_code === "minicog"));
   freeCodes.forEach((r) => {
@@ -353,15 +353,15 @@ if (sample) {
     await go(page, "#/h/" + sample.site_id + "/p/" + sample.person_id + "/health/sys/" + encodeURIComponent(hit.system));
     const sysText = await text(page);
     check("health system hides Morse 45", sysText.indexOf("45") < 0 || sysText.indexOf("1945") >= 0 && sysText.replace(/1945/g, "").indexOf("45") < 0, sysText.slice(0, 400));
-    check("health system does not say 中风险 for the hidden scale", sysText.indexOf("中风险") < 0, sysText.slice(0, 400));
-    check("health system shows 需授权", sysText.indexOf("需授权") >= 0 && sysText.indexOf("需授权，授权前不显示结果") >= 0);
+    check("health system shows the Morse risk level", sysText.indexOf("仅记录") >= 0 || sysText.indexOf("中风险") >= 0 || sysText.indexOf("暂无等级") >= 0, sysText.slice(0, 400));
+    check("health system shows 原始分需授权", sysText.indexOf("需授权") >= 0 && sysText.indexOf("原始分需授权") >= 0 && sysText.indexOf("需授权，授权前不显示结果") < 0);
   }
   for (const hit of (shape.morsePil || [])) {
     await go(page, "#/h/" + sample.site_id + "/p/" + sample.person_id + "/health/pillar/" + encodeURIComponent(hit.pillar));
     const pilText = await text(page);
     check("health pillar hides Morse 45", pilText.replace(/1945/g, "").indexOf("45") < 0, pilText.slice(0, 400));
-    check("health pillar does not say 中风险", pilText.indexOf("中风险") < 0, pilText.slice(0, 400));
-    check("health pillar shows 需授权", pilText.indexOf("需授权，授权前不显示结果") >= 0);
+    check("health pillar shows the Morse risk level", pilText.indexOf("仅记录") >= 0 || pilText.indexOf("中风险") >= 0 || pilText.indexOf("暂无等级") >= 0, pilText.slice(0, 400));
+    check("health pillar shows 原始分需授权", pilText.indexOf("原始分需授权") >= 0 && pilText.indexOf("需授权，授权前不显示结果") < 0);
   }
   if ((shape.morseSys || []).length || (shape.morsePil || []).length) {
     await page.screenshot({ path: path.join(shots, "y1-morse-health-hidden.png") });
@@ -407,7 +407,7 @@ const familyShape = await page.evaluate(async (id) => {
 for (const system of familyShape) {
   await go(page, "#/home/" + sample.person_id + "/health/sys/" + encodeURIComponent(system));
   const rel = await text(page);
-  check("family health view hides Morse score", rel.replace(/1945/g, "").indexOf("45") < 0 && rel.indexOf("中风险") < 0 && rel.indexOf("需授权，授权前不显示结果") >= 0, rel.slice(0, 400));
+  check("family health view hides Morse score and shows the risk level", rel.replace(/1945/g, "").indexOf("45") < 0 && rel.indexOf("原始分需授权") >= 0 && rel.indexOf("需授权，授权前不显示结果") < 0 && (rel.indexOf("仅记录") >= 0 || rel.indexOf("中风险") >= 0 || rel.indexOf("暂无等级") >= 0), rel.slice(0, 400));
 }
 const sharedHtml = await page.evaluate(async (names) => {
   S._lockedIndex = null;
@@ -421,7 +421,7 @@ const sharedHtml = await page.evaluate(async (names) => {
     ]
   });
 }, { morse: morseName, barthel: barthelName });
-check("shared assessment renderer hides Morse and keeps Barthel", sharedHtml.indexOf(morseName) >= 0 && sharedHtml.indexOf("需授权，授权前不显示结果") >= 0 && sharedHtml.indexOf("中风险") < 0 && sharedHtml.indexOf(">45<") < 0 && sharedHtml.indexOf("· 45") < 0 && sharedHtml.indexOf(barthelName) >= 0 && sharedHtml.indexOf("90") >= 0, sharedHtml.slice(0, 500));
+check("shared assessment renderer shows Morse level, hides Morse score, and keeps Barthel", sharedHtml.indexOf(morseName) >= 0 && sharedHtml.indexOf("原始分需授权") >= 0 && sharedHtml.indexOf("中风险") >= 0 && sharedHtml.indexOf("需授权，授权前不显示结果") < 0 && sharedHtml.indexOf(">45<") < 0 && sharedHtml.indexOf("· 45") < 0 && sharedHtml.indexOf(barthelName) >= 0 && sharedHtml.indexOf("90") >= 0, sharedHtml.slice(0, 500));
 console.log("NOTE  live family circle is full or contact only. The shared-assessment renderer was checked with a fictional view, and the real family health page was checked above.");
 await page.screenshot({ path: path.join(shots, "y1-family-morse-hidden.png") });
 }

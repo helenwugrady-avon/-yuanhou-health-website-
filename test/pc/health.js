@@ -32,7 +32,7 @@ function healthHideMed(rec) {
   var t = (rec && (rec.type || rec.record_type)) || "";
   return t === "med_link" || t === "prescription" || t === "med";
 }
-/* 需授权量表在授权前不显示数值。GB/T 42195 仍显示（别处做好的官方结果）。PSQI 的分数也先藏起来。 */
+/* 需授权量表在授权前不显示原始分数。风险等级（label / level / flag / tier*）照常显示。GB/T 42195 仍显示（别处做好的官方结果）。PSQI 的分数也先藏起来。 */
 var LOCKED_ITEM_CODES = { morse: 1, mmse: 1, mna_sf: 1, ad8: 1, lawton_iadl: 1, psqi: 1 };
 async function loadLicenceMaps() {
   if (S._licReady) return;
@@ -66,8 +66,21 @@ function healthRecordLocked(it) {
   if (name && typeof lockedToolByName === "function" && lockedToolByName(name, S._lockedByName || {})) return true;
   return false;
 }
+function healthRiskText(it) {
+  if (!it) return "暂无等级";
+  var keys = ["label", "level", "flag", "tier_plain", "tier_pro", "tier"];
+  for (var i = 0; i < keys.length; i++) {
+    var v = it[keys[i]];
+    if (v == null) continue;
+    var s = String(v).replace(/^\s+|\s+$/g, "");
+    if (s) return s;
+  }
+  return "暂无等级";
+}
 function healthLockedHtml(it) {
-  return '<b>' + esc(it.name || "") + "</b> " + licenceTag() + note("需授权，授权前不显示结果。") + (it.date ? note(esc(it.date)) : "");
+  it = it || {};
+  return '<b>' + esc(it.name || "") + "</b> " + licenceTag() + " " + esc("原始分需授权") +
+    note(esc(healthRiskText(it)) + (it.source_label ? " · " + esc(it.source_label) : "") + (it.date ? " · " + esc(it.date) : ""));
 }
 function healthCanAdd(site) {
   if (ro() || (site && isFrontDesk(site))) return false;
@@ -133,7 +146,7 @@ function holoSayText(sys) {
   var watch = items.filter(function (it) { return ["high", "mid", "low"].indexOf(it.tier) >= 0; });
   var shown = (watch.length ? watch : items).slice(0, 4);
   if (shown.length) text += "记录有：" + shown.map(function (it) {
-    if (healthRecordLocked(it)) return (it.name || "") + " 「需授权」，授权前不显示结果";
+    if (healthRecordLocked(it)) return (it.name || "") + " 原始分需授权（" + healthRiskText(it) + "）";
     return it.name + " " + (it.value || "") + (it.unit || "") + "（" + (it.label || "") + "）";
   }).join("；") + "。";
   else text += "这里还没有记录。";
@@ -199,8 +212,8 @@ function healthSys(holo, base, name) {
   if (!sys) return card("这个系统", note("没有这一项。") + '<a class="big" href="' + base + '">返回健康记录</a>');
   var items = (sys.items || []).filter(function (it) { return !healthHideMed(it); });
   var rows = items.map(function (it) {
-    if (healthRecordLocked(it)) return '<div class="hrec">' + healthLockedHtml(it) + "</div>";
     var check = (healthCanCheck() && it.checked === false) ? btn("health-check", "核对通过", ' data-id="' + it.id + '"') : "";
+    if (healthRecordLocked(it)) return '<div class="hrec">' + healthLockedHtml(it) + check + "</div>";
     return '<div class="hrec"><span>' + esc(it.name) + ' <span class="hv">' + esc(it.value || "") + esc(it.unit || "") + '</span></span><span class="hw">' + esc(it.label || "") + "</span>" + (it.date ? '<span class="note">' + esc(it.date) + "</span>" : "") + check + "</div>";
   }).join("");
   var src = (sys.sources || []).length ? note("来源已记在每一条上。") : "";
@@ -225,10 +238,10 @@ function healthPillar(block, base, code) {
   ((block && block.pillars) || []).forEach(function (p) { if (p.pillar === code) pillar = p; });
   if (!pillar) return card("支柱", note("没有这一项。") + '<a class="big" href="' + base + '">返回健康记录</a>');
   var rows = (pillar.records || []).filter(function (r) { return !healthHideMed(r); }).map(function (r) {
-    if (healthRecordLocked(r)) return '<div class="row">' + healthLockedHtml(r) + "</div>";
     var file = (S.healthFiles && S.healthFiles[r.id]) ? S.healthFiles[r.id] : "";
     var open = file ? '<p><a class="btn g" target="_blank" rel="noopener" href="' + esc(file) + '">打开这份文件</a></p>'
       : ((r.type === "upload" || r.type === "hospital_doc") ? note("这份文件现在打不开。") : "");
+    if (healthRecordLocked(r)) return '<div class="row">' + healthLockedHtml(r) + open + "</div>";
     return '<div class="row"><b>' + esc(r.name) + "</b> " + esc(r.value || "") + esc(r.unit || "") + note(esc(r.label || "") + (r.source_label ? " · " + r.source_label : "") + (r.date ? " · " + r.date : "")) + open + "</div>";
   }).join("");
   return card(esc(pillar.name), note("筛查提示，不是诊断；只做就医协助。") + (rows || note("这一支柱还没有记录。")) + '<a class="big" href="' + base + '">返回健康记录</a>');

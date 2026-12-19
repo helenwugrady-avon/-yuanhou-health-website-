@@ -766,7 +766,7 @@ async function relativeHtml(view) {
     try { lockedNames = await lockedToolIndex(); } catch (e) { lockedNames = {}; }
     bits += card("评估", (view.assessments || []).map(function (a) {
       var locked = lockedToolByName(a.tool || "", lockedNames);
-      if (locked) return '<div class="row"><b>' + esc(a.tool || "") + "</b> " + licenceTag() + (locked.citation ? note("出处：" + esc(locked.citation)) : "") + note("需授权，授权前不显示结果。") + "</div>";
+      if (locked) return '<div class="row"><b>' + esc(a.tool || "") + "</b> " + licenceTag() + (locked.citation ? note("出处：" + esc(locked.citation)) : "") + " · " + esc(licensedLevelText(a.level)) + " · 原始分需授权</div>";
       return '<div class="row">' + esc(a.tool || "") + " · " + esc(a.level || "") + (a.score != null ? " · " + esc(a.score) : "") + "</div>";
     }).join("") || note("没有评估。"));
   }
@@ -1243,7 +1243,7 @@ async function assessSection(site, person, form) {
     var rowsHtml = results.filter(function (r) { return r.track === track; }).map(function (r) {
       var t = byCode[r.tool_code] || {};
       if (displayLicenceLocked(t)) {
-        return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> " + licenceTag() + note("出处：" + esc(t.citation || "")) + note("需授权，授权前不显示结果。") + note(esc(r.assessed_on || "")) + "</div>";
+        return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> " + licenceTag() + " · " + esc(licensedLevelText(r.level)) + " · 原始分需授权" + note("出处：" + esc(t.citation || "")) + note(esc(r.assessed_on || "")) + "</div>";
       }
       return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> · " + esc(r.level || "") + (r.score != null ? " · " + esc(r.score) : "") + note(esc(r.assessed_on || "")) + "</div>";
     }).join("");
@@ -1251,7 +1251,11 @@ async function assessSection(site, person, form) {
   }
   return block("official", "官方评估") + block("platform", "平台评估") + note("筛查结果不等于诊断；需要时只做就医协助。") + (form === false ? "" : "");
 }
-/* 需授权 tools (MMSE and the other licensed ones) are shown by name and source only. They are never fillable. GB/T 42195 records an official assessment done elsewhere, so it stays open. PSQI stays fillable here (round 8: a total done elsewhere) but its score is hidden until licensed. */
+/* 需授权 tools (MMSE and the other licensed ones) stay unfillable. Results show the risk level; the raw score stays hidden until licensed. GB/T 42195 records an official assessment done elsewhere, so it stays open. PSQI stays fillable here (round 8: a total done elsewhere) but its score is hidden until licensed. */
+function licensedLevelText(level) {
+  var s = (level == null ? "" : String(level)).replace(/^\s+|\s+$/g, "");
+  return s || "暂无等级";
+}
 function licenceLocked(t) { return (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195" && t.code !== "psqi"; }
 /* Display lock includes PSQI. GB/T 42195 stays visible. Mini-Cog follows the database (free) until Helen says otherwise. */
 function displayLicenceLocked(t) { return !!t && (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195"; }
@@ -1263,7 +1267,7 @@ async function lockedToolIndex() {
   S._lockedIndex = byName;
   return byName;
 }
-/* 家人有时读不到内部量表目录。名称里带这些写法的，仍按需授权隐藏分数。不含 Barthel、Mini-Cog、GB/T 42195。 */
+/* 家人有时读不到内部量表目录。名称里带这些写法的，仍按需授权隐藏原始分数，风险等级照常显示。不含 Barthel、Mini-Cog、GB/T 42195。 */
 function nameLooksLicensed(name) {
   var n = String(name || "");
   if (!n) return false;
