@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-19 · Cursor** — Y1 B13 补漏 2（未合并）：修好遮挡函数 mask_locked_display 的 name 重名报错，需授权量表在 yz_health_records_v 里连 flag 和等级一起藏起。回滚文件改放到 supabase/rollback/，不再放在 migrations。不改任何一行数据。 / Follow-up for Y1 B13: fix the mask_locked_display name clash, hide locked-scale flag and tier columns, and move rollback files to supabase/rollback/. No rows change. _(Where: GitHub supabase/migrations/20261219060000_yz_b13_masking_fix_name_and_tiers.sql + supabase/rollback/)_
+
 - **2026-12-19 · Kiwi** — B13 补漏（未合并，迁移未应用）：健康记录视图 yz_health_records_v 里需授权量表（Morse、PSQI 等）的数值也变成空，并加上 security_barrier；按支柱查看的结果里，「睡眠评估（PSQI）」这类和量表目录名字不同的记录也会藏起分数（MMSE、Lawton 的项目名同样对上）。Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 仍返回原值。附回滚文件。 / Follow-up for B13: the records view now hides licensed-scale values, and by-pillar results hide PSQI and other records whose names differ from the scale catalogue. Open scales unchanged. Rollback included. _(Where: GitHub supabase/migrations/20261219020000_yz_b13_masking_followup.sql + rollback)_
 
 - **2026-12-19 · Cursor** — B12/B13 撤回稿（未合并，两份迁移都未应用）：加上一份把表、读函数和评估红线改回 20261215010000 的回滚文件。不改任何一行数据。 / A not-applied rollback returns the tables, the three read functions, and the assessment red line to the previous definitions. No rows change. _(Where: GitHub supabase/migrations/20261219010000_yz_assess_roles_licence_display_y1_rollback.sql)_
