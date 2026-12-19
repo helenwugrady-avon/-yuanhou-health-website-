@@ -74,16 +74,16 @@ for (const [role, label] of [["clerk", "前台"], ["nurse", "护士"], ["care_ai
     const shown = await page.evaluate(() => [...document.querySelectorAll('#app a.big[href*="/p/"]')].filter((a) => a.querySelector("span")).map((a) => a.innerText.replace(/\n/g, " ")));
     check("B9", label + " " + site + "：标题「全部人」，不再有「今天的人」", t.includes("全部人") && !t.includes("今天的人"));
     check("B9", label + " " + site + "：默认只看在服（" + counts.serving + " 人）", shown.length === counts.serving && !shown.some((s) => s.includes("已结束")), shown.join(" / "));
-    check("B9", label + " " + site + "：有筛选「在服」「已结束」", (await page.locator('[data-act="people-filter"][data-show="serving"]').count()) === 1 && (await page.locator('[data-act="people-filter"][data-show="ended"]').count()) === 1 && t.includes("已结束（" + counts.ended + "）"));
+    check("B9", label + " " + site + "：有筛选「在服」「已结束或不在服务」", (await page.locator('[data-act="people-filter"][data-show="serving"]').count()) === 1 && (await page.locator('[data-act="people-filter"][data-show="ended"]').count()) === 1 && t.includes("已结束或不在服务（" + counts.ended + "）") && !t.includes("已结束（" + counts.ended + "）") && t.includes("要看已结束或不在服务的人，点「已结束或不在服务」。"));
     if (role === "clerk") await shot("B9_clerk_" + site + "_default");
     await page.click('[data-act="people-filter"][data-show="ended"]');
     await settle();
     const shown2 = await page.evaluate(() => [...document.querySelectorAll('#app a.big[href*="/p/"]')].filter((a) => a.querySelector("span")).map((a) => a.innerText.replace(/\n/g, " ")));
     const t2 = await text();
     if (counts.ended) {
-      check("B9", label + " " + site + "：点「已结束」列出 " + counts.ended + " 位，每位都标「已结束」", shown2.length === counts.ended && shown2.every((s) => s.includes("已结束")) && counts.endedNames.every((n) => shown2.some((s) => s.includes(n))), shown2.slice(0, 4).join(" / "));
+      check("B9", label + " " + site + "：点「已结束或不在服务」列出 " + counts.ended + " 位，每位都标「已结束」", shown2.length === counts.ended && shown2.every((s) => s.includes("已结束")) && counts.endedNames.every((n) => shown2.some((s) => s.includes(n))), shown2.slice(0, 4).join(" / "));
     } else {
-      check("B9", label + " " + site + "：没有已结束的人时显示说明", t2.includes("没有已结束的人。"));
+      check("B9", label + " " + site + "：没有已结束或不在服务的人时显示说明", t2.includes("没有已结束或不在服务的人。"));
     }
     if (role === "clerk") await shot("B9_clerk_" + site + "_ended");
     await page.click('[data-act="people-filter"][data-show="serving"]');

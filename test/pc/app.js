@@ -1053,7 +1053,7 @@ async function houseRouter(r) {
 async function houseHome(site, onlyPeople) {
   var h = HOUSE[site];
   var pack = await loadSite(site);
-  /* B9：「全部人」默认只看在服；筛选项「已结束」列出已结束服务或不在服务的人，并标明。 */
+  /* B9：「全部人」默认只看在服；筛选项「已结束或不在服务」列出已结束服务或不在服务的人，并标明。 */
   var serving = currentPeople(pack);
   var servingIds = {};
   serving.forEach(function (p) { servingIds[p.id] = 1; });
@@ -1067,8 +1067,8 @@ async function houseHome(site, onlyPeople) {
   }).join("");
   var filterBar = '<p class="people-filter" role="group" aria-label="按服务状态筛选">' +
     '<button type="button" class="btn' + (showEnded ? " g" : "") + '" data-act="people-filter" data-show="serving" data-site="' + esc(site) + '" aria-pressed="' + (!showEnded) + '">在服（' + serving.length + "）</button>" +
-    '<button type="button" class="btn' + (showEnded ? "" : " g") + '" data-act="people-filter" data-show="ended" data-site="' + esc(site) + '" aria-pressed="' + showEnded + '">已结束（' + endedPeople.length + "）</button></p>" +
-    note(showEnded ? "现在看的是已结束服务或不在服务的人。" : "默认只看在服的人。要看已结束的人，点「已结束」。");
+    '<button type="button" class="btn' + (showEnded ? "" : " g") + '" data-act="people-filter" data-show="ended" data-site="' + esc(site) + '" aria-pressed="' + showEnded + '">已结束或不在服务（' + endedPeople.length + "）</button></p>" +
+    note(showEnded ? "现在看的是已结束服务或不在服务的人。" : "默认只看在服的人。要看已结束或不在服务的人，点「已结束或不在服务」。");
   var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : (h.type === "hezuo" ? "这是合作医院老年科。只做就医协助。" : "")));
   var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.short) + "</h1><p>" + esc(h.name) + " · " + esc(whoZh()) + "</p><p>" + place + " 请只写虚构资料。</p></div>";
   var readNote = ro() ? note("您只能看，不能写、不能传图、不能改药。") : "";
@@ -1082,7 +1082,7 @@ async function houseHome(site, onlyPeople) {
     if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>前台可以传图，不看健康记录</small></a>';
     if (isHouseLead(site)) actions += '<a class="big" href="#/h/' + site + '/access">谁能看什么<small>给同事打开或关上</small></a>';
   }
-  return hero + (actions ? card("先做哪一件", actions) : "") + card("全部人", readNote + filterBar + (buttons || note(showEnded ? "没有已结束的人。" : empty)));
+  return hero + (actions ? card("先做哪一件", actions) : "") + card("全部人", readNote + filterBar + (buttons || note(showEnded ? "没有已结束或不在服务的人。" : empty)));
 }
 async function regPage(site) {
   if (ro()) return gate("这个身份不能代登记。");
@@ -1340,7 +1340,7 @@ async function sentSection(site, person) {
   return card("已发资料", html || note("还没有从资源库发来的资料。"));
 }
 async function assessSection(site, person, form) {
-  var results = await rows("yz_assessment_results", { select: "id,tool_code,track,score,level,assessed_on", eq: [["person_id", person.id], ["site_id", site]], nulls: ["deleted_at"], order: "assessed_on", asc: false });
+  var results = await rows("yz_assessment_results", { select: "id,tool_code,track,score,level,answers,assessed_on", eq: [["person_id", person.id], ["site_id", site]], nulls: ["deleted_at"], order: "assessed_on", asc: false });
   var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,licence_kind,show_items,visibility", order: "sort", asc: true });
   var byCode = {};
   tools.forEach(function (t) { byCode[t.code] = t; });
@@ -1350,7 +1350,7 @@ async function assessSection(site, person, form) {
       if (displayLicenceLocked(t)) {
         return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> " + licenceTag() + " · " + esc(licensedLevelText(r.level)) + " · 原始分需授权" + note("出处：" + esc(t.citation || "")) + note(esc(r.assessed_on || "")) + "</div>";
       }
-      return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> · " + esc(r.level || "") + (r.score != null ? " · " + esc(r.score) : "") + note(esc(r.assessed_on || "")) + "</div>";
+      return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> · " + esc(assessResultLevelText(r)) + (r.score != null ? " · " + esc(r.score) : "") + note(esc(r.assessed_on || "")) + "</div>";
     }).join("");
     return card(title, rowsHtml || note("还没有。"));
   }
@@ -1360,6 +1360,31 @@ async function assessSection(site, person, form) {
 function licensedLevelText(level) {
   var s = (level == null ? "" : String(level)).replace(/^\s+|\s+$/g, "");
   return s || "暂无等级";
+}
+/* PHQ-9、GAD-7 的「等级」录入可不填。没存等级时，按页面上已有的提醒分界显示；已存的等级照原样显示。不改库里的记录。 */
+function savedAssessLevel(level) {
+  return (level == null ? "" : String(level)).replace(/^\s+|\s+$/g, "");
+}
+function phq9Item9Value(answers) {
+  if (!answers || answers.item9 == null || answers.item9 === "") return 0;
+  var s = String(answers.item9);
+  return /^[0-3]$/.test(s) ? Number(s) : 0;
+}
+function openScaleAlertText(code, score, answers) {
+  if (code !== "phq9" && code !== "gad7") return "";
+  if (score == null || score === "") return "";
+  var n = Number(score);
+  if (isNaN(n)) return "";
+  var i9 = code === "phq9" ? phq9Item9Value(answers) : 0;
+  if ((code === "gad7" && n >= 15) || (code === "phq9" && (n >= 20 || i9 > 0))) return "马上提醒：医师和院长";
+  if (n >= 10) return "当天交给护士";
+  return "未达到提醒分界";
+}
+function assessResultLevelText(r) {
+  var saved = savedAssessLevel(r && r.level);
+  if (saved) return saved;
+  if (r && (r.tool_code === "phq9" || r.tool_code === "gad7")) return openScaleAlertText(r.tool_code, r.score, r.answers) || savedAssessLevel(r.level);
+  return (r && r.level) || "";
 }
 function licenceLocked(t) { return (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195" && t.code !== "psqi"; }
 /* Display lock includes PSQI. GB/T 42195 stays visible. Mini-Cog follows the database (free) until Helen says otherwise. */
