@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-19 · Cursor** — Duet 复审 B12/B13（未合并，迁移仍未应用）：评估的岗位限制只拦新录入和改分数、等级、量表、答案；合并档案、收起记录、不改结果的更正不再被拦住。需授权量表的分数在直接读取公共表名时也会变成空，Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 仍返回原值。测试脚本不再写死本机路径。 / The assessment role check only blocks new entry and result edits. Direct reads of the public table names hide unlicensed scores. The test script uses environment paths. _(Where: GitHub test/pc/ + supabase/migrations/20261219000000_yz_assess_roles_licence_display_y1.sql)_
+
 - **2026-12-19 · Cursor** — 评估只由康护评估师和护士录入（B12，未合并）：院长、站长、小院负责人、前台、护工、护理主管、医师不再看到「做一次评估」，打开评估页只能看结果。护工的「做评估」开关在设置之后仍锁死。需授权的量表（含 Morse、PSQI）在授权前不显示分数和等级（B13）；Barthel、Mini-Cog、GB/T 42195 仍显示。PHQ-9、GAD-7、PSQI 的录入还在。数据库迁移只放在拉取请求里，未应用。 / Only the assessor and the nurse can enter an assessment. Unlicensed scale scores (including Morse and PSQI) are hidden. The migration is in the pull request and is not applied. _(Where: GitHub test/pc/ + supabase/migrations/20261219000000_yz_assess_roles_licence_display_y1.sql)_
 
 - **2026-12-14 · Cursor** — 我的家「今日记录」只给本人和关联的家人看（Helen 已说「Yes lock it」，未合并）：护士、院长、护工等房子工作人员不再能读到这些记录，网站技术团队保留原有的审计查看。只加数据库规则，不改、不删任何记录。 / Home today notes are visible only to the patient and linked family; house staff can no longer read them; web team audit read kept. No rows changed or deleted. _(Where: GitHub supabase/migrations/20261214190600_yz_home_today_note_lock_1214_15.sql)_

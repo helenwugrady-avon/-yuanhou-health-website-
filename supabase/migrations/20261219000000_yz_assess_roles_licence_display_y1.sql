@@ -1,7 +1,9 @@
 -- 未应用 / NOT APPLIED. 只在 PR 中，合并和应用需 Helen 同意。
 -- Y1 B12 / B13。不改、不删任何一行数据。不删除已有函数。
 -- B12：评估只由康护评估师（assessor）和护士（nurse）录入。决定 12。
--- B13：「需授权」量表在授权前，读接口不返回等级和分数。GB/T 42195 仍返回（别处做好的官方结果）。
+--     只拦新插入，以及改 score / level / tool_code / answers。改 person_id、deleted_at 和其他非结果字段不拦。
+-- B13：「需授权」量表在授权前，读接口不返回等级和分数。直接 select 公共表名也拿不到这些列的原值。
+--     GB/T 42195、Barthel、Mini-Cog、PHQ-9、GAD-7 仍返回原值。
 -- PSQI：录入规则不动（licence_guard 仍允许记下总分）。这里只在读的时候藏起分数。
 -- Mini-Cog：库里是 free，这里不藏。决定 15 标了「需授权」，等 Helen 定。
 
@@ -119,19 +121,34 @@ as $function$
   else true end
 $function$;
 
--- B12。插入或修改评估结果时，岗位必须是护士或康护评估师。示例行（is_seed）跳过。
--- PHQ-9 / GAD-7 的分数和第 9 题检查还在。
+-- B12。新录入，以及改分数 / 等级 / 量表 / 答案，必须是护士或康护评估师。
+-- 只改 person_id（合并档案）、deleted_at（收起）、或其他不改结果的字段，走原来就能改的人，这里不拦。
+-- 示例行的初次插入仍跳过。数据库主人改示例行的结果（没有登录用户）也跳过，方便迁移。
+-- PHQ-9 / GAD-7 的分数和第 9 题检查只在录入或改结果时做。
 create or replace function yz_private.scale_entry_guard()
  returns trigger
  language plpgsql
  security definer
  set search_path to ''
 as $function$
-declare r text;
+declare
+  r text;
+  result_changed boolean := true;
 begin
-  if coalesce(new.is_seed, false) then
+  if tg_op = 'UPDATE' then
+    result_changed := new.score is distinct from old.score
+      or new.level is distinct from old.level
+      or new.tool_code is distinct from old.tool_code
+      or new.answers is distinct from old.answers;
+    if not result_changed then
+      return new;
+    end if;
+  end if;
+
+  if coalesce(new.is_seed, false) and (tg_op = 'INSERT' or (select auth.uid()) is null) then
     return new;
   end if;
+
   r := yz_private.my_role_at(new.site_id);
   if coalesce(r, '') not in ('nurse', 'assessor') then
     raise exception 'assess_nurse_or_assessor_only';
@@ -153,8 +170,8 @@ create trigger yz_assessment_results_scale_entry
   before insert or update on public.yz_assessment_results
   for each row execute function yz_private.scale_entry_guard();
 
--- 可选加固：直接插入或修改时，岗位也必须是护士或康护评估师。
--- restrictive 只收紧，不新开权限。不改已有的许可策略。
+-- 新插入仍必须是护士或康护评估师。restrictive 只收紧，不新开权限。
+-- 不给 UPDATE 加同样的策略：合并、收起、护理主管的非结果更正仍按原有策略。
 drop policy if exists "yz_assessment_results: nurse or assessor writes" on public.yz_assessment_results;
 create policy "yz_assessment_results: nurse or assessor writes"
   on public.yz_assessment_results
@@ -164,13 +181,6 @@ create policy "yz_assessment_results: nurse or assessor writes"
   with check (yz_private.my_role_at(site_id) in ('nurse', 'assessor'));
 
 drop policy if exists "yz_assessment_results: nurse or assessor updates" on public.yz_assessment_results;
-create policy "yz_assessment_results: nurse or assessor updates"
-  on public.yz_assessment_results
-  as restrictive
-  for update
-  to authenticated
-  using (yz_private.my_role_at(site_id) in ('nurse', 'assessor'))
-  with check (yz_private.my_role_at(site_id) in ('nurse', 'assessor'));
 
 -- B13。三个读函数的正文不在这个仓库里（只在测试库）。
 -- 不猜正文、不删函数：把现在的函数原样抄到 yz_private.*_y1_raw，原来的名字改成先遮结果再返回。
@@ -268,3 +278,139 @@ begin
   end if;
 end
 $y1$;
+
+-- B13。直接 select 这两张表时，需授权的分数、等级、答案（评估）和数值（健康记录）变成 null。
+-- 做法：表挪到 yz_private（数据接口不暴露这个 schema），public 里同名的是 security_barrier + security_invoker 视图。
+-- 视图套用原表的行权限，所以谁原来能看哪一行，还是谁。Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 的值不藏。
+-- 写入走 INSTEAD OF：只把视图上真正改过的列写回原表，避免「视图里 Morse 分数是 null」把库里的 45 清掉。
+-- 限度：service_role、表的主人、以及能进 yz_private 的 SQL 连接仍能读到原值。数据接口上的 anon / authenticated 读到的是藏过的。
+-- 插入的返回行会带回刚写入的值（写入的人本来就知道）。之后再 select，需授权的是 null。
+
+create or replace function yz_private.masked_view_write()
+ returns trigger
+ language plpgsql
+ security invoker
+ set search_path to ''
+as $function$
+declare
+  base text := tg_argv[0];
+  col text;
+  has_default boolean;
+  same boolean;
+  cols text := '';
+  vals text := '';
+  sets text := '';
+  n int := 0;
+  rec record;
+begin
+  if tg_op = 'DELETE' then
+    execute format('delete from yz_private.%I where id = $1', base) using old.id;
+    return old;
+  end if;
+
+  if tg_op = 'INSERT' then
+    for col, has_default in
+      select c.column_name, c.column_default is not null
+        from information_schema.columns c
+       where c.table_schema = 'yz_private' and c.table_name = base
+         and c.is_generated = 'NEVER'
+       order by c.ordinal_position
+    loop
+      execute format('select ($1).%I is null', col) into same using new;
+      if same and has_default then
+        continue;
+      end if;
+      cols := cols || case when cols = '' then '' else ', ' end || quote_ident(col);
+      vals := vals || case when vals = '' then '' else ', ' end || format('($1).%I', col);
+    end loop;
+    execute format('insert into yz_private.%I (%s) values (%s) returning id', base, cols, vals)
+      into rec using new;
+    new.id := rec.id;
+    return new;
+  end if;
+
+  for col in
+    select c.column_name
+      from information_schema.columns c
+     where c.table_schema = 'yz_private' and c.table_name = base
+       and c.column_name <> 'id' and c.is_generated = 'NEVER'
+     order by c.ordinal_position
+  loop
+    execute format('select ($1).%I is not distinct from ($2).%I', col, col) into same using old, new;
+    if same then
+      continue;
+    end if;
+    sets := sets || case when sets = '' then '' else ', ' end || format('%I = ($1).%I', col, col);
+  end loop;
+  if sets = '' then
+    return new;
+  end if;
+  execute format('update yz_private.%I set %s where id = ($2).id', base, sets) using new, old;
+  get diagnostics n = row_count;
+  if n = 0 then
+    return null;
+  end if;
+  return new;
+end
+$function$;
+
+create or replace function yz_private.install_masked_read_view(base text, masked_cols text[])
+ returns void
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare
+  expr text;
+  kind text;
+  pub text;
+begin
+  select c.table_type into kind
+    from information_schema.tables c
+   where c.table_schema = 'public' and c.table_name = base;
+  if kind is distinct from 'BASE TABLE' then
+    raise exception 'y1_mask_view_skip_or_missing: public.% is %', base, coalesce(kind, 'missing');
+  end if;
+
+  for pub in
+    select p.pubname
+      from pg_catalog.pg_publication_tables p
+     where p.schemaname = 'public' and p.tablename = base
+  loop
+    execute format('alter publication %I drop table public.%I', pub, base);
+  end loop;
+
+  execute format('alter table public.%I set schema yz_private', base);
+
+  select string_agg(
+    case
+      when c.column_name = any (masked_cols) and base = 'yz_assessment_results' then
+        format('case when yz_private.licence_display_locked(tool_code) then null else %I end as %I', c.column_name, c.column_name)
+      when c.column_name = any (masked_cols) and base = 'yz_health_records' then
+        format('case when yz_private.item_display_locked(item_code) then null else %I end as %I', c.column_name, c.column_name)
+      else format('%I', c.column_name)
+    end,
+    ', ' order by c.ordinal_position)
+    into expr
+    from information_schema.columns c
+   where c.table_schema = 'yz_private' and c.table_name = base;
+
+  execute format(
+    'create view public.%I with (security_barrier = true, security_invoker = true) as select %s from yz_private.%I',
+    base, expr, base
+  );
+  execute format('revoke all on yz_private.%I from public, anon', base);
+  execute format('grant select, insert, update, delete on yz_private.%I to authenticated, service_role', base);
+  execute format('revoke all on public.%I from public, anon', base);
+  execute format('grant select, insert, update, delete on public.%I to authenticated, service_role', base);
+  execute format(
+    'create trigger %I instead of insert or update or delete on public.%I for each row execute function yz_private.masked_view_write(%L)',
+    base || '_mask_write', base, base
+  );
+end
+$function$;
+
+grant usage on schema yz_private to authenticated, service_role;
+
+select yz_private.install_masked_read_view('yz_assessment_results', array['score', 'level', 'answers']);
+select yz_private.install_masked_read_view('yz_health_records', array['value']);

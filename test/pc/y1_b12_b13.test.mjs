@@ -1,7 +1,13 @@
 /**
  * Y1 B12 / B13. Serves this repo and signs in with the one-tap sample accounts.
  * Does not insert, update, or delete any row. A save attempt is aborted before it leaves the browser.
- * Run: node test/pc/y1_b12_b13.test.mjs
+ *
+ * Run from anywhere:
+ *   NODE_PATH=/path/to/dir-containing-playwright-core node test/pc/y1_b12_b13.test.mjs
+ * Optional:
+ *   PLAYWRIGHT_CORE=playwright-core   (or an absolute path to that package)
+ *   CHROME_PATH=/usr/bin/google-chrome (else the first installed Chrome/Chromium on PATH-like defaults)
+ *   Y1_SHOTS=tmp/y1-shots              (default: <repo>/tmp/y1-shots)
  */
 import http from "http";
 import fs from "fs";
@@ -10,13 +16,25 @@ import { createRequire } from "module";
 import { fileURLToPath } from "url";
 
 const require = createRequire(import.meta.url);
-let chromium;
-try { chromium = require("playwright-core").chromium; }
-catch { chromium = require("/home/ubuntu/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core").chromium; }
+function loadChromium() {
+  const spec = process.env.PLAYWRIGHT_CORE || "playwright-core";
+  try { return require(spec).chromium; }
+  catch (err) {
+    throw new Error("Cannot load playwright-core (" + spec + "). Install it and set NODE_PATH to the directory that contains it, or set PLAYWRIGHT_CORE. " + err.message);
+  }
+}
+const chromium = loadChromium();
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const shots = "/opt/cursor/artifacts";
+const shots = process.env.Y1_SHOTS ? path.resolve(process.env.Y1_SHOTS) : path.join(root, "tmp", "y1-shots");
 fs.mkdirSync(shots, { recursive: true });
+
+function chromePath() {
+  const fromEnv = process.env.CHROME_PATH || process.env.GOOGLE_CHROME_BIN;
+  if (fromEnv) return fromEnv;
+  const candidates = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+  return candidates.find((p) => fs.existsSync(p));
+}
 
 function serve(dir) {
   const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".sql": "text/plain", ".png": "image/png" };
@@ -47,13 +65,15 @@ check("migration locks assess to nurse and assessor", sql.includes("when p = 'as
 check("migration raises assess_nurse_or_assessor_only", sql.includes("assess_nurse_or_assessor_only"));
 check("migration masks hologram, pillar and relative view", sql.includes("yz_health_hologram") && sql.includes("yz_health_by_pillar") && sql.includes("yz_relative_view"));
 check("migration does not drop licence_guard", !/drop function[^;]*licence_guard/i.test(sql));
+check("migration role check skips non-result updates", sql.includes("new.score is distinct from old.score") && sql.includes("new.level is distinct from old.level") && sql.includes("new.tool_code is distinct from old.tool_code") && sql.includes("new.answers is distinct from old.answers") && sql.includes("if not result_changed then"));
+check("migration does not lock every assessment update to nurse or assessor", !/for update\s+to authenticated\s+using \(yz_private\.my_role_at/.test(sql));
+check("migration masks direct table reads behind a barrier view", sql.includes("security_barrier = true") && sql.includes("security_invoker = true") && sql.includes("set schema yz_private") && sql.includes("array['score', 'level', 'answers']") && sql.includes("array['value']"));
 console.log("NOTE  lead/站长/院长 assess switches are locked in this SQL file only. The file is not applied to the database.");
 
-const browser = await chromium.launch({
-  headless: true,
-  executablePath: "/usr/bin/google-chrome",
-  args: ["--no-sandbox", "--disable-dev-shm-usage"]
-});
+const launch = { headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] };
+const chrome = chromePath();
+if (chrome) launch.executablePath = chrome;
+const browser = await chromium.launch(launch);
 
 async function settle(page) {
   await page.waitForFunction(() => {
