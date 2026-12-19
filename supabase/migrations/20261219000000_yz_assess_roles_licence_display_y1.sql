@@ -399,6 +399,9 @@ begin
     'create view public.%I with (security_barrier = true, security_invoker = true) as select %s from yz_private.%I',
     base, expr, base
   );
+  -- security_invoker 视图和 INSTEAD OF 触发器都以登录用户的身份访问原表，所以 authenticated 需要这四项权限。
+  -- 这不把表放进数据接口：yz_private 不在默认暴露的 schema（public、graphql_public）里。
+  -- 应用前仍要在 Supabase 面板核对 Exposed schemas。收回这四项权限的更严方案见回滚文件旁边的说明，本文件不改这个授权。
   execute format('revoke all on yz_private.%I from public, anon', base);
   execute format('grant select, insert, update, delete on yz_private.%I to authenticated, service_role', base);
   execute format('revoke all on public.%I from public, anon', base);
