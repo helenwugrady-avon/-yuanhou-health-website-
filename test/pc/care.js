@@ -54,7 +54,7 @@ function ownerSelect(id, picked) {
 
 var prevWhoCare = whoZh;
 whoZh = function () {
-  if (S.current && S.current.login === "hospital") return "老年科";
+  if (S.current && S.current.login === "hospital") return "医师"; /* B16：页头写身份「医师」，不再只写科室「老年科」 */
   return prevWhoCare();
 };
 
@@ -138,7 +138,7 @@ async function carePage(person, site, base) {
   }
   var suggestHtml = "";
   if (opted && actor === "physician") {
-    suggestHtml = card("医疗建议", note("只有医师可以写。本人或家人决定接不接受。只做就医协助，不写改药。") +
+    suggestHtml = card("写医疗建议（只有医师）", note("只有医师可以写。本人或家人决定接不接受。只做就医协助，不写改药。") +
       '<label>建议<textarea id="cm-suggest"></textarea></label><p>' + btn("care-suggest", "保存医疗建议", ' data-person="' + person.id + '"') + "</p>");
   }
   var sugRows = suggestions.map(function (s) {
@@ -152,7 +152,9 @@ async function carePage(person, site, base) {
     var state = d.decision === "accepted" ? "已接受" : (d.decision === "declined" ? "未接受" : "待本人或家人决定");
     return '<div class="row">' + text + note(state) + decide + "</div>";
   }).join("");
-  var tasks = (pack.tasks || []).map(function (t) { return careTaskRow(t, person.id, actor); }).join("");
+  var dedup = dedupeCareTasks(pack.tasks || []);
+  var tasks = dedup.list.map(function (t) { return careTaskRow(t, person.id, actor); }).join("");
+  if (dedup.hidden) tasks = note("有 " + dedup.hidden + " 条重复生成的每日任务（内容、负责人、日期都一样），这里只显示一条。记录本身没有删除。") + tasks;
   var assist = "";
   if (pack.write && actor !== "web") {
     assist = card("就医协助", note("点一个大按钮，就生成一条每日任务。只做就医协助。") +
@@ -186,7 +188,7 @@ async function carePage(person, site, base) {
   var cSource = card("信息来源", note("来自这个人的同一份健康记录，以及正在服务的房子。医疗事项只做就医协助。"));
   var cMeet1 = card("① 生活方式团队照护会议", note("默认都有。勾选这次请哪些支柱的人参加。健康管理师或房子负责人召集，并确认上面的草稿。") + meetBoxes + "<p>" + meetSave + "</p>");
   var cMeet2 = card("② 院后健康医疗团队照护会议", note("可选。由院后健康提供，本人或家属勾选。只有医师写医疗建议。") + optBox);
-  var cSug = (sugRows ? card("医疗建议", sugRows) : "") + suggestHtml;
+  var cSug = (sugRows ? card("医师写的医疗建议", sugRows) : "") + suggestHtml;
   var cTasks = card("每日任务", note("约车、预约挂号、陪诊、远程问诊，以及跟进，都在这里。各扇门看的是同一份。") + (tasks || note("还没有。")) + clear);
   var cPlanForm = (actor === "lead" || actor === "nurse" ? card("照护计划里的做法", note("写下这一支柱谁来做、怎么做。不写改药。") +
       '<label>支柱<select id="cm-pillar">' + MEET_EXPERTS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + "</option>"; }).join("") + "</select></label>" +
@@ -197,7 +199,7 @@ async function carePage(person, site, base) {
     overview: cHead + cSummary + cSource,
     health: cCond + cFind + addCond,
     plan: cPlan + cCoop + cPlanForm,
-    meet: cMeet1 + cMeet2 + (cSug || card("医疗建议", note("还没有医疗建议。"))),
+    meet: cMeet1 + cMeet2 + (cSug || card("医师写的医疗建议", note("还没有医疗建议。"))),
     tasks: assist + cTasks
   };
   var names = [["overview", "总览"], ["health", "健康情况"], ["plan", "照护计划"], ["meet", "会议和建议"], ["tasks", "每日任务"]];
@@ -233,6 +235,24 @@ function careFindings(holo, conditions) {
   return out.slice(0, 3);
 }
 
+/* B16：上传规则统一。和「上传照片、视频或文件」用同一套文件类型和说明。 */
+var UPLOAD_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime";
+var UPLOAD_RULE_TEXT = "可以传照片（jpeg、png、webp、heic）、视频（mp4、mov）或 PDF 文件，每个不超过 25 MB。传不了会写出原因。";
+
+/* B16：任务去重。同一人、同一内容、同一负责人、同一日期、同一状态的每日任务只显示一条（优先保留已上传就诊资料的那条）。只影响显示，不删记录。 */
+function dedupeCareTasks(list) {
+  var byKey = {};
+  var out = [];
+  var hidden = 0;
+  (list || []).forEach(function (t) {
+    var key = [t.body || "", t.owner || "", t.due_on || "", t.assist || "", t.status || ""].join("|");
+    if (!(key in byKey)) { byKey[key] = out.length; out.push(t); return; }
+    hidden++;
+    var kept = out[byKey[key]];
+    if (!kept.media_id && t.media_id) out[byKey[key]] = t;
+  });
+  return { list: out, hidden: hidden };
+}
 function careTaskRow(t, personId, actor) {
   var visit = !!t.visit;
   var done = t.status === "已完成";
@@ -248,9 +268,9 @@ function careTaskRow(t, personId, actor) {
   var upload = "";
   if (visit && !done && (actor === "family" || actor === "lead" || actor === "nurse" || actor === "physician" || actor === "aide")) {
     upload = '<label>就诊资料<select id="doc-' + t.id + '"><option>病历</option><option>检查报告</option><option>处方</option></select></label>' +
-      '<label>照片或 PDF<input id="file-' + t.id + '" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>' +
+      '<label>照片、视频或 PDF<input id="file-' + t.id + '" type="file" accept="' + UPLOAD_ACCEPT + '"></label>' +
       btn("care-upload", "上传就诊资料", ' data-person="' + personId + '" data-entry="' + t.id + '"') +
-      note("上传后，这一条就诊任务才算完成。来源记为上传。");
+      note(UPLOAD_RULE_TEXT) + note("上传后，这一条就诊任务才算完成。来源记为上传。");
   }
   return '<div class="row"><b>' + esc(t.body || "") + "</b>" +
     note("负责人 " + esc(t.owner || "未填") + (t.due_on ? " · " + esc(t.due_on) : "") + " · " + esc(t.status || "已预约") + (visit ? " · 就诊任务" : "")) +
@@ -270,8 +290,8 @@ async function hospitalInbox(site) {
 }
 
 async function careStoreFile(file, site, pid) {
-  var map = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" };
-  if (!map[file.type]) throw new Error("这个文件类型不能传。请用照片或 PDF。");
+  var map = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf", "video/mp4": "mp4", "video/quicktime": "mov" };
+  if (!map[file.type]) throw new Error("这个文件类型不能传。请用照片、视频或 PDF。");
   if (file.size > 25 * 1024 * 1024) throw new Error("文件超过 25 MB。");
   var bucket = site ? "yz-test-media" : "yz-family-media";
   var fid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
@@ -347,7 +367,10 @@ onAct = async function (act, el) {
       ok("已连到每日任务"); render(); return;
     }
     if (act === "care-assist") {
-      await careSave({ action: "assist", person_id: el.getAttribute("data-person"), assist: el.getAttribute("data-assist"), owner: val("cm-owner"), due_on: val("cm-date") });
+      if (el.getAttribute("data-busy") === "1") return;
+      el.setAttribute("data-busy", "1");
+      try { await careSave({ action: "assist", person_id: el.getAttribute("data-person"), assist: el.getAttribute("data-assist"), owner: val("cm-owner"), due_on: val("cm-date") }); }
+      finally { el.removeAttribute("data-busy"); }
       ok("已写成每日任务"); render(); return;
     }
     if (act === "care-status") {
@@ -358,7 +381,7 @@ onAct = async function (act, el) {
       var entry = el.getAttribute("data-entry");
       var input = document.getElementById("file-" + entry);
       var file = input && input.files && input.files[0];
-      if (!file) return fail("请先选择照片或 PDF。");
+      if (!file) return fail("请先选择照片、视频或 PDF。");
       var r = parse();
       var site = r.page === "h" ? r.parts[1] : "";
       if (site === "INS-0005") site = "";

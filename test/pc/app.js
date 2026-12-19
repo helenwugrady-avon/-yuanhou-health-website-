@@ -374,6 +374,11 @@ function currentPeople(pack) {
   });
   return pack.people.filter(function (p) { return ids[p.id]; });
 }
+function endedPersonLine(p, svc) {
+  var claim = p.claimed_by ? "已认领" : "待认领";
+  var when = svc && svc.ends_on ? " · " + esc(svc.ends_on) + " 结束" : "";
+  return "<b>" + esc(p.display_name) + "</b><small>" + (p.yh_no ? "编号 " + esc(p.yh_no) + " · " : "") + claim + " · 已结束" + when + "</small>";
+}
 function personLine(p, svc) {
   var st = svc ? (svc.status === "current" ? "目前" : "已结束") : "";
   var claim = p.claimed_by ? "已认领" : "待认领";
@@ -419,7 +424,7 @@ function pickPage() {
     var job = row && row.house_role === "admin" ? "前台" : (ROLE_ZH[row && row.house_role] || whoZh());
     return '<a class="big" href="#/h/' + id + '">' + esc(HOUSE[id].short) + "<small>" + esc(HOUSE[id].name) + " · 您是" + esc(job) + "</small></a>";
   }).join("");
-  return card("先选一座房子", note("点一座房子，再看今天的人。") + buttons);
+  return card("先选一座房子", note("点一座房子，再看全部人。") + buttons);
 }
 function unassignedPage() {
   return card("还没有分到房子", "<p>您还没有被分到健康驿站或社区养老小院。</p>" + note("请让总负责人先把您分配成前台、护士或护工。分好之后，重新点一次您的身份。"));
@@ -543,7 +548,35 @@ async function rolesPage() {
   return form + card("现在的分配", list || note("没有在岗的分配。"));
 }
 
-var AUDIT_ACT_ZH = { read: "打开了页面", rpc: "查看了资料", update: "改了一条记录", insert: "新增了一条记录", delete: "操作了一条记录" };
+var AUDIT_ACT_ZH = { read: "打开了页面", rpc: "查看了资料", update: "改了一条记录", insert: "新增了一条记录", delete: "删除了一条记录",
+  family_signature_override: "不同意了一次子女签名", login: "登录", logout: "退出登录", sign: "签了一次名" };
+var AUDIT_TABLE_ZH = { yz_all_houses: "全部房子", yz_pending_orgs: "待审核的机构", person_page: "一个人的页面", yz_health_hologram: "健康记录", yz_health_by_pillar: "按支柱分的健康记录",
+  yz_orgs: "机构资料", yz_staff_directory: "员工名单", yz_people: "老人资料", yz_entries: "照护记录", yz_meds: "用药记录", yz_media: "照片和文件", yz_family_media: "我的家的照片和文件",
+  yz_consents: "同意记录", yz_consent_requests: "房子的请求", yz_consent_contacts: "同意的联系人", yz_correction_requests: "更正申请", yz_family_signatures: "子女签名记录", yz_services: "服务记录",
+  yz_staff_roles: "岗位分配", yz_care_items: "照护管理", yz_assessments: "评估", yz_sites: "房子资料", yz_access: "家人关联", yz_person_agents: "代理人", yz_claims: "认领", yz_referrals: "出院转回",
+  yz_resource_sends: "发出的资源", yz_dose_preview: "发药前核对", yz_give_dose: "发药" };
+var AUDIT_ACTOR_ZH = { webteam: "技术团队", staff: "工作人员", family: "家人", patient: "本人", system: "系统" };
+function auditWhat(l) {
+  var key = (l.action || "") + " " + (l.table_name || "");
+  if (AUDIT_ZH[key]) return AUDIT_ZH[key];
+  var act = AUDIT_ACT_ZH[l.action || ""];
+  var tbl = AUDIT_TABLE_ZH[l.table_name || ""];
+  if (act && tbl) return act + "（" + tbl + "）";
+  if (act) return act;
+  if (tbl) return "操作了" + tbl;
+  return "做了一次操作";
+}
+/* B11：审计日志时间一律按北京时间写，并带年份。 */
+function beijingTime(iso) {
+  if (!iso) return "";
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace("T", " ");
+  try {
+    var parts = {};
+    new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+    return parts.year + "年" + parts.month + "月" + parts.day + "日 " + (parts.hour === "24" ? "00" : parts.hour) + ":" + parts.minute;
+  } catch (e) { return String(iso).slice(0, 16).replace("T", " "); }
+}
 var AUDIT_ZH = { "rpc yz_all_houses": "看了全部房子", "rpc yz_pending_orgs": "看了待审核的机构", "read person_page": "打开了一个人的页面", "read yz_health_hologram": "看了健康记录", "read yz_health_by_pillar": "看了按支柱分的健康记录", "update yz_orgs": "改了机构资料", "rpc yz_staff_directory": "看了员工名单" };
 async function auditPage() {
   if (!S.webteam) return gate("审计日志是技术团队这一页。");
@@ -555,8 +588,9 @@ async function auditPage() {
   people.forEach(function (p) { names[p.id] = p.display_name; });
   var html = logs.map(function (l) {
     var who = l.person_id ? (names[l.person_id] || "一位老人") : "";
-    var what = AUDIT_ZH[(l.action || "") + " " + (l.table_name || "")] || AUDIT_ACT_ZH[l.action || ""] || "做了一次操作";
-    return '<div class="row">' + esc(when(l.at)) + "（北京时间） · 技术团队 · " + esc(what) + (who ? " · " + esc(who) : "") + "</div>";
+    var what = auditWhat(l);
+    var actor = AUDIT_ACTOR_ZH[l.actor_kind || "webteam"] || "工作人员";
+    return '<div class="row">' + esc(beijingTime(l.at)) + "（北京时间） · " + esc(actor) + " · " + esc(what) + (who ? " · " + esc(who) : "") + "</div>";
   }).join("");
   return card("审计日志", note("技术团队打开一个人的页面，或看全部房子，都会记在这里。时间都是北京时间。") + (html || note("还没有新的记录。")));
 }
@@ -602,13 +636,43 @@ async function homeRouter(r) {
   return profilePage(person, self);
 }
 
-var CHILD_SIGN_RULE = '<div class="rulebox" style="background:#fff7e6;border-left:4px solid #e0a030;border-radius:8px;padding:.5rem .7rem;margin:.4rem 0"><b>子女签名的规则</b><p style="margin:.2rem 0">子女只能在老人自己不能决定时签名。老人能不能自己决定，由医师记录；没有医师时，由护士记录。</p><p style="margin:.2rem 0">子女之间意见不一致时，在工作人员和家人见面之前，什么都不改。</p><p style="margin:.2rem 0">其他家人只能提出请求，不能签名。</p></div>';
+var CHILD_SIGN_RULE = '<div class="rulebox" style="background:#fff7e6;border:2px solid #e0a030;border-left:6px solid #e0a030;border-radius:8px;padding:.6rem .8rem;margin:.5rem 0"><b style="font-size:1.1em">子女签名的规则（12/14 定案）</b><ol style="margin:.3rem 0 .1rem 1.2rem;padding:0">' +
+  "<li>子女（女儿、儿子）可以签：身份更正、同意分享、撤回同意。</li>" +
+  "<li>只在本人不能决定时，才由子女签。本人能不能自己决定，由医师在记录里写明「本人不能决定」；没有医师时，由护士写明。</li>" +
+  "<li>每次签名都记下签名人、关系和时间。</li>" +
+  "<li>本人或本人登记的代理人能看到每一次签名，也可以推翻。</li>" +
+  "<li>子女之间意见不一致时，先不改，等工作人员和家人见面商量。</li>" +
+  "<li>其他家人（例如老伴）只能提出申请，不能签名。</li>" +
+  "<li>姓名和出生年的更正，仍由工作人员核对后才改。</li></ol></div>";
+/* B10：显示医护记录的「本人不能决定」。现在的数据库还没有这个记录字段（A3 定在重建时落地），
+   所以页面如实写「还没有记录」，不替医护推断。将来有了记录，可放在 rights.cannot_decide 里：
+   { recorded: true, by_name, by_role, at, note } 或 { recorded: false }。 */
+function cannotDecideHtml(rights) {
+  var rec = rights && rights.cannot_decide;
+  var body;
+  if (rec && rec.recorded) {
+    body = "<b>医护已记录：本人不能决定</b>" + (rec.by_name || rec.by_role ? "<br>记录人：" + esc(rec.by_name || "") + (rec.by_role ? " · " + esc(rec.by_role) : "") : "") +
+      (rec.at ? "<br>记录时间：" + esc(when(rec.at)) + "（北京时间）" : "") + (rec.note ? "<br>说明：" + esc(rec.note) : "");
+  } else if (rec && rec.recorded === false) {
+    body = "<b>医护记录：本人可以自己决定</b>　这时子女不代签，由本人或本人登记的代理人来签。";
+  } else {
+    body = "<b>医护记录的「本人不能决定」：还没有记录</b><br>只有医师（没有医师时由护士）在记录里写明「本人不能决定」后，子女才代签。";
+  }
+  return '<div class="cannot-decide" style="background:#f3f7ff;border:2px solid #3d5a80;border-radius:8px;padding:.5rem .8rem;margin:.4rem 0">' + body + "</div>";
+}
+async function childRuleHtml(person, rights) {
+  if (!rights) {
+    rights = {};
+    try { rights = await rpc("yz_consent_rights", { person: person.id }); } catch (e) { rights = {}; }
+  }
+  return CHILD_SIGN_RULE + cannotDecideHtml(rights);
+}
 var SIG_ZH = { consent_give: "代签同意", consent_withdraw: "代为撤回同意", correction: "签名提出更正" };
 async function signaturesHtml(person) {
   var list = [];
   try { list = await rpc("yz_signatures_for", { person: person.id }); } catch (e) { return ""; }
   if (!list || !list.length) return "";
-  return card("子女代签的记录", note("本人和本人登记的代理人能看到每一次代签，也可以不同意。") + CHILD_SIGN_RULE + list.map(function (g) {
+  return card("子女代签的记录", note("本人和本人登记的代理人能看到每一次代签，也可以不同意。") + list.map(function (g) {
     var what = SIG_ZH[g.kind] || g.kind;
     var extra = g.site ? " · " + houseName(g.site) : "";
     if (g.detail) extra += (g.detail.new_name ? " · 姓名改为「" + g.detail.new_name + "」" : "") + (g.detail.new_birth_year ? " · 出生年改为 " + g.detail.new_birth_year : "") + (g.detail.status ? " · " + (CORR_ZH[g.detail.status] || "") : "");
@@ -654,7 +718,7 @@ async function correctionCard(person) {
   var sendLabel = rights.is_child ? "签名提出更正" : "提交申请更正";
   form = form.replace(">提交申请更正<", ">" + sendLabel + "<");
   var sigs = await signaturesHtml(person);
-  return card(rights.is_child ? "签名提出更正" : "申请更正", note(intro) + CHILD_SIGN_RULE + form + rowsH) + sigs;
+  return card(rights.is_child ? "签名提出更正" : "申请更正", (await childRuleHtml(person, rights)) + note(intro) + form + rowsH) + sigs;
 }
 async function sendCorrection(id) {
   var nm = val("cr-name"), yr = val("cr-year");
@@ -913,7 +977,7 @@ async function consentsPage(person) {
       agentCard = card("代理人", note(agentNow));
     }
   }
-  var rule = CHILD_SIGN_RULE + note("本人、本人登记的代理人或子女可以撤回同意。子女代签或代为撤回时，会记下签名人、关系和时间；本人和代理人可以不同意。");
+  var rule = (await childRuleHtml(person, rights)) + note("本人、本人登记的代理人或子女可以撤回同意。子女代签或代为撤回时，会记下签名人、关系和时间；本人和代理人可以不同意。");
   return card("已给出的同意", rule + (html || note("还没有给出同意。"))) + agentCard + (await signaturesHtml(person));
 }
 async function setAgent(pid) {
@@ -940,14 +1004,14 @@ async function consentPage(personId, siteId, requestId) {
   try { cr = await rpc("yz_consent_rights", { person: personId }); } catch (e) { cr = {}; }
   var yesLabel = cr.is_child && !cr.is_self ? "代本人签名同意" : "我同意";
   var childNote = cr.is_child && !cr.is_self ? note("您是" + (cr.relation || "子女") + "，可以代本人签名同意。会记下您、关系和时间；本人和代理人能看到，也可以不同意。") : "";
-  childNote = CHILD_SIGN_RULE + childNote;
+  childNote = (await childRuleHtml(person, cr)) + childNote;
   var peopleBoxes = (circle || []).map(function (c) {
     return '<label class="chk"><input type="checkbox" name="ct" value="' + c.relative_id + '">' + esc(c.relation_label) + " " + esc(c.display_name) + "</label>";
   }).join("");
   var already = (circle || []).some(function (c) { return c.relative_id === mine.id; });
   if (mine.id !== person.id && !already) peopleBoxes = '<label class="chk"><input type="checkbox" name="ct" value="' + mine.id + '">' + esc(rel || "") + " " + esc(mine.display_name) + "</label>" + peopleBoxes;
   if (!(cr.is_self || cr.is_agent || cr.is_child)) {
-    return card("具名同意", note("分享给：" + esc(houseName(siteId))) + "<p>只有本人、本人登记的代理人或子女能签名同意或撤回同意。其他家人只能提出请求。</p>" +
+    return card("具名同意", note("分享给：" + esc(houseName(siteId))) + (await childRuleHtml(person, cr)) + "<p>只有本人、本人登记的代理人或子女能签名同意或撤回同意。其他家人只能提出请求。</p>" +
       '<p><a class="btn g" href="#/home/' + personId + '/consents">看已给出的同意</a></p>');
   }
   return card("具名同意", note("同意人：" + esc(rel || "家人") + " " + esc(mine.display_name)) + note("分享给：" + esc(houseName(siteId))) + childNote +
@@ -989,10 +1053,22 @@ async function houseRouter(r) {
 async function houseHome(site, onlyPeople) {
   var h = HOUSE[site];
   var pack = await loadSite(site);
-  var today = currentPeople(pack);
+  /* B9：「全部人」默认只看在服；筛选项「已结束」列出已结束服务或不在服务的人，并标明。 */
+  var serving = currentPeople(pack);
+  var servingIds = {};
+  serving.forEach(function (p) { servingIds[p.id] = 1; });
+  var endedPeople = pack.people.filter(function (p) { return !servingIds[p.id]; });
+  if (!S.peopleFilter || S.peopleFilter.site !== site) S.peopleFilter = { site: site, show: "serving" };
+  var showEnded = S.peopleFilter.show === "ended";
+  var today = showEnded ? endedPeople : serving;
   var buttons = today.map(function (p) {
-    return '<a class="big" href="#/h/' + site + "/p/" + p.id + '"><span>' + personLine(p, svcOf(pack, p.id)) + "</span></a>";
+    var line = showEnded ? endedPersonLine(p, svcOf(pack, p.id)) : personLine(p, svcOf(pack, p.id));
+    return '<a class="big" href="#/h/' + site + "/p/" + p.id + '"><span>' + line + "</span></a>";
   }).join("");
+  var filterBar = '<p class="people-filter" role="group" aria-label="按服务状态筛选">' +
+    '<button type="button" class="btn' + (showEnded ? " g" : "") + '" data-act="people-filter" data-show="serving" data-site="' + esc(site) + '" aria-pressed="' + (!showEnded) + '">在服（' + serving.length + "）</button>" +
+    '<button type="button" class="btn' + (showEnded ? "" : " g") + '" data-act="people-filter" data-show="ended" data-site="' + esc(site) + '" aria-pressed="' + showEnded + '">已结束（' + endedPeople.length + "）</button></p>" +
+    note(showEnded ? "现在看的是已结束服务或不在服务的人。" : "默认只看在服的人。要看已结束的人，点「已结束」。");
   var place = h.type === "yanglaoyuan" ? "这是养老院的一个店。" : (h.type === "yizhan" ? "这是健康驿站。" : (h.type === "xiaoyuan" ? "这是社区养老小院。" : (h.type === "hezuo" ? "这是合作医院老年科。只做就医协助。" : "")));
   var hero = onlyPeople ? "" : '<div class="hero">' + illu(h.type) + "<h1>" + esc(h.short) + "</h1><p>" + esc(h.name) + " · " + esc(whoZh()) + "</p><p>" + place + " 请只写虚构资料。</p></div>";
   var readNote = ro() ? note("您只能看，不能写、不能传图、不能改药。") : "";
@@ -1006,7 +1082,7 @@ async function houseHome(site, onlyPeople) {
     if (desk && perm(site, "upload_media")) actions += '<a class="big" href="#/h/' + site + '/more">上传照片、视频或文件<small>前台可以传图，不看健康记录</small></a>';
     if (isHouseLead(site)) actions += '<a class="big" href="#/h/' + site + '/access">谁能看什么<small>给同事打开或关上</small></a>';
   }
-  return hero + (actions ? card("先做哪一件", actions) : "") + card(desk ? "今天的人" : "今天的人", readNote + (buttons || note(empty)));
+  return hero + (actions ? card("先做哪一件", actions) : "") + card("全部人", readNote + filterBar + (buttons || note(showEnded ? "没有已结束的人。" : empty)));
 }
 async function regPage(site) {
   if (ro()) return gate("这个身份不能代登记。");
@@ -1164,12 +1240,37 @@ async function medsSection(site, person) {
   var given = await rows("yz_entries", { select: "id,body,data,created_at,author_id,author_role", eq: [["institution_id", site], ["person_id", person.id], ["kind", "med_remind"]], nulls: ["deleted_at"], order: "created_at", asc: false, limit: 10 });
   given = given.filter(function (e) { return e.data && e.data.given; });
   await loadAuthors(given);
-  var log = given.map(function (e) { return '<div class="row">已发药' + note(esc(byLine(e))) + "</div>"; }).join("");
+  /* B15：发药记录写药名。规则 9：护工在记录列表里看不到药名和剂量，只在亲手发那一剂时看到那一剂。 */
+  var aideHere = !!(roleRow(site) && roleRow(site).house_role === "care_aide");
+  var showLogName = !aideHere && !!see;
+  var logNames = showLogName ? await doseLogNames(site, person.id, given) : {};
+  var log = given.map(function (e) {
+    var nm = showLogName ? doseLogName(e, logNames) : "";
+    return '<div class="row">已发药' + (nm ? " · 药名 " + esc(nm) : "") + note(esc(byLine(e))) + "</div>";
+  }).join("");
   var form = "";
   if (!ro() && perm(site, "edit_meds")) {
     form = card("加一种药", '<label>药名<input id="med-name"></label><label>剂量<input id="med-dose"></label><label>用法<input id="med-sch" placeholder="每日早餐后"></label><p>' + btn("med-add", "保存用药", ' data-site="' + site + '" data-person="' + person.id + '"') + "</p>");
   }
   return card("用药", note("只做就医协助：这里只记录医生开的药和发药，不调整处方。") + (html || note("还没有用药。"))) + card("发药记录", log || note("还没有发药记录。")) + form;
+}
+/* B15：发药记录对应的药名。只在本来就能看药名的身份下调用（护士、护理主管、医师、院长、负责人只读、本人和家人）。
+   只读这一位的用药名单，不调用会写审计的接口。 */
+async function doseLogNames(site, personId, given) {
+  var names = {};
+  var ids = [];
+  (given || []).forEach(function (e) { var id = e.data && e.data.med_id; if (id && ids.indexOf(id) < 0) ids.push(id); });
+  if (!ids.length) return names;
+  var meds = [];
+  try { meds = await rows("yz_meds", { select: "id,drug_name,dose", in: ["id", ids] }); } catch (e) { meds = []; }
+  (meds || []).forEach(function (m) { names[m.id] = m.drug_name + (m.dose ? " · 剂量 " + m.dose : ""); });
+
+  return names;
+}
+function doseLogName(e, names) {
+  var d = e.data || {};
+  if (d.drug_name) return d.drug_name + (d.dose ? " · 剂量 " + d.dose : "");
+  return (d.med_id && names[d.med_id]) || "";
 }
 /* 我的家：本人和连在一起的家人可以看用药记录（规则 9：药名和剂量），只能看。 */
 async function homeMedsPage(person) {
@@ -1182,7 +1283,11 @@ async function homeMedsPage(person) {
   try { given = await rows("yz_entries", { select: "id,institution_id,data,created_at,author_id,author_role", eq: [["person_id", person.id], ["kind", "med_remind"]], nulls: ["deleted_at"], order: "created_at", asc: false, limit: 20 }); } catch (e) { given = []; }
   given = given.filter(function (e) { return e.data && e.data.given; });
   await loadAuthors(given);
-  var log = given.map(function (e) { return '<div class="row">' + esc(houseName(e.institution_id)) + " · 已发药" + note(esc(byLine(e))) + "</div>"; }).join("");
+  var homeNames = await doseLogNames("", person.id, given);
+  var log = given.map(function (e) {
+    var nm = doseLogName(e, homeNames);
+    return '<div class="row">' + esc(houseName(e.institution_id)) + " · 已发药" + (nm ? " · 药名 " + esc(nm) : "") + note(esc(byLine(e))) + "</div>";
+  }).join("");
   return card(esc(person.display_name) + "的用药", note("只能看，不能改。改药只由护士、护理主管或医师来做。只做就医协助。") + (html || note("还没有用药记录。"))) + card("发药记录", log || note("还没有发药记录。")) + '<p><a class="big" href="#/home/' + person.id + '">回到' + esc(person.display_name) + "的页面</a></p>";
 }
 /* 护工上传时只列今天分给护工的人；其他岗位列本店今天在服务的人。 */
@@ -1398,6 +1503,7 @@ function checked(name) {
   return out;
 }
 async function actDo(act, el) {
+  if (act === "people-filter") { S.peopleFilter = { site: el.getAttribute("data-site"), show: el.getAttribute("data-show") === "ended" ? "ended" : "serving" }; render(); return; }
   if (act === "back") { history.back(); return; }
   if (act === "sos") return openModal("紧急", "<p>紧急情况请同时电话或当面告诉身边的人。这里只做就医协助，不代替急救电话。</p><p>" + btn("close-modal", "知道了") + "</p>");
   if (act === "voice") return voiceModal();
