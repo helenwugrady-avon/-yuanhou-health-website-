@@ -1,9 +1,9 @@
 -- 回滚文件 / ROLLBACK. 放在 supabase/rollback/，不放在 supabase/migrations/，不要当作普通迁移自动运行。
 -- 只有 Helen 同意撤回时才运行。用来撤回 20261219060000_yz_b13_masking_fix_name_and_tiers.sql。
 -- 不改、不删任何一行数据。
--- 做的事：把 public.yz_health_records_v 和 yz_private.mask_locked_display 恢复成 PR #37 应用之后（本次修复之前）的定义。
--- 注意：撤回之后，PR #37 带来的错误 42702 会重新出现，yz_health_by_pillar 和 yz_health_hologram 会再次打不开；
---       需授权量表的等级信息（flag、tier 等）也会重新显示。
+-- 做的事：把 yz_private.mask_locked_display 恢复成 PR #37 之后的定义；public.yz_health_records_v 恢复成 PR #37 之后的定义。
+-- 注意：撤回之后，PR #37 带来的错误 42702 会重新出现，yz_health_by_pillar、yz_health_hologram、yz_relative_view 会再次打不开。
+-- 视图在 PR #37 之后和本次修复之后都是「只藏 value，等级照常显示」，所以视图这一步不会改变显示结果。
 
 -- 1) 视图恢复成 PR #37 之后的样子（只藏 value，保留 security_invoker + security_barrier）。
 create or replace view public.yz_health_records_v
