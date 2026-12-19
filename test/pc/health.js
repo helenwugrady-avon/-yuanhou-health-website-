@@ -32,6 +32,43 @@ function healthHideMed(rec) {
   var t = (rec && (rec.type || rec.record_type)) || "";
   return t === "med_link" || t === "prescription" || t === "med";
 }
+/* 需授权量表在授权前不显示数值。GB/T 42195 仍显示（别处做好的官方结果）。PSQI 的分数也先藏起来。 */
+var LOCKED_ITEM_CODES = { morse: 1, mmse: 1, mna_sf: 1, ad8: 1, lawton_iadl: 1, psqi: 1 };
+async function loadLicenceMaps() {
+  if (S._licReady) return;
+  var byName = {};
+  try { byName = await lockedToolIndex(); } catch (e) { byName = {}; }
+  var items = [];
+  try { items = await rows("yz_health_items", { select: "code,tool_code" }); } catch (e2) { items = []; }
+  var lockedTools = {};
+  Object.keys(byName).forEach(function (n) { if (byName[n] && byName[n].code) lockedTools[byName[n].code] = 1; });
+  var lockedItems = {};
+  Object.keys(LOCKED_ITEM_CODES).forEach(function (c) { lockedItems[c] = 1; });
+  items.forEach(function (it) {
+    if (!it || !it.code) return;
+    if (LOCKED_ITEM_CODES[it.code] || (it.tool_code && (lockedTools[it.tool_code] || LOCKED_ITEM_CODES[it.tool_code]))) lockedItems[it.code] = 1;
+    if (it.tool_code === "gbt42195") delete lockedItems[it.code];
+  });
+  if (lockedItems.gbt42195) delete lockedItems.gbt42195;
+  S._lockedByName = byName;
+  S._lockedTools = lockedTools;
+  S._lockedItems = lockedItems;
+  S._licReady = true;
+}
+function healthRecordLocked(it) {
+  if (!it) return false;
+  var code = it.item_code || it.tool_code || it.code || "";
+  if (code === "gbt42195") return false;
+  if (code && S._lockedItems && S._lockedItems[code]) return true;
+  if (code && S._lockedTools && S._lockedTools[code]) return true;
+  if (code && LOCKED_ITEM_CODES[code]) return true;
+  var name = it.name || it.item || "";
+  if (name && typeof lockedToolByName === "function" && lockedToolByName(name, S._lockedByName || {})) return true;
+  return false;
+}
+function healthLockedHtml(it) {
+  return '<b>' + esc(it.name || "") + "</b> " + licenceTag() + note("需授权，授权前不显示结果。") + (it.date ? note(esc(it.date)) : "");
+}
 function healthCanAdd(site) {
   if (ro() || (site && isFrontDesk(site))) return false;
   if (S.familySide) return true;
@@ -95,13 +132,17 @@ function holoSayText(sys) {
   var text = (sys.show || sys.system) + "：" + word + "。";
   var watch = items.filter(function (it) { return ["high", "mid", "low"].indexOf(it.tier) >= 0; });
   var shown = (watch.length ? watch : items).slice(0, 4);
-  if (shown.length) text += "记录有：" + shown.map(function (it) { return it.name + " " + (it.value || "") + (it.unit || "") + "（" + (it.label || "") + "）"; }).join("；") + "。";
+  if (shown.length) text += "记录有：" + shown.map(function (it) {
+    if (healthRecordLocked(it)) return (it.name || "") + " 「需授权」，授权前不显示结果";
+    return it.name + " " + (it.value || "") + (it.unit || "") + "（" + (it.label || "") + "）";
+  }).join("；") + "。";
   else text += "这里还没有记录。";
   text += "筛查提示，不是诊断；只做就医协助。";
   return text;
 }
 
 async function healthPack(personId) {
+  await loadLicenceMaps();
   var holo = await rpc("yz_health_hologram", { person: personId });
   var pillars = await rpc("yz_health_by_pillar", { person: personId });
   return { holo: holo || {}, pillars: pillars || {} };
@@ -158,6 +199,7 @@ function healthSys(holo, base, name) {
   if (!sys) return card("这个系统", note("没有这一项。") + '<a class="big" href="' + base + '">返回健康记录</a>');
   var items = (sys.items || []).filter(function (it) { return !healthHideMed(it); });
   var rows = items.map(function (it) {
+    if (healthRecordLocked(it)) return '<div class="hrec">' + healthLockedHtml(it) + "</div>";
     var check = (healthCanCheck() && it.checked === false) ? btn("health-check", "核对通过", ' data-id="' + it.id + '"') : "";
     return '<div class="hrec"><span>' + esc(it.name) + ' <span class="hv">' + esc(it.value || "") + esc(it.unit || "") + '</span></span><span class="hw">' + esc(it.label || "") + "</span>" + (it.date ? '<span class="note">' + esc(it.date) + "</span>" : "") + check + "</div>";
   }).join("");
@@ -183,6 +225,7 @@ function healthPillar(block, base, code) {
   ((block && block.pillars) || []).forEach(function (p) { if (p.pillar === code) pillar = p; });
   if (!pillar) return card("支柱", note("没有这一项。") + '<a class="big" href="' + base + '">返回健康记录</a>');
   var rows = (pillar.records || []).filter(function (r) { return !healthHideMed(r); }).map(function (r) {
+    if (healthRecordLocked(r)) return '<div class="row">' + healthLockedHtml(r) + "</div>";
     var file = (S.healthFiles && S.healthFiles[r.id]) ? S.healthFiles[r.id] : "";
     var open = file ? '<p><a class="btn g" target="_blank" rel="noopener" href="' + esc(file) + '">打开这份文件</a></p>'
       : ((r.type === "upload" || r.type === "hospital_doc") ? note("这份文件现在打不开。") : "");
