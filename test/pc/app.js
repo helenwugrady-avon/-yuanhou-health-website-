@@ -29,6 +29,7 @@ var ZH = {
   cannot_assign_self: "不能给自己分配岗位。",
   red_line: "这一项按规则不能打开。",
   licence_required: "这份评估「需授权」，现在不能填写。",
+  assess_nurse_or_assessor_only: "评估由康护评估师和护士录入。",
   org_admin_only: "只有总负责人可以分配岗位。",
   bad_dates: "结束日期不能早于开始日期。",
   consenter_must_be_you: "同意人必须是您自己。",
@@ -213,9 +214,11 @@ function perm(site, key) {
   if (!row) return false;
   var val = defaultPerm(row.house_role, key, HOUSE[site] ? HOUSE[site].type : "");
   if (row.house_role === "care_aide" && key === "see_dose") return false;
-  if (row.house_role === "care_aide" && key === "assess") return false;
   if (key === "edit_meds" && ["nurse", "supervisor", "physician"].indexOf(row.house_role) < 0) return false;
   S.settings.forEach(function (s) { if (s.site_id === site && s.perm === key) val = !!s.allowed; });
+  /* 决定 12：评估只由康护评估师和护士录入。设置里的开关不能把这一项重新打开。护工的锁也在这之后，避免被覆盖。 */
+  if (key === "assess" && ["nurse", "assessor"].indexOf(row.house_role) < 0) return false;
+  if (row.house_role === "care_aide" && key === "assess") return false;
   return val;
 }
 function isHouseLead(site) { var row = roleRow(site); return !!(row && ["yuanzhang", "zhanzhang", "xiaoyuan_lead"].indexOf(row.house_role) >= 0); }
@@ -751,14 +754,22 @@ async function circlePage(person) {
   }
   return extra + card(esc(person.display_name) + "的家人", note("点一位家人。能打开的进入完整页面；只分享了部分的，只看分享的栏目；没有分享的，只看姓名、关系和电话。") + (html || note("还没有家人。")));
 }
-function relativeHtml(view) {
+async function relativeHtml(view) {
   if (!view) return gate("没有打开。");
   if (view.mode === "full") return card(esc(view.display_name || "家人"), '<p><a class="btn" href="#/home/' + view.id + '">打开完整页面</a></p>');
   if (view.mode === "contact") return card(esc(view.display_name || ""), "<p>" + esc(view.relation_label || "") + "</p>" + (view.contact_phone ? note(esc(view.contact_phone)) : note("没有留下电话。")) + note("只显示姓名、关系和电话。"));
   var bits = "";
   if (view.profile) bits += card("基本资料", "<p>" + sexZh(view.profile.sex) + (view.profile.birth_year ? " · " + esc(view.profile.birth_year) + " 年" : "") + "</p>");
   if (view.history) bits += card("服务历史", (view.history || []).map(function (h) { return '<div class="row">' + esc(h.site || "") + " · " + esc(h.type || "") + " · " + esc(h.starts_on || "") + " 至 " + esc(h.ends_on || "现在") + " · " + (h.status === "current" ? "目前" : "已结束") + "</div>"; }).join("") || note("没有服务历史。"));
-  if (view.assessments) bits += card("评估", (view.assessments || []).map(function (a) { return '<div class="row">' + esc(a.tool || "") + " · " + esc(a.level || "") + (a.score != null ? " · " + esc(a.score) : "") + "</div>"; }).join("") || note("没有评估。"));
+  if (view.assessments) {
+    var lockedNames = {};
+    try { lockedNames = await lockedToolIndex(); } catch (e) { lockedNames = {}; }
+    bits += card("评估", (view.assessments || []).map(function (a) {
+      var locked = lockedToolByName(a.tool || "", lockedNames);
+      if (locked) return '<div class="row"><b>' + esc(a.tool || "") + "</b> " + licenceTag() + (locked.citation ? note("出处：" + esc(locked.citation)) : "") + note("需授权，授权前不显示结果。") + "</div>";
+      return '<div class="row">' + esc(a.tool || "") + " · " + esc(a.level || "") + (a.score != null ? " · " + esc(a.score) : "") + "</div>";
+    }).join("") || note("没有评估。"));
+  }
   return card(esc(view.display_name || "") + " · " + esc(view.relation_label || ""), note("这是对方分享给您的栏目。") + (view.contact_phone ? note(esc(view.contact_phone)) : "")) + (bits || note("没有更多栏目。"));
 }
 async function relPage(id) {
@@ -1101,7 +1112,7 @@ async function patientPage(site, id, section) {
   else if (perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/care", "今天做了什么", "点一句就保存");
   if (ro() || perm(site, "see_dose") || perm(site, "write_care")) bigLink("#/h/" + site + "/p/" + id + "/meds", "吃药提醒", (ro() || perm(site, "see_dose")) ? "看药名和剂量" : "平时只提醒，发药时才看这一剂");
   if (!ro() && perm(site, "assess")) bigLink("#/h/" + site + "/assess/" + id, "做一次评估", "按营养、运动、睡眠等来选");
-  else if (ro()) bigLink("#/h/" + site + "/assess/" + id, "看评估", "只看结果，不能新写");
+  else bigLink("#/h/" + site + "/assess/" + id, "看评估", "只看结果，不能新写");
   if (ro()) bigLink("#/h/" + site + "/p/" + id + "/photos", "看照片", "只能看");
   else if (perm(site, "upload_media")) bigLink("#/h/" + site + "/p/" + id + "/photos", "上传照片、视频或文件", "测试期只传示意图，不传本人照片");
   bigLink("#/h/" + site + "/p/" + id + "/contacts", "家人电话", "只有家人同意过的才会出现");
@@ -1225,21 +1236,46 @@ async function sentSection(site, person) {
 }
 async function assessSection(site, person, form) {
   var results = await rows("yz_assessment_results", { select: "id,tool_code,track,score,level,assessed_on", eq: [["person_id", person.id], ["site_id", site]], nulls: ["deleted_at"], order: "assessed_on", asc: false });
-  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,show_items,visibility", order: "sort", asc: true });
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,licence_kind,show_items,visibility", order: "sort", asc: true });
   var byCode = {};
   tools.forEach(function (t) { byCode[t.code] = t; });
   function block(track, title) {
     var rowsHtml = results.filter(function (r) { return r.track === track; }).map(function (r) {
       var t = byCode[r.tool_code] || {};
+      if (displayLicenceLocked(t)) {
+        return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> " + licenceTag() + note("出处：" + esc(t.citation || "")) + note("需授权，授权前不显示结果。") + note(esc(r.assessed_on || "")) + "</div>";
+      }
       return '<div class="row"><b>' + esc(t.name_zh || r.tool_code) + "</b> · " + esc(r.level || "") + (r.score != null ? " · " + esc(r.score) : "") + note(esc(r.assessed_on || "")) + "</div>";
     }).join("");
     return card(title, rowsHtml || note("还没有。"));
   }
   return block("official", "官方评估") + block("platform", "平台评估") + note("筛查结果不等于诊断；需要时只做就医协助。") + (form === false ? "" : "");
 }
-/* 需授权 tools (MMSE and the other licensed ones) are shown by name and source only. They are never fillable. GB/T 42195 records an official assessment done elsewhere, so it stays open. */
+/* 需授权 tools (MMSE and the other licensed ones) are shown by name and source only. They are never fillable. GB/T 42195 records an official assessment done elsewhere, so it stays open. PSQI stays fillable here (round 8: a total done elsewhere) but its score is hidden until licensed. */
 function licenceLocked(t) { return (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195" && t.code !== "psqi"; }
-function scaleRole(site) { var row = roleRow(site); return !!(row && (row.house_role === "nurse" || row.house_role === "assessor")); }
+/* Display lock includes PSQI. GB/T 42195 stays visible. Mini-Cog follows the database (free) until Helen says otherwise. */
+function displayLicenceLocked(t) { return !!t && (t.licence_kind === "needs_licence" || t.licence_kind === "confirm") && t.code !== "gbt42195"; }
+async function lockedToolIndex() {
+  if (S._lockedIndex) return S._lockedIndex;
+  var tools = await rows("yz_assessment_tools", { select: "code,name_zh,licence_kind,citation" });
+  var byName = {};
+  tools.forEach(function (t) { if (displayLicenceLocked(t) && t.name_zh) byName[t.name_zh] = t; });
+  S._lockedIndex = byName;
+  return byName;
+}
+/* 家人有时读不到内部量表目录。名称里带这些写法的，仍按需授权隐藏分数。不含 Barthel、Mini-Cog、GB/T 42195。 */
+function nameLooksLicensed(name) {
+  var n = String(name || "");
+  if (!n) return false;
+  return n.indexOf("Morse") >= 0 || n.indexOf("MMSE") >= 0 || n.indexOf("MNA") >= 0 || n.indexOf("AD8") >= 0 || n.indexOf("Lawton") >= 0 || n.indexOf("PSQI") >= 0;
+}
+function lockedToolByName(name, index) {
+  if (index && index[name]) return index[name];
+  if (nameLooksLicensed(name)) return { name_zh: name, citation: "", code: "" };
+  return null;
+}
+function assessRole(site) { var row = roleRow(site); return !!(row && (row.house_role === "nurse" || row.house_role === "assessor")); }
+function scaleRole(site) { return assessRole(site); }
 function licenceTag() { return '<span class="lic" style="display:inline-block;background:#fdebd0;color:#8a4b16;border-radius:8px;padding:1px 8px;font-size:.85em;font-weight:700">「需授权」</span>'; }
 async function assessPage(site, id) {
   if (S.webteam) await logPerson(id);
@@ -1247,6 +1283,9 @@ async function assessPage(site, id) {
   if (!person) return gate("看不到这个人。");
   var tools = await rows("yz_assessment_tools", { select: "code,name_zh,pillar,citation,licence_tag,licence_kind,show_items,measures", order: "sort", asc: true });
   var can = !ro() && perm(site, "assess");
+  if (!can && !ro()) {
+    return card("评估", note("评估由康护评估师和护士录入。")) + await assessSection(site, person, false);
+  }
   var html = card("选评估", note("按吃、动、睡这些方面来选。标了「需授权」的（例如 MMSE），只写名称、出处，现在不能填，也不列出具体问题。"));
   PILLARS.forEach(function (p) {
     var group = tools.filter(function (t) { return t.pillar === p[0]; });
@@ -1679,6 +1718,7 @@ async function doUpload(el) {
 async function saveAssess(el) {
   var site = el.getAttribute("data-site");
   var pid = el.getAttribute("data-person");
+  if (!assessRole(site)) return fail("评估由康护评估师和护士录入。");
   var tools = checkedNames("tool");
   if (!tools.length) return fail("请先勾选评估。");
   for (var i = 0; i < tools.length; i++) {
@@ -1703,7 +1743,12 @@ async function saveAssess(el) {
       score: score === "" ? null : Number(score), level: val("lv-" + code), answers: answers,
       assessed_on: ymd(), assessed_by: S.uid, assessor_role: (roleRow(site) && roleRow(site).house_role) || "", assessor_name: S.current.name
     });
-    if (res.error) return fail(/scale_nurse_or_assessor_only/.test(res.error.message || "") ? "PHQ-9 和 GAD-7 只有康护评估师和护士能录入。" : res.error, "评估");
+    if (res.error) {
+      var em = res.error.message || "";
+      if (/assess_nurse_or_assessor_only/.test(em)) return fail("评估由康护评估师和护士录入。");
+      if (/scale_nurse_or_assessor_only/.test(em)) return fail("PHQ-9 和 GAD-7 只有康护评估师和护士能录入。");
+      return fail(res.error, "评估");
+    }
   }
   ok("已保存");
   go("#/h/" + site + "/p/" + pid);

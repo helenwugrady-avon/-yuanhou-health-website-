@@ -63,6 +63,7 @@ async function carePage(person, site, base) {
   try { pack = await rpc("yz_care_bundle", { person: person.id }); }
   catch (e) { return card("照护管理", "<p>" + esc(errText(e)) + "</p>"); }
   var holo = {};
+  try { if (typeof loadLicenceMaps === "function") await loadLicenceMaps(); } catch (e1) { /* 读不到授权表时，下面仍按已知量表编号隐藏 */ }
   try { holo = await rpc("yz_health_hologram", { person: person.id }) || {}; } catch (e2) { holo = {}; }
   var actor = pack.actor;
   var items = pack.items || [];
@@ -221,6 +222,10 @@ function careFindings(holo, conditions) {
       if (typeof healthHideMed === "function" && healthHideMed(it)) return;
       if (["high", "mid", "low"].indexOf(it.tier) < 0) return;
       if ((it.name || "").indexOf("药") >= 0) return;
+      if (typeof healthRecordLocked === "function" && healthRecordLocked(it)) {
+        out.push({ name: it.name, value: "", sym: "需授权" });
+        return;
+      }
       out.push({ name: it.name, value: (it.value || "") + (it.unit || ""), sym: it.label || "" });
     });
   });

@@ -1,5 +1,11 @@
 # CHANGELOG_comet.md
 
+- **2026-12-19 · Cursor** — B12/B13 撤回稿（未合并，两份迁移都未应用）：加上一份把表、读函数和评估红线改回 20261215010000 的回滚文件。不改任何一行数据。 / A not-applied rollback returns the tables, the three read functions, and the assessment red line to the previous definitions. No rows change. _(Where: GitHub supabase/migrations/20261219010000_yz_assess_roles_licence_display_y1_rollback.sql)_
+
+- **2026-12-19 · Cursor** — Duet 复审 B12/B13（未合并，迁移仍未应用）：评估的岗位限制只拦新录入和改分数、等级、量表、答案；合并档案、收起记录、不改结果的更正不再被拦住。需授权量表的分数在直接读取公共表名时也会变成空，Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 仍返回原值。测试脚本不再写死本机路径。 / The assessment role check only blocks new entry and result edits. Direct reads of the public table names hide unlicensed scores. The test script uses environment paths. _(Where: GitHub test/pc/ + supabase/migrations/20261219000000_yz_assess_roles_licence_display_y1.sql)_
+
+- **2026-12-19 · Cursor** — 评估只由康护评估师和护士录入（B12，未合并）：院长、站长、小院负责人、前台、护工、护理主管、医师不再看到「做一次评估」，打开评估页只能看结果。护工的「做评估」开关在设置之后仍锁死。需授权的量表（含 Morse、PSQI）在授权前不显示分数和等级（B13）；Barthel、Mini-Cog、GB/T 42195 仍显示。PHQ-9、GAD-7、PSQI 的录入还在。数据库迁移只放在拉取请求里，未应用。 / Only the assessor and the nurse can enter an assessment. Unlicensed scale scores (including Morse and PSQI) are hidden. The migration is in the pull request and is not applied. _(Where: GitHub test/pc/ + supabase/migrations/20261219000000_yz_assess_roles_licence_display_y1.sql)_
+
 - **2026-12-14 · Cursor** — 我的家「今日记录」只给本人和关联的家人看（Helen 已说「Yes lock it」，未合并）：护士、院长、护工等房子工作人员不再能读到这些记录，网站技术团队保留原有的审计查看。只加数据库规则，不改、不删任何记录。 / Home today notes are visible only to the patient and linked family; house staff can no longer read them; web team audit read kept. No rows changed or deleted. _(Where: GitHub supabase/migrations/20261214190600_yz_home_today_note_lock_1214_15.sql)_
 
 - **2026-12-14 · Cursor** — 我的家「今日记录」能真正保存（未合并）：本人和家人写的记录存在同一个人的记录里，刷新还在，允许的角色也能看到。养老院版的老人改成和其他房子同一批人（方示范 YH-000131、示例·孙奶奶 YH-000375 等），孙奶奶同时是驿站、小院、养老院的客户并有示例同意。MMSE 显示「需授权」，不能填写。我的家里加体重等健康记录失败时会提示，不再无声。认领页多了五个新的一次性口令。删除测试机构 ORG-0012。 / Home today-note saves to the one person record. The nursing-home module uses the shared people. 孙奶奶 is a client of all three houses. MMSE shows 需授权 and cannot be filled. Health adds from the home no longer fail silently. Five fresh claim tokens. Test org ORG-0012 removed. _(Where: GitHub test/index.html + test/laorenyuan/ + test/pc/ + supabase/migrations/20261214190100..190500)_
