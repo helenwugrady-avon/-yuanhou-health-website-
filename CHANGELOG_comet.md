@@ -1,5 +1,7 @@
 # CHANGELOG_comet.md
 
+- **2026-12-19 · Kiwi** — B13 补漏（未合并，迁移未应用）：健康记录视图 yz_health_records_v 里需授权量表（Morse、PSQI 等）的数值也变成空，并加上 security_barrier；按支柱查看的结果里，「睡眠评估（PSQI）」这类和量表目录名字不同的记录也会藏起分数（MMSE、Lawton 的项目名同样对上）。Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 仍返回原值。附回滚文件。 / Follow-up for B13: the records view now hides licensed-scale values, and by-pillar results hide PSQI and other records whose names differ from the scale catalogue. Open scales unchanged. Rollback included. _(Where: GitHub supabase/migrations/20261219020000_yz_b13_masking_followup.sql + rollback)_
+
 - **2026-12-19 · Cursor** — B12/B13 撤回稿（未合并，两份迁移都未应用）：加上一份把表、读函数和评估红线改回 20261215010000 的回滚文件。不改任何一行数据。 / A not-applied rollback returns the tables, the three read functions, and the assessment red line to the previous definitions. No rows change. _(Where: GitHub supabase/migrations/20261219010000_yz_assess_roles_licence_display_y1_rollback.sql)_
 
 - **2026-12-19 · Cursor** — Duet 复审 B12/B13（未合并，迁移仍未应用）：评估的岗位限制只拦新录入和改分数、等级、量表、答案；合并档案、收起记录、不改结果的更正不再被拦住。需授权量表的分数在直接读取公共表名时也会变成空，Barthel、Mini-Cog、PHQ-9、GAD-7、GB/T 42195 仍返回原值。测试脚本不再写死本机路径。 / The assessment role check only blocks new entry and result edits. Direct reads of the public table names hide unlicensed scores. The test script uses environment paths. _(Where: GitHub test/pc/ + supabase/migrations/20261219000000_yz_assess_roles_licence_display_y1.sql)_
